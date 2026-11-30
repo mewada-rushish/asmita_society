@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/asmita_bottom_nav_bar.dart'; 
 import '../../../core/widgets/asmita_animated_indexed_stack.dart';
+import '../widgets/asmita_walkthrough_sheet.dart';
 import '../../menu/presentation/screens/menu_screen.dart'; 
 import '../../community/presentation/screens/community_screen.dart';
 import '../../community/presentation/screens/all_notices_screen.dart';
@@ -58,10 +59,15 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     try {
       context.read<AuthBloc>().add(const AuthRefreshProfileRequested());
     } catch (_) {}
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        PermissionManagerService.showPermissionSetupDialog(context);
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await PermissionManagerService.showPermissionSetupDialog(context);
+      if (!mounted) return;
+      final authState = context.read<AuthBloc>().state;
+      final activeRole = widget.userRole.isNotEmpty
+          ? widget.userRole
+          : (authState is AuthAuthenticated ? authState.sessionRole : 'resident');
+      await AsmitaWalkthrough.showIfFirstTime(context, role: activeRole);
     });
   }
 
