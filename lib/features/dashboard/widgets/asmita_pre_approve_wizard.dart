@@ -4780,7 +4780,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                               decoration: InputDecoration(
                                 hintText: 'Enter company name',
                                 filled: true,
-                                fillColor: Colors.white,
+                                fillColor: Theme.of(context).inputDecorationTheme.fillColor ??
+                                    Theme.of(context).colorScheme.surface,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.all(
                                     Radius.circular(12),
@@ -5091,7 +5092,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).inputDecorationTheme.fillColor ??
+                  Theme.of(context).colorScheme.surface,
               border: Border.all(color: Theme.of(context).dividerColor, width: 1.2),
               borderRadius: BorderRadius.circular(isPill ? 24 : 12),
             ),
@@ -5501,7 +5503,8 @@ class _EmployeePickerModalState extends State<_EmployeePickerModal> {
                   : null,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).inputDecorationTheme.fillColor ??
+                  Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
