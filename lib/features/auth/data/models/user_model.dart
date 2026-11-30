@@ -68,6 +68,7 @@ class UserModel {
   final String? profilePictureUrl;
   final String? societyName;
   final List<FlatMapping> flatMappings;
+  final List<Map<String, dynamic>> allottedProperties;
   final Map<String, bool> permissions;
   final String? roleScope;
   final int? rolePower;
@@ -88,6 +89,7 @@ class UserModel {
     this.profilePictureUrl,
     this.societyName,
     this.flatMappings = const [],
+    this.allottedProperties = const [],
     this.permissions = const {},
     this.roleScope,
     this.rolePower,
@@ -281,6 +283,12 @@ class UserModel {
       profilePictureUrl: json['profile_picture_url']?.toString(),
       societyName: json['society_name']?.toString(),
       flatMappings: mappings,
+      allottedProperties: (json['allotted_properties'] is List)
+          ? (json['allotted_properties'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : const [],
       permissions: parsedPermissions,
       roleScope: json['role_scope']?.toString() ?? json['scope']?.toString(),
       rolePower: json['role_power'] is int

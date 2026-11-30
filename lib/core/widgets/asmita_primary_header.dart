@@ -216,7 +216,59 @@ class AsmitaPrimaryHeader extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  if (user.flatMappings.isEmpty)
+                  if (user.allottedProperties.isNotEmpty)
+                    for (int i = 0; i < user.allottedProperties.length; i++) ...[
+                      Builder(
+                        builder: (context) {
+                          final prop = user.allottedProperties[i];
+                          final isCurrent = prop['is_current'] == true ||
+                              prop['society_id'] == user.societyId;
+                          final propType = (prop['property_type'] ?? '').toString().toLowerCase();
+                          final propIsIndustrial = propType == 'industrial' ||
+                              propType == 'commercial' ||
+                              propType == 'corporate';
+                          final unitLabel = prop['unit_label']?.toString();
+                          final roleLabel = prop['role']?.toString() ?? 'Member';
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            leading: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).scaffoldBackgroundColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                propIsIndustrial
+                                    ? Icons.corporate_fare_rounded
+                                    : Icons.apartment_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(
+                              prop['society_name']?.toString() ?? 'AsmitA Property',
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                            ),
+                            subtitle: Text(
+                              unitLabel != null && unitLabel.isNotEmpty
+                                  ? '$unitLabel ($roleLabel)'
+                                  : roleLabel,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Theme.of(context).textTheme.bodySmall?.color,
+                              ),
+                            ),
+                            trailing: isCurrent
+                                ? const Icon(Icons.check_circle_rounded, color: Colors.green, size: 22)
+                                : null,
+                            onTap: () => Navigator.pop(context),
+                          );
+                        },
+                      ),
+                      if (i < user.allottedProperties.length - 1)
+                        Divider(height: 1, color: Theme.of(context).dividerColor),
+                    ]
+                  else if (user.flatMappings.isEmpty)
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       leading: Container(
