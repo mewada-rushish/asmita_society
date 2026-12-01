@@ -450,6 +450,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
     final empName = (emp['full_name'] ?? emp['name'] ?? 'Employee').toString();
     DateTime selectedDateTime = DateTime.now();
     bool useCurrentTime = true;
+    bool isSubmitting = false;
 
     showModalBottomSheet(
       context: context,
@@ -668,26 +669,32 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                     const SizedBox(height: 20),
 
                     ElevatedButton(
-                      onPressed: () async {
-                        FocusScope.of(context).unfocus();
-                        final sId = _resolveSocietyId();
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              setDialogState(() => isSubmitting = true);
+                              FocusScope.of(context).unfocus();
+                              final sId = _resolveSocietyId();
 
-                        // Strict 50m Physical Geofence Verification for Receptionist Actions
-                        final geofenceResult = await LocationGeofenceService.verifySocietyProximity(
-                          societyId: sId,
-                          defaultRadius: 50.0,
-                        );
+                              // Strict 50m Physical Geofence Verification for Receptionist Actions
+                              final geofenceResult = await LocationGeofenceService.verifySocietyProximity(
+                                societyId: sId,
+                                defaultRadius: 50.0,
+                              );
 
-                        if (!mounted) return;
-                        if (!geofenceResult.isAllowed) {
-                          AsmitaToast.show(
-                            context,
-                            message: geofenceResult.errorMessage ?? 'You must be physically present at the entrance (within 50m) to record attendance.',
-                            type: AsmitaToastType.error,
-                            duration: const Duration(seconds: 4),
-                          );
-                          return;
-                        }
+                              if (!mounted) return;
+                              if (!geofenceResult.isAllowed) {
+                                if (sheetContext.mounted) {
+                                  setDialogState(() => isSubmitting = false);
+                                }
+                                AsmitaToast.show(
+                                  context,
+                                  message: geofenceResult.errorMessage ?? 'Please move closer to the gate to continue.',
+                                  type: AsmitaToastType.error,
+                                  duration: const Duration(seconds: 4),
+                                );
+                                return;
+                              }
 
                         final recordedTime = useCurrentTime ? DateTime.now() : selectedDateTime;
                         final statusStr = isCheckIn ? 'IN' : 'OUT';
@@ -758,15 +765,24 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                         ),
                         elevation: 0,
                       ),
-                      child: Text(
-                        'Confirm ${isCheckIn ? "Check-in" : "Check-out"}',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
+                      child: isSubmitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              'Confirm ${isCheckIn ? "Check-in" : "Check-out"}',
+                              style: const TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
                     ),
                   ],
                 ),
