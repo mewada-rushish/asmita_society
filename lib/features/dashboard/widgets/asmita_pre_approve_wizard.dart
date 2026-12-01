@@ -2515,21 +2515,54 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             ),
           ),
         ],
-        AsmitaTextField(
-          controller: _visitorNameController,
-          label: nameLabel,
-          hint: nameHint,
-          icon: Icons.person_outline_rounded,
-          textCapitalization: TextCapitalization.words,
+        KeyedSubtree(
+          key: _visitorNameKey,
+          child: Builder(
+            builder: (fieldCtx) {
+              if (!_formCoachShown) {
+                _formCoachShown = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  await Future.delayed(const Duration(milliseconds: 250));
+                  if (!mounted) return;
+                  AsmitaCoachMark.showIfFirstTime(
+                    context,
+                    storageKey: 'has_seen_coach_mark_walkin_form',
+                    steps: [
+                      AsmitaCoachMarkStep(
+                        targetKey: _visitorNameKey,
+                        title: 'Visitor Name',
+                        description: 'Enter the visitor\'s full name as per Govt ID.',
+                      ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _mobileNumberKey,
+                        title: 'Mobile Number',
+                        description: 'Enter their 10-digit mobile number for gate verification.',
+                      ),
+                    ],
+                  );
+                });
+              }
+              return AsmitaTextField(
+                controller: _visitorNameController,
+                label: nameLabel,
+                hint: nameHint,
+                icon: Icons.person_outline_rounded,
+                textCapitalization: TextCapitalization.words,
+              );
+            },
+          ),
         ),
         const SizedBox(height: 16),
-        AsmitaTextField(
-          controller: _mobileNumberController,
-          label: 'Mobile Number*',
-          hint: '10-digit mobile number',
-          icon: Icons.phone_outlined,
-          keyboardType: TextInputType.phone,
-          maxLength: 10,
+        KeyedSubtree(
+          key: _mobileNumberKey,
+          child: AsmitaTextField(
+            controller: _mobileNumberController,
+            label: 'Mobile Number*',
+            hint: '10-digit mobile number',
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            maxLength: 10,
+          ),
         ),
         const SizedBox(height: 16),
 
