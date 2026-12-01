@@ -222,13 +222,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     });
   }
 
+  bool _isPickingImage = false;
+
   Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (!mounted) return;
-    if (image != null) {
-      setState(() {
-        _profileImage = File(image.path);
-      });
+    if (_isPickingImage) return;
+    _isPickingImage = true;
+    try {
+      final XFile? image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+      if (!mounted) return;
+      if (image != null) {
+        setState(() {
+          _profileImage = File(image.path);
+        });
+      }
+    } finally {
+      _isPickingImage = false;
     }
   }
 
