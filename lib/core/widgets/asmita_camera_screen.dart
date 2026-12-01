@@ -463,20 +463,24 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
           ),
         ),
         if (_capturedFile == null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              widget.title,
-              style: const TextStyle(
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                 fontFamily: 'Montserrat',
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
+            ),
             ),
           ),
         if (_capturedFile == null)
