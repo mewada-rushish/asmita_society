@@ -67,7 +67,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
 
   String _selectedFloor = 'All Floors';
   String _selectedDepartment = 'All Departments';
-  String _selectedMovementFilter = 'ALL'; // 'OUT' | 'IN' | 'ALL'
+  String _selectedMovementFilter = 'PENDING'; // 'PENDING' | 'OUT' | 'IN' | 'ALL'
 
   // In-memory session log for movement: employee_id -> {status: 'IN' | 'OUT', time: DateTime}
   static final Map<int, Map<String, dynamic>> _sessionMovementLog = {};
