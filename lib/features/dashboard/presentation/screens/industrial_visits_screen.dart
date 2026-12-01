@@ -584,7 +584,6 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
       key: _kpiRowKey,
       children: [
         Expanded(
-          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Total',
@@ -613,7 +612,6 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Approved',
@@ -627,7 +625,6 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Inside',
