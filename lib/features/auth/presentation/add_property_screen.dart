@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
 import '../../../core/constants/design_system.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_skeleton.dart';
@@ -30,6 +33,14 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
 
   bool _isLoadingProperties = false;
   bool _isSubmitting = false;
+
+  bool get _isIndustrialSociety {
+    final name = (_selectedSociety?.name ?? '').toLowerCase();
+    return name.contains('house') ||
+        name.contains('industrial') ||
+        name.contains('commercial') ||
+        name.contains('corporate');
+  }
 
   @override
   void initState() {
@@ -487,9 +498,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                               },
                             ),
                             _buildIOSListTile(
-                              label: 'Flat No.',
+                              label: _isIndustrialSociety ? 'Unit / Office' : 'Flat No.',
                               value: _selectedFlat?.name,
-                              hint: 'Select Flat',
+                              hint: _isIndustrialSociety ? 'Select Unit / Office' : 'Select Flat',
                               icon: Icons.door_front_door_rounded,
                               iconBackgroundColor: Colors.teal.shade500,
                               showDivider: false,
@@ -497,7 +508,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                               isLoading: _flats.isEmpty && _isLoadingProperties,
                               onTap: () {
                                 _showSearchableBottomSheet(
-                                  title: 'Flat',
+                                  title: _isIndustrialSociety ? 'Unit / Office' : 'Flat',
                                   items: _flats,
                                   currentValue: _selectedFlat,
                                   useGrid: true,
@@ -507,8 +518,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                                 );
                               },
                             ),
-                            _buildIOSListTile(
-                              label: 'I am a',
+                            if (!_isIndustrialSociety)
+                              _buildIOSListTile(
+                                label: 'I am a',
                               value: _selectedRole,
                               hint: 'Owner / Tenant',
                               icon: Icons.person_rounded,
@@ -549,8 +561,14 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                         
                         setState(() => _isSubmitting = true);
                         try {
-                          await _propertyRepo.linkFlat(_selectedFlat!.id, _selectedRole!);
+                          await _propertyRepo.linkFlat(
+                            _selectedFlat!.id,
+                            _selectedRole ?? (_isIndustrialSociety ? 'Employee' : 'Owner'),
+                          );
                           if (!context.mounted) return;
+                          try {
+                            context.read<AuthBloc>().add(const AuthRefreshProfileRequested());
+                          } catch (_) {}
                           AsmitaToast.show(context, message: 'Property linked successfully!', type: AsmitaToastType.success);
                           Navigator.pop(context);
                         } catch (e) {
