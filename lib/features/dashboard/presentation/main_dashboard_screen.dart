@@ -61,9 +61,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     } catch (_) {}
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final authState = context.read<AuthBloc>().state;
       await PermissionManagerService.showPermissionSetupDialog(context);
       if (!mounted) return;
-      final authState = context.read<AuthBloc>().state;
       final activeRole = widget.userRole.isNotEmpty
           ? widget.userRole
           : (authState is AuthAuthenticated ? authState.sessionRole : 'resident');
