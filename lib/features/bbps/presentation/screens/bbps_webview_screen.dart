@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+// ignore: depend_on_referenced_packages
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../../../core/constants/design_system.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
@@ -109,6 +112,9 @@ class _BbpsWebViewScreenState extends State<BbpsWebViewScreen> {
         ),
       )
       ..loadRequest(Uri.parse(widget.sessionUrl));
+    if (kDebugMode && _controller.platform is AndroidWebViewController) {
+      AndroidWebViewController.enableDebugging(true);
+    }
   }
 
   /// Detects whether the URL points to Setu's root "Pay bills" category picker
