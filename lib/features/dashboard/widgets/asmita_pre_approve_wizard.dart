@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -986,12 +987,34 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     }
   }
 
+  final GlobalKey _visitorNameKey = GlobalKey();
+  final GlobalKey _mobileNumberKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_walkin_form',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _visitorNameKey,
+            title: 'Visitor Name',
+            description: 'Enter the visitor\'s full legal or corporate name.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _mobileNumberKey,
+            title: 'Mobile Number',
+            description: 'Add a 10-digit mobile number to send their digital pass.',
+          ),
+        ],
+      );
     });
 
     if (widget.initialVisitorName != null && widget.initialVisitorName!.isNotEmpty) {
@@ -3436,21 +3459,27 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             _buildScheduleMeetDateTimeInputs(),
             const SizedBox(height: 14),
           ],
-          AsmitaTextField(
-            controller: _visitorNameController,
-            label: isIndustrial ? 'Visitor Name *' : 'Guest / Visitor Name (Optional)',
-            hint: isIndustrial ? 'Full legal or corporate visitor name' : 'e.g., John Doe / Partner',
-            icon: Icons.person_outline_rounded,
-            textCapitalization: TextCapitalization.words,
+          KeyedSubtree(
+            key: _visitorNameKey,
+            child: AsmitaTextField(
+              controller: _visitorNameController,
+              label: isIndustrial ? 'Visitor Name *' : 'Guest / Visitor Name (Optional)',
+              hint: isIndustrial ? 'Full legal or corporate visitor name' : 'e.g., John Doe / Partner',
+              icon: Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+            ),
           ),
           const SizedBox(height: 14),
-          AsmitaTextField(
-            controller: _mobileNumberController,
-            label: 'Mobile Number (Optional)',
-            hint: '10-digit number',
-            icon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            maxLength: 10,
+          KeyedSubtree(
+            key: _mobileNumberKey,
+            child: AsmitaTextField(
+              controller: _mobileNumberController,
+              label: 'Mobile Number (Optional)',
+              hint: '10-digit number',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+            ),
           ),
           const SizedBox(height: 16),
           AsmitaIndianVehiclePlateField(
