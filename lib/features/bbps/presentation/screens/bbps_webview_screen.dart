@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
 import 'package:webview_flutter/webview_flutter.dart';
 // ignore: depend_on_referenced_packages
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -63,6 +64,17 @@ class _BbpsWebViewScreenState extends State<BbpsWebViewScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (NavigationRequest request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri != null &&
+                uri.scheme.isNotEmpty &&
+                uri.scheme != 'http' &&
+                uri.scheme != 'https') {
+              url_launcher.launchUrl(
+                uri,
+                mode: url_launcher.LaunchMode.externalApplication,
+              ).catchError((_) => false);
+              return NavigationDecision.prevent;
+            }
             if (_isRootCategoriesUrl(request.url)) {
               _exitToNativeBbps();
               return NavigationDecision.prevent;
