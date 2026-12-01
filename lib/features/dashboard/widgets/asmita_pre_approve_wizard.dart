@@ -720,6 +720,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         purposeSuggestionsByCategory['Guest']!;
 
     return Column(
+      key: _purposeKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AsmitaTextField(
@@ -991,6 +992,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   final GlobalKey _mobileNumberKey = GlobalKey();
   final GlobalKey _vehicleNumberKey = GlobalKey();
   final GlobalKey _hostEmployeeKey = GlobalKey();
+  final GlobalKey _livePhotoKey = GlobalKey();
+  final GlobalKey _purposeKey = GlobalKey();
+  final GlobalKey _visitorCountKey = GlobalKey();
   final GlobalKey _generatePassBtnKey = GlobalKey();
   final List<GlobalKey> _categoryItemKeys = List.generate(4, (_) => GlobalKey());
   bool _formCoachShown = false;
@@ -2572,6 +2576,21 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                         description: 'Select the host employee to notify for approval.',
                       ),
                       AsmitaCoachMarkStep(
+                        targetKey: _livePhotoKey,
+                        title: 'Live Security Photo',
+                        description: 'Capture a clear front-facing photo for gate verification.',
+                      ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _purposeKey,
+                        title: 'Purpose of Visit',
+                        description: 'Select or enter the reason for the visit.',
+                      ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _visitorCountKey,
+                        title: 'No. of Visitors',
+                        description: 'Adjust the total number of people arriving together.',
+                      ),
+                      AsmitaCoachMarkStep(
                         targetKey: _generatePassBtnKey,
                         title: 'Generate Gate Pass',
                         description: 'Tap here once all required details are filled to issue the pass.',
@@ -2949,6 +2968,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   Widget _buildLivePhotoSection() {
     return Column(
+      key: _livePhotoKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -3152,6 +3172,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   Widget _buildGuestCountSelector() {
     return Row(
+      key: _visitorCountKey,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const Text(
