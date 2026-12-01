@@ -116,7 +116,7 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
     final targetInTopHalf = targetRect == null || targetRect.center.dy < screen.height * 0.48;
     final textTop = targetInTopHalf
         ? (targetRect != null ? math.min(targetRect.bottom + 72, screen.height * 0.62) : screen.height * 0.35)
-        : math.max(96.0, targetRect.top - 220);
+        : math.max(96.0, targetRect.top - 260);
 
     return Material(
       color: Colors.transparent,
@@ -140,7 +140,7 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
                   painter: _CurvedArrowPainter(
                     from: Offset(
                       screen.width * 0.5,
-                      targetInTopHalf ? textTop - 12 : textTop + 160,
+                      targetInTopHalf ? textTop - 12 : math.min(textTop + 210, targetRect.top - 36),
                     ),
                     to: Offset(
                       targetRect.center.dx.clamp(24.0, screen.width - 24.0),
