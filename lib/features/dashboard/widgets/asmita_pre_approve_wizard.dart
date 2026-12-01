@@ -997,7 +997,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 350));
       if (!mounted) return;
       AsmitaCoachMark.showIfFirstTime(
         context,
