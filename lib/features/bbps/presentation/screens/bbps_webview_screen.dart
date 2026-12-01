@@ -98,6 +98,7 @@ class _BbpsWebViewScreenState extends State<BbpsWebViewScreen> {
             } catch (_) {}
           },
           onWebResourceError: (error) {
+            if (error.isForMainFrame == false) return;
             if (mounted) {
               setState(() {
                 _isLoading = false;
