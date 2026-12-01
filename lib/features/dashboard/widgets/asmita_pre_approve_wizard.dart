@@ -989,7 +989,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   final GlobalKey _visitorNameKey = GlobalKey();
   final GlobalKey _mobileNumberKey = GlobalKey();
-  final GlobalKey _categoryRowKey = GlobalKey();
+  final List<GlobalKey> _categoryItemKeys = List.generate(4, (_) => GlobalKey());
   bool _formCoachShown = false;
   bool _categoryCoachShown = false;
 
@@ -1737,21 +1737,40 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   storageKey: 'has_seen_coach_mark_walkin_categories',
                   steps: [
                     AsmitaCoachMarkStep(
-                      targetKey: _categoryRowKey,
-                      title: 'Visitor & Delivery Types',
-                      description:
-                          'Guest: personal or business visitors.\nCab: taxis & ride-shares.\nDelivery: parcels, couriers & food orders.\nVisiting Help: technicians & maintenance.',
+                      targetKey: _categoryItemKeys[0],
+                      title: 'Guest',
+                      description: 'Use this for personal, corporate, or business visitors.',
+                      isCircle: true,
+                    ),
+                    AsmitaCoachMarkStep(
+                      targetKey: _categoryItemKeys[1],
+                      title: 'Cab',
+                      description: 'Use this for taxis, Ola/Uber, or ride-share pickups and drop-offs.',
+                      isCircle: true,
+                    ),
+                    AsmitaCoachMarkStep(
+                      targetKey: _categoryItemKeys[2],
+                      title: 'Delivery',
+                      description: 'Use this for parcels, couriers, and food or grocery orders.',
+                      isCircle: true,
+                    ),
+                    AsmitaCoachMarkStep(
+                      targetKey: _categoryItemKeys[3],
+                      title: 'Visiting Help',
+                      description: 'Use this for technicians, maintenance staff, or contractors.',
+                      isCircle: true,
                     ),
                   ],
                 );
               });
             }
             return Row(
-              key: _categoryRowKey,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: categories.map((cat) {
-            return Expanded(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(categories.length, (idx) {
+                final cat = categories[idx];
+                return Expanded(
+                  key: _categoryItemKeys[idx],
               child: GestureDetector(
                 onTap: () {
                   setState(() {
@@ -1823,7 +1842,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                 ),
               ),
             );
-          }).toList(),
+          }),
             );
           },
         ),
