@@ -1779,6 +1779,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   setState(() {
                     _selectedCategory = cat['label'] as String;
                     _selectedDurationHours = 1;
+                    _formCoachShown = false;
                     if (_selectedCategory == 'Cab') {
                       _selectedCompany = 'Uber';
                       _purposeController.text = 'Personal Visit';
