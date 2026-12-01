@@ -194,8 +194,11 @@ class LocationGeofenceService {
 
       // 7. Verify against strict max radius (50 meters)
       if (distance > maxRadiusMeters) {
+        final distLabel = distance >= 1000
+            ? '${(distance / 1000).toStringAsFixed(1)} km'
+            : '${distance.round()} m';
         return GeofenceResult.denied(
-          errorMessage: 'Please move closer to the gate to continue.',
+          errorMessage: 'You are $distLabel away. Please move closer to the gate to continue.',
           latitude: position.latitude,
           longitude: position.longitude,
           distanceMeters: distance,
