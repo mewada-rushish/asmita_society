@@ -989,7 +989,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   final GlobalKey _visitorNameKey = GlobalKey();
   final GlobalKey _mobileNumberKey = GlobalKey();
+  final GlobalKey _categoryRowKey = GlobalKey();
   bool _formCoachShown = false;
+  bool _categoryCoachShown = false;
 
   @override
   void initState() {
@@ -1723,8 +1725,30 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Builder(
+          builder: (rowCtx) {
+            if (!_categoryCoachShown) {
+              _categoryCoachShown = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                await Future.delayed(const Duration(milliseconds: 300));
+                if (!mounted) return;
+                AsmitaCoachMark.showIfFirstTime(
+                  context,
+                  storageKey: 'has_seen_coach_mark_walkin_categories',
+                  steps: [
+                    AsmitaCoachMarkStep(
+                      targetKey: _categoryRowKey,
+                      title: 'Visitor & Delivery Types',
+                      description:
+                          'Guest: personal or business visitors.\nCab: taxis & ride-shares.\nDelivery: parcels, couriers & food orders.\nVisiting Help: technicians & maintenance.',
+                    ),
+                  ],
+                );
+              });
+            }
+            return Row(
+              key: _categoryRowKey,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: categories.map((cat) {
             return Expanded(
@@ -1800,6 +1824,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               ),
             );
           }).toList(),
+            );
+          },
         ),
         if (!widget.isGuardMode) ...[
           const SizedBox(height: 20),
