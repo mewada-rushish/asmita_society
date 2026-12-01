@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/design_system.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_animated_refresh.dart';
 import '../../../../core/widgets/asmita_visitor_card.dart';
@@ -43,6 +44,8 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
   final Set<int> _acknowledgedIds = {};
   final Map<int, String> _processingActions = {};
   Timer? _tickerTimer;
+  final GlobalKey _kpiRowKey = GlobalKey();
+  final GlobalKey _pendingCardKey = GlobalKey();
 
   @override
   void initState() {
@@ -52,11 +55,31 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
     _tickerTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       try {
         context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
       } catch (_) {}
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_visits_passes',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _kpiRowKey,
+            title: 'Visits & Passes Overview',
+            description:
+                'Filter visits by Total, Pending approval, Approved, or currently Inside.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _pendingCardKey,
+            title: 'Pending Approvals',
+            description:
+                'Tap Pending to review and approve or decline incoming visitor requests.',
+          ),
+        ],
+      );
     });
   }
 
@@ -558,8 +581,10 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Row(
+      key: _kpiRowKey,
       children: [
         Expanded(
+          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Total',
@@ -573,6 +598,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
+          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Pending',
@@ -587,6 +613,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
+          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Approved',
@@ -600,6 +627,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
+          key: _pendingCardKey,
           child: _buildKpiCard(
             context,
             label: 'Inside',
