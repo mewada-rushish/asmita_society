@@ -85,7 +85,7 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
 
   Rect? _targetRect(AsmitaCoachMarkStep step) {
     final ctx = step.targetKey.currentContext;
-    if (ctx == null) return null;
+    if (ctx == null || !ctx.mounted) return null;
     final renderObj = ctx.findRenderObject();
     if (renderObj is! RenderBox || !renderObj.hasSize) return null;
     final offset = renderObj.localToGlobal(Offset.zero);
