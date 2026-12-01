@@ -989,6 +989,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   final GlobalKey _visitorNameKey = GlobalKey();
   final GlobalKey _mobileNumberKey = GlobalKey();
+  final GlobalKey _vehicleNumberKey = GlobalKey();
+  final GlobalKey _hostEmployeeKey = GlobalKey();
+  final GlobalKey _generatePassBtnKey = GlobalKey();
   final List<GlobalKey> _categoryItemKeys = List.generate(4, (_) => GlobalKey());
   bool _formCoachShown = false;
   bool _categoryCoachShown = false;
@@ -2557,6 +2560,21 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                         title: 'Mobile Number',
                         description: 'Enter their 10-digit mobile number for gate verification.',
                       ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _vehicleNumberKey,
+                        title: 'Vehicle Number',
+                        description: 'Optional: enter the visitor\'s vehicle plate number.',
+                      ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _hostEmployeeKey,
+                        title: 'Person to Meet / Host',
+                        description: 'Select the host employee to notify for approval.',
+                      ),
+                      AsmitaCoachMarkStep(
+                        targetKey: _generatePassBtnKey,
+                        title: 'Generate Digital Gate Pass',
+                        description: 'Tap here once all required details are filled to issue the pass.',
+                      ),
                     ],
                   );
                 });
@@ -2608,14 +2626,20 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           ),
           const SizedBox(height: 16),
         ] else if (!isDelivery) ...[
-          AsmitaIndianVehiclePlateField(
-            controller: _cabNoController,
-            label: 'Vehicle Number (Optional)',
+          KeyedSubtree(
+            key: _vehicleNumberKey,
+            child: AsmitaIndianVehiclePlateField(
+              controller: _cabNoController,
+              label: 'Vehicle Number (Optional)',
+            ),
           ),
           const SizedBox(height: 16),
         ],
 
-        _buildWalkInEmployeeField(),
+        KeyedSubtree(
+          key: _hostEmployeeKey,
+          child: _buildWalkInEmployeeField(),
+        ),
         const SizedBox(height: 16),
 
         // Live Photo: mandatory for VISITOR, VEHICLE, VENDOR; hidden for DELIVERY per API
@@ -3189,6 +3213,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               elevation: 0,
             ),
             child: Row(
+              key: _generatePassBtnKey,
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
                 Flexible(

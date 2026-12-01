@@ -85,15 +85,23 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
     return (offset & renderObj.size).inflate(8);
   }
 
-  void _next() {
+  void _next() async {
     int nextIdx = _index + 1;
     while (nextIdx < widget.steps.length && _targetRect(widget.steps[nextIdx]) == null) {
       nextIdx++;
     }
     if (nextIdx < widget.steps.length) {
-      setState(() => _index = nextIdx);
+      final ctx = widget.steps[nextIdx].targetKey.currentContext;
+      if (ctx != null) {
+        await Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 220),
+          alignment: 0.3,
+        );
+      }
+      if (mounted) setState(() => _index = nextIdx);
     } else {
-      Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop();
     }
   }
 
