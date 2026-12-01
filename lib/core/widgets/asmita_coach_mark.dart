@@ -2,8 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../security/secure_storage_service.dart';
-
 class AsmitaCoachMarkStep {
   final GlobalKey targetKey;
   final String title;
@@ -25,10 +23,7 @@ class AsmitaCoachMark {
     required List<AsmitaCoachMarkStep> steps,
   }) async {
     if (steps.isEmpty) return;
-    final storage = SecureStorageService();
-    final seen = await storage.read(key: storageKey);
-    if (seen == 'true' || !context.mounted) return;
-    await storage.write(key: storageKey, value: 'true');
+    // Temporarily always show tour for testing
     if (!context.mounted) return;
     await show(context, steps: steps);
   }

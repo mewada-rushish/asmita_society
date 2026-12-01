@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/design_system.dart';
-import '../../../core/security/secure_storage_service.dart';
 import '../../../core/utils/property_role_resolver.dart';
 
 class _WalkthroughStep {
@@ -27,12 +26,7 @@ class AsmitaWalkthrough {
       role,
       isIndustrial: isIndustrial,
     );
-    final key = 'has_seen_walkthrough_$normalized';
-    final storage = SecureStorageService();
-    final seen = await storage.read(key: key);
-    if (seen == 'true' || !context.mounted) return;
-
-    await storage.write(key: key, value: 'true');
+    // Temporarily always show tour for testing
     if (!context.mounted) return;
 
     final steps = _stepsForRole(normalized);
