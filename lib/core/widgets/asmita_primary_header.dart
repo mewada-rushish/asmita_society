@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 import 'package:asmita_society/core/constants/design_system.dart';
+import 'package:dio/dio.dart';
+import 'package:asmita_society/core/di/injection_container.dart' as di;
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import 'package:asmita_society/core/utils/property_role_resolver.dart';
@@ -62,80 +64,100 @@ class AsmitaPrimaryHeader extends StatelessWidget {
   });
 
   void _showCampusHotlinesSheet(BuildContext context) {
+    final authState = context.read<AuthBloc>().state;
+    final societyId = authState is AuthAuthenticated ? (authState.user.societyId ?? 1) : 1;
+
+    Future<List<Map<String, dynamic>>> fetchHotlines() async {
+      try {
+        final res = await di.sl<Dio>().get('/societies/$societyId/directories/hotlines');
+        final data = res.data;
+        final list = data is List
+            ? data
+            : (data is Map && data['data'] is List
+                ? data['data'] as List
+                : (data is Map && data['hotlines'] is List ? data['hotlines'] as List : []));
+        return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      } catch (_) {
+        return [];
+      }
+    }
+
     showAsmitaBottomSheet(
       context: context,
       title: 'Campus Hotlines & Support',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHotlineTile(
-            context,
-            icon: Icons.support_agent_rounded,
-            title: 'Floor 8 Reception Desk',
-            subtitle: '+91 98201 10101 • Dedicated Executive & Visitor Desk',
-            onCall: () async {
-              Navigator.pop(context);
-              final uri = Uri.parse('tel:+919820110101');
-              try {
-                await url_launcher.launchUrl(uri);
-              } catch (_) {
-                if (context.mounted) {
-                  AsmitaToast.show(
-                    context,
-                    message: 'Calling Reception: +91 98201 10101',
-                    type: AsmitaToastType.info,
-                  );
-                }
-              }
-            },
-          ),
-          const SizedBox(height: 8),
-          _buildHotlineTile(
-            context,
-            icon: Icons.shield_outlined,
-            title: 'Gate 1 Security Control',
-            subtitle: '+91 98201 10104 • Main Entrance & Vehicle Dock',
-            onCall: () async {
-              Navigator.pop(context);
-              final uri = Uri.parse('tel:+919820110104');
-              try {
-                await url_launcher.launchUrl(uri);
-              } catch (_) {
-                if (context.mounted) {
-                  AsmitaToast.show(
-                    context,
-                    message: 'Calling Gate 1 Control: +91 98201 10104',
-                    type: AsmitaToastType.info,
-                  );
-                }
-              }
-            },
-          ),
-          const SizedBox(height: 8),
-          _buildHotlineTile(
-            context,
-            icon: Icons.local_hospital_outlined,
-            title: 'Campus Emergency Response',
-            subtitle: '+91 98201 10911 • Rapid Emergency Response Team',
-            onCall: () async {
-              Navigator.pop(context);
-              final uri = Uri.parse('tel:+919820110911');
-              try {
-                await url_launcher.launchUrl(uri);
-              } catch (_) {
-                if (context.mounted) {
-                  AsmitaToast.show(
-                    context,
-                    message: 'Calling Emergency Response: +91 98201 10911',
-                    type: AsmitaToastType.info,
-                  );
-                }
-              }
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: fetchHotlines(),
+        builder: (ctx, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final hotlines = snapshot.data ?? [];
+          if (hotlines.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'No campus hotlines configured yet.',
+                  style: TextStyle(
+                    color: Theme.of(ctx).textTheme.bodySmall?.color,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            );
+          }
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < hotlines.length; i++) ...[
+                Builder(
+                  builder: (itemCtx) {
+                    final h = hotlines[i];
+                    final title = (h['title'] ?? h['name'] ?? h['label'] ?? 'Support Desk').toString();
+                    final phone = (h['phone'] ?? h['phone_number'] ?? h['number'] ?? h['contact'] ?? '').toString();
+                    final desc = (h['description'] ?? h['role'] ?? h['department'] ?? '').toString();
+                    final subtitle = [phone, desc].where((s) => s.isNotEmpty).join(' • ');
+                    final lower = title.toLowerCase();
+                    final icon = lower.contains('security') || lower.contains('gate')
+                        ? Icons.shield_outlined
+                        : (lower.contains('emergency') || lower.contains('medical')
+                            ? Icons.local_hospital_outlined
+                            : Icons.support_agent_rounded);
+                    return _buildHotlineTile(
+                      itemCtx,
+                      icon: icon,
+                      title: title,
+                      subtitle: subtitle.isNotEmpty ? subtitle : 'Campus Support',
+                      onCall: () async {
+                        Navigator.pop(itemCtx);
+                        if (phone.isEmpty) return;
+                        final cleanPhone = phone.replaceAll(RegExp(r'\s+'), '');
+                        final uri = Uri.parse('tel:$cleanPhone');
+                        try {
+                          await url_launcher.launchUrl(uri);
+                        } catch (_) {
+                          if (context.mounted) {
+                            AsmitaToast.show(
+                              context,
+                              message: 'Calling $title: $phone',
+                              type: AsmitaToastType.info,
+                            );
+                          }
+                        }
+                      },
+                    );
+                  },
+                ),
+                if (i < hotlines.length - 1) const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 12),
+            ],
+          );
+        },
       ),
     );
   }
