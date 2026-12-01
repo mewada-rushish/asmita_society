@@ -67,7 +67,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       final activeRole = widget.userRole.isNotEmpty
           ? widget.userRole
           : (authState is AuthAuthenticated ? authState.sessionRole : 'resident');
-      await AsmitaWalkthrough.showIfFirstTime(context, role: activeRole);
+      if (!activeRole.toLowerCase().contains('receptionist')) {
+        await AsmitaWalkthrough.showIfFirstTime(context, role: activeRole);
+      }
     });
   }
 
