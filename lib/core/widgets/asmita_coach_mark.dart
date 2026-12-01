@@ -17,6 +17,8 @@ class AsmitaCoachMarkStep {
 }
 
 class AsmitaCoachMark {
+  static bool _isShowing = false;
+
   static Future<void> showIfFirstTime(
     BuildContext context, {
     required String storageKey,
@@ -32,15 +34,20 @@ class AsmitaCoachMark {
     BuildContext context, {
     required List<AsmitaCoachMarkStep> steps,
   }) async {
-    if (steps.isEmpty) return;
-    await showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      barrierLabel: 'CoachMark',
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (ctx, _, _) => _CoachMarkOverlay(steps: steps),
-    );
+    if (steps.isEmpty || _isShowing) return;
+    _isShowing = true;
+    try {
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierLabel: 'CoachMark',
+        barrierColor: Colors.transparent,
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (ctx, _, _) => _CoachMarkOverlay(steps: steps),
+      );
+    } finally {
+      _isShowing = false;
+    }
   }
 }
 
