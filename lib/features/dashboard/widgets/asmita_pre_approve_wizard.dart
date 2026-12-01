@@ -2573,7 +2573,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                       ),
                       AsmitaCoachMarkStep(
                         targetKey: _generatePassBtnKey,
-                        title: 'Generate Digital Gate Pass',
+                        title: 'Generate Gate Pass',
                         description: 'Tap here once all required details are filled to issue the pass.',
                       ),
                     ],
@@ -3219,7 +3219,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               children: const [
                 Flexible(
                   child: Text(
-                    'Generate Digital Gate Pass',
+                    'Generate Gate Pass',
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontSize: 15,
