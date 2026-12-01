@@ -195,7 +195,7 @@ class LocationGeofenceService {
       // 7. Verify against strict max radius (50 meters)
       if (distance > maxRadiusMeters) {
         return GeofenceResult.denied(
-          errorMessage: 'Location verification failed: You are ${distance.round()}m away from the gate. Physical presence within ${maxRadiusMeters.round()}m is required.',
+          errorMessage: 'Please move closer to the gate to continue.',
           latitude: position.latitude,
           longitude: position.longitude,
           distanceMeters: distance,
