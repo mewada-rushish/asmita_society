@@ -4730,17 +4730,21 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               'Other',
             ];
           }
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom:
-                  MediaQuery.of(ctx).viewInsets.bottom +
-                  MediaQuery.of(ctx).padding.bottom +
-                  24,
-              left: 20,
-              right: 20,
-              top: 10,
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.90,
             ),
-            child: Column(
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom:
+                    MediaQuery.of(ctx).viewInsets.bottom +
+                    MediaQuery.of(ctx).padding.bottom +
+                    24,
+                left: 20,
+                right: 20,
+                top: 10,
+              ),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -4949,6 +4953,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   },
                 ),
               ],
+            ),
             ),
           );
         },
