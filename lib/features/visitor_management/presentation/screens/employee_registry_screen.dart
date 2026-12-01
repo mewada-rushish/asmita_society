@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/services/location_geofence_service.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
+import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_bottom_nav_bar.dart';
 import '../../../auth/bloc/auth_bloc.dart';
@@ -455,17 +456,11 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
     final confirmBtnKey = GlobalKey();
     bool coachScheduled = false;
 
-    showModalBottomSheet(
+    showAsmitaBottomSheet(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
+      title: isCheckIn ? 'Check In Employee' : 'Check Out Employee',
+      child: StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
             if (!coachScheduled) {
               coachScheduled = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -488,16 +483,11 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
             final actionColor = isCheckIn ? AsmitaPalette.successGreen : const Color(0xFFDC2626);
             final actionTitle = isCheckIn ? 'Check In Employee' : 'Check Out Employee';
 
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 18,
-                  bottom: MediaQuery.of(dialogCtx).viewInsets.bottom + 16,
-                ),
-                child: Column(
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(dialogCtx).viewInsets.bottom,
+              ),
+              child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -551,7 +541,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.close_rounded, size: 20),
-                          onPressed: () => Navigator.pop(sheetContext),
+                          onPressed: () => Navigator.pop(dialogCtx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           splashRadius: 20,
@@ -706,7 +696,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
 
                               if (!mounted) return;
                               if (!geofenceResult.isAllowed) {
-                                if (sheetContext.mounted) {
+                                if (dialogCtx.mounted) {
                                   setDialogState(() => isSubmitting = false);
                                 }
                                 AsmitaToast.show(
@@ -755,8 +745,8 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                             }
                           }
                         });
-                        if (!mounted || !sheetContext.mounted) return;
-                        Navigator.pop(sheetContext);
+                        if (!mounted || !dialogCtx.mounted) return;
+                        Navigator.pop(dialogCtx);
                         HapticFeedback.mediumImpact();
                         AsmitaToast.show(
                           context,
@@ -808,11 +798,9 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                     ),
                   ],
                 ),
-              ),
             );
           },
-        );
-      },
+      ),
     );
   }
 
