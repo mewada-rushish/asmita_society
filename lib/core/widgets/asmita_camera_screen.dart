@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:asmita_society/core/constants/design_system.dart';
@@ -307,6 +309,22 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
     } catch (_) {}
   }
 
+  Future<File> _compressImageFile(File file) async {
+    try {
+      final bytes = await file.readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return file;
+      final resized = decoded.width > 800
+          ? img.copyResize(decoded, width: 800)
+          : decoded;
+      final compressedBytes = img.encodeJpg(resized, quality: 70);
+      await file.writeAsBytes(compressedBytes);
+      return file;
+    } catch (_) {
+      return file;
+    }
+  }
+
   Future<void> _takePicture() async {
     final controller = _controller;
     if (controller == null ||
@@ -325,6 +343,7 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
       if (_isMirrored) {
         resultFile = await _mirrorImageFile(resultFile);
       }
+      resultFile = await _compressImageFile(resultFile);
 
       if (mounted) {
         setState(() {
