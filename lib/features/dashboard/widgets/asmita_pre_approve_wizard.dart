@@ -989,6 +989,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   final GlobalKey _visitorNameKey = GlobalKey();
   final GlobalKey _mobileNumberKey = GlobalKey();
+  bool _formCoachShown = false;
 
   @override
   void initState() {
@@ -996,26 +997,6 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      AsmitaCoachMark.showIfFirstTime(
-        context,
-        storageKey: 'has_seen_coach_mark_walkin_form',
-        steps: [
-          AsmitaCoachMarkStep(
-            targetKey: _visitorNameKey,
-            title: 'Visitor Name',
-            description: 'Enter the visitor\'s full legal or corporate name.',
-          ),
-          AsmitaCoachMarkStep(
-            targetKey: _mobileNumberKey,
-            title: 'Mobile Number',
-            description: 'Add a 10-digit mobile number to send their digital pass.',
-          ),
-        ],
-      );
     });
 
     if (widget.initialVisitorName != null && widget.initialVisitorName!.isNotEmpty) {
@@ -3462,12 +3443,39 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           ],
           KeyedSubtree(
             key: _visitorNameKey,
-            child: AsmitaTextField(
-              controller: _visitorNameController,
-              label: isIndustrial ? 'Visitor Name *' : 'Guest / Visitor Name (Optional)',
-              hint: isIndustrial ? 'Full legal or corporate visitor name' : 'e.g., John Doe / Partner',
-              icon: Icons.person_outline_rounded,
-              textCapitalization: TextCapitalization.words,
+            child: Builder(
+              builder: (fieldCtx) {
+                if (!_formCoachShown) {
+                  _formCoachShown = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) async {
+                    await Future.delayed(const Duration(milliseconds: 250));
+                    if (!mounted) return;
+                    AsmitaCoachMark.showIfFirstTime(
+                      context,
+                      storageKey: 'has_seen_coach_mark_walkin_form',
+                      steps: [
+                        AsmitaCoachMarkStep(
+                          targetKey: _visitorNameKey,
+                          title: 'Visitor Name',
+                          description: 'Enter the visitor\'s full legal or corporate name.',
+                        ),
+                        AsmitaCoachMarkStep(
+                          targetKey: _mobileNumberKey,
+                          title: 'Mobile Number',
+                          description: 'Add a 10-digit mobile number to send their digital pass.',
+                        ),
+                      ],
+                    );
+                  });
+                }
+                return AsmitaTextField(
+                  controller: _visitorNameController,
+                  label: isIndustrial ? 'Visitor Name *' : 'Guest / Visitor Name (Optional)',
+                  hint: isIndustrial ? 'Full legal or corporate visitor name' : 'e.g., John Doe / Partner',
+                  icon: Icons.person_outline_rounded,
+                  textCapitalization: TextCapitalization.words,
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),
