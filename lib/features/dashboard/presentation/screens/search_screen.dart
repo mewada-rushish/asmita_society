@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:intl/intl.dart' as intl;
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_refresh.dart';
-import '../../../../features/auth/bloc/auth_bloc.dart';
-import '../../../../features/auth/bloc/auth_state.dart';
+import '../../../../core/widgets/asmita_primary_header.dart';
+import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
 import '../../bloc/search/search_bloc.dart';
 import '../../bloc/search/search_event.dart';
 import '../../bloc/search/search_state.dart';
-import '../../../visitor_management/utils/visitor_utils.dart';
-import '../../../visitor_management/presentation/widgets/visitor_card.dart';
+import '../../../../core/widgets/asmita_visitor_card.dart';
+import '../../../visitor_management/data/models/industrial_visit_model.dart';
 
 class AsmitaSearchScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -33,6 +34,7 @@ class _AsmitaSearchScreenState extends State<AsmitaSearchScreen> {
   final List<String> _searchModules = ['Gate Records', 'Community', 'Services', 'Users'];
   
   String _selectedModule = 'Gate Records';
+  bool _hintsExpanded = false;
   bool _hasSearched = false;
   String _currentSearchQuery = '';
 
@@ -68,20 +70,21 @@ class _AsmitaSearchScreenState extends State<AsmitaSearchScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Search Input Row Container Block
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 16, top: 12, bottom: 16),
+            AsmitaPrimaryHeader(
+              subtitleOverride: 'Search',
+              showBackButton: true,
+              onBackPressed: () {
+                if (widget.onBack != null) {
+                  widget.onBack!();
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
+            ),
+            Container(
+              padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 14),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
-                    onPressed: () {
-                      if (widget.onBack != null) {
-                        widget.onBack!();
-                      } else {
-                        Navigator.of(context).maybePop();
-                      }
-                    },
-                  ),
                   Expanded(
                     child: Container(
                       height: 48,
@@ -141,110 +144,690 @@ class _AsmitaSearchScreenState extends State<AsmitaSearchScreen> {
   }
 
   Widget _buildSearchInitialState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFE2E8F0);
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    final scopeMeta = _scopeMetadata(_selectedModule);
+
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        Text(
-          'Recent Searches',
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.primary,
+        // 1. Recent Searches Card
+        if (_recentSearches.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Recent Searches',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : primaryColor,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => _recentSearches.clear()),
+                      child: const Text(
+                        'Clear',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFEF4444),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _recentSearches.map((item) {
+                    return InkWell(
+                      onTap: () {
+                        _searchController.text = item;
+                        _executeSearch(item);
+                      },
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.05)
+                              : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: 14,
+                              color: isDark
+                                  ? Colors.white60
+                                  : const Color(0xFF64748B),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              item,
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // 2. Search in? Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Search in?',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : primaryColor,
+                    ),
+                  ),
+                  Text(
+                    'Active: $_selectedModule',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: borderColor),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                    children: _searchModules.map((item) {
+                      final isSelected = _selectedModule == item;
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          _selectedModule = item;
+                          _hintsExpanded = false;
+                        }),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? primaryColor
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Text(
+                            item,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 11.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF334155)),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 12,
-          children: _recentSearches.map((item) {
-            return InkWell(
-              onTap: () {
-                _searchController.text = item;
-                _executeSearch(item);
-              },
-              borderRadius: BorderRadius.circular(30),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        const SizedBox(height: 14),
+
+        // 3. QUICK SCOPE & HINTS Card
+        Container(
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Theme.of(context).dividerColor, width: 1.2),
+                  color: primaryColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(15),
+                  ),
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Icon(Icons.history_rounded, color: Theme.of(context).iconTheme.color, size: 16),
-                    const SizedBox(width: 8),
-                    Text(
-                      item,
+                    const Text(
+                      'QUICK SCOPE & HINTS',
                       style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                        fontFamily: 'Montserrat',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _selectedModule,
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 32),
-        Text(
-          'Search in?',
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 12,
-          children: _searchModules.map((item) {
-            final isSelected = _selectedModule == item;
-            return InkWell(
-              onTap: () {
-                setState(() {
-                  _selectedModule = item;
-                });
-              },
-              borderRadius: BorderRadius.circular(30),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor, 
-                    width: 1.2,
-                  ),
-                ),
-                child: Text(
-                  item,
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      scopeMeta.title,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      scopeMeta.description,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 12,
+                        height: 1.45,
+                        color: isDark
+                            ? Colors.white70
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Divider(height: 1, color: borderColor),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Try:',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white54
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final hints = scopeMeta.hints;
+                              if (_hintsExpanded || hints.length <= 1) {
+                                return Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: hints
+                                      .map(
+                                        (hint) => _buildHintChip(
+                                          hint,
+                                          isDark: isDark,
+                                          borderColor: borderColor,
+                                          primaryColor: primaryColor,
+                                        ),
+                                      )
+                                      .toList(),
+                                );
+                              }
+
+                              const badgeReserve = 44.0;
+                              double usedWidth = 0;
+                              int visibleCount = 0;
+                              for (int i = 0; i < hints.length; i++) {
+                                final tp = TextPainter(
+                                  text: TextSpan(
+                                    text: hints[i],
+                                    style: const TextStyle(
+                                      fontFamily: 'Montserrat',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  textDirection: TextDirection.ltr,
+                                )..layout();
+                                final chipW = tp.width + 22;
+                                final needed =
+                                    usedWidth +
+                                    (visibleCount > 0 ? 8 : 0) +
+                                    chipW;
+                                final remainingAfter = hints.length - (i + 1);
+                                final maxAllowed = remainingAfter > 0
+                                    ? constraints.maxWidth - badgeReserve
+                                    : constraints.maxWidth;
+                                if (needed <= maxAllowed || visibleCount == 0) {
+                                  usedWidth = needed;
+                                  visibleCount++;
+                                } else {
+                                  break;
+                                }
+                              }
+
+                              final hiddenCount = hints.length - visibleCount;
+                              return Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (int i = 0; i < visibleCount; i++)
+                                    _buildHintChip(
+                                      hints[i],
+                                      isDark: isDark,
+                                      borderColor: borderColor,
+                                      primaryColor: primaryColor,
+                                    ),
+                                  if (hiddenCount > 0)
+                                    InkWell(
+                                      onTap: () => setState(
+                                        () => _hintsExpanded = true,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: primaryColor.withValues(
+                                            alpha: isDark ? 0.25 : 0.1,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: primaryColor.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '+$hiddenCount',
+                                          style: TextStyle(
+                                            fontFamily: 'Montserrat',
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark
+                                                ? Colors.white
+                                                : primaryColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            );
-          }).toList(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 4. Quick Latest Records Card
+        _buildQuickRecordsCard(
+          isDark: isDark,
+          cardBg: cardBg,
+          borderColor: borderColor,
+          primaryColor: primaryColor,
         ),
       ],
     );
   }
 
+  Widget _buildQuickRecordsCard({
+    required bool isDark,
+    required Color cardBg,
+    required Color borderColor,
+    required Color primaryColor,
+  }) {
+    if (_selectedModule != 'Gate Records') {
+      return const SizedBox.shrink();
+    }
+
+    List<IndustrialVisitModel> visits = const [];
+    try {
+      final visitState = context.watch<IndustrialVisitBloc>().state;
+      visits = visitState.visits.take(3).toList();
+    } catch (_) {}
+
+    if (visits.isEmpty) return const SizedBox.shrink();
+
+    final headerBg = isDark
+        ? Colors.white.withValues(alpha: 0.04)
+        : const Color(0xFFF8FAFC);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(
+              color: headerBg,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(15),
+              ),
+              border: Border(bottom: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'QUICK GATE RECORDS (${visits.length})',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: isDark ? Colors.white70 : primaryColor,
+                  ),
+                ),
+                Text(
+                  _selectedModule,
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (int i = 0; i < visits.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: borderColor),
+            _buildQuickRecordRow(visits[i], isDark: isDark),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickRecordRow(
+    IndustrialVisitModel visit, {
+    required bool isDark,
+  }) {
+    final passCode = visit.passCode?.isNotEmpty == true ? visit.passCode! : '';
+    final title = passCode.isNotEmpty
+        ? '${visit.cleanVisitorName} • $passCode'
+        : visit.cleanVisitorName;
+    final subParts = <String>[
+      if (visit.floor?.isNotEmpty == true) visit.floor!,
+      if (visit.departmentName?.isNotEmpty == true) visit.departmentName!,
+      if (visit.hostName?.isNotEmpty == true) 'Host: ${visit.hostName!}',
+    ];
+    final dt = visit.createdAt ?? visit.checkInAt;
+    final timeStr = dt != null
+        ? intl.DateFormat('dd MMM yyyy, hh:mm a').format(dt.toLocal())
+        : '';
+
+    final statusUpper = visit.status.name.toUpperCase();
+    final isPositive =
+        statusUpper == 'CHECKED_IN' ||
+        statusUpper == 'INSIDE' ||
+        statusUpper == 'APPROVED' ||
+        statusUpper == 'ACTIVE';
+    final pillBg = isPositive
+        ? const Color(0xFFECFDF5)
+        : const Color(0xFFFEF2F2);
+    final pillFg = isPositive
+        ? const Color(0xFF059669)
+        : const Color(0xFFEF4444);
+
+    return InkWell(
+      onTap: () => AsmitaVisitorCard.showVisitDetailsSheet(context, visit),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pillBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    visit.status.name[0].toUpperCase() +
+                        visit.status.name.substring(1).toLowerCase(),
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: pillFg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (subParts.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                subParts.join(' • '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 11.5,
+                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                ),
+              ),
+            ],
+            if (timeStr.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                timeStr,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 11,
+                  color: isDark ? Colors.white54 : const Color(0xFF94A3B8),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHintChip(
+    String hint, {
+    required bool isDark,
+    required Color borderColor,
+    required Color primaryColor,
+  }) {
+    return InkWell(
+      onTap: () {
+        _searchController.text = hint;
+        _executeSearch(hint);
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderColor),
+        ),
+        child: Text(
+          hint,
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white : primaryColor,
+          ),
+        ),
+      ),
+    );
+  }
+
+  ({String title, String description, List<String> hints}) _scopeMetadata(
+    String module,
+  ) {
+    switch (module) {
+      case 'Community':
+        return (
+          title: 'Community Posts & Notices',
+          description:
+              'Search announcements, society circulars, discussions, and pinned updates.',
+          hints: const ['Maintenance', 'Notice', 'Meeting', 'Parking'],
+        );
+      case 'Services':
+        return (
+          title: 'Services & Amenities',
+          description:
+              'Find utility services, facility bookings, and maintenance categories.',
+          hints: const ['Plumber', 'Electrician', 'Clubhouse', 'Cleaning'],
+        );
+      case 'Users':
+        return (
+          title: 'Users & Staff Directory',
+          description:
+              'Look up residents, hosts, department contacts, and campus extensions.',
+          hints: const ['Development', 'Security', 'Reception', 'Admin'],
+        );
+      case 'Gate Records':
+      default:
+        return (
+          title: 'Gate Records & Visitor Passes',
+          description:
+              'Look up active or expired visitor passes, entry codes (e.g., WP-804374), delivery logs, or flat check-ins.',
+          hints: const ['WP-804374', 'Test 2', 'Amazon', 'A-204'],
+        );
+    }
+  }
+
   Widget _buildSearchSkeleton() {
     return AsmitaSkeleton(
       isLoading: true,
-      child: Padding(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Column(
           children: List.generate(3, (index) {
@@ -381,15 +964,18 @@ class _AsmitaSearchScreenState extends State<AsmitaSearchScreen> {
               else
                 ...results.map((rawItem) {
                   if (_selectedModule == 'Gate Records') {
-                    final authState = context.read<AuthBloc>().state;
-                    String currentUserName = 'Resident';
-                    if (authState is AuthAuthenticated) {
-                      currentUserName = authState.user.fullName;
-                    }
-                    final item = VisitorUtils.normalizeItem(rawItem, currentUserName);
+                    final visit = IndustrialVisitModel.fromJson(
+                      Map<String, dynamic>.from(rawItem as Map),
+                    );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12.0),
-                      child: VisitorHistoryCard(item: item),
+                      child: AsmitaVisitorCard.fromIndustrialVisit(
+                        visit: visit,
+                        onTap: () => AsmitaVisitorCard.showVisitDetailsSheet(
+                          context,
+                          visit,
+                        ),
+                      ),
                     );
                   } else if (_selectedModule == 'Users') {
                     final name = rawItem['full_name'] ?? rawItem['name'] ?? 'Staff Member';

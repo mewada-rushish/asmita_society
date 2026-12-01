@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:asmita_society/core/widgets/asmita_animated_refresh.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
+import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/core/widgets/asmita_sub_header.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import 'package:asmita_society/features/menu/bloc/support_bloc.dart';
@@ -47,8 +48,47 @@ class HelpSupportScreen extends StatelessWidget {
   }
 }
 
-class _HelpSupportContent extends StatelessWidget {
+class _HelpSupportContent extends StatefulWidget {
   const _HelpSupportContent();
+
+  @override
+  State<_HelpSupportContent> createState() => _HelpSupportContentState();
+}
+
+class _HelpSupportContentState extends State<_HelpSupportContent> {
+  final GlobalKey _raiseTicketKey = GlobalKey();
+  final GlobalKey _faqSectionKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      final steps = <AsmitaCoachMarkStep>[
+        if (_raiseTicketKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _raiseTicketKey,
+            title: 'Raise a Support Ticket',
+            description:
+                'Tap here to submit an issue or request help from the support team.',
+          ),
+        if (_faqSectionKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _faqSectionKey,
+            title: 'Frequently Asked Questions',
+            description:
+                'Browse quick answers to common account and app questions.',
+          ),
+      ];
+      if (steps.isEmpty) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_help_support',
+        steps: steps,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +162,10 @@ class _HelpSupportContent extends StatelessWidget {
                       return const SizedBox.shrink();
                     },
                   ),
-                  _buildFAQSection(context, textTheme),
+                  KeyedSubtree(
+                    key: _faqSectionKey,
+                    child: _buildFAQSection(context, textTheme),
+                  ),
                       ],
                     ),
                   ),
@@ -291,6 +334,7 @@ class _HelpSupportContent extends StatelessWidget {
                 Text('Having trouble with the app or your account?', style: textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7))),
                 SizedBox(height: 16),
                 ElevatedButton(
+                  key: _raiseTicketKey,
                   onPressed: () => _showRaiseTicketSheet(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.surface,

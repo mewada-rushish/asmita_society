@@ -26,11 +26,13 @@ import '../../../visitor_management/presentation/widgets/receptionist_reassign_s
 class IndustrialVisitsScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final String initialFilter;
+  final bool isActive;
 
   const IndustrialVisitsScreen({
     super.key,
     this.onBack,
     this.initialFilter = 'ALL',
+    this.isActive = true,
   });
 
   @override
@@ -46,6 +48,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
   Timer? _tickerTimer;
   final GlobalKey _kpiRowKey = GlobalKey();
   final GlobalKey _pendingCardKey = GlobalKey();
+  final GlobalKey _firstVisitorCardKey = GlobalKey();
 
   @override
   void initState() {
@@ -60,27 +63,39 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
       try {
         context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
       } catch (_) {}
-      await Future.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      AsmitaCoachMark.showIfFirstTime(
-        context,
-        storageKey: 'has_seen_coach_mark_visits_passes',
-        steps: [
-          AsmitaCoachMarkStep(
-            targetKey: _kpiRowKey,
-            title: 'Visits & Passes Overview',
-            description:
-                'Filter visits by Total, Pending approval, Approved, or currently Inside.',
-          ),
-          AsmitaCoachMarkStep(
-            targetKey: _pendingCardKey,
-            title: 'Pending Approvals',
-            description:
-                'Tap Pending to review and approve or decline incoming visitor requests.',
-          ),
-        ],
-      );
+      if (widget.isActive) {
+        _maybeShowTour();
+      }
     });
+  }
+
+  Future<void> _maybeShowTour() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || !widget.isActive) return;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_visits_passes',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _kpiRowKey,
+          title: 'Visits & Passes Overview',
+          description:
+              'Filter visits by Total, Pending approval, Approved, or currently Inside.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _pendingCardKey,
+          title: 'Pending Approvals',
+          description:
+              'Tap Pending to review and approve or decline incoming visitor requests.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _firstVisitorCardKey,
+          title: 'Visitor Pass Card',
+          description:
+              'View visitor details, tap QR to open the digital pass, or copy the Security Key.',
+        ),
+      ],
+    );
   }
 
   @override
@@ -89,6 +104,11 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
     if (oldWidget.initialFilter != widget.initialFilter) {
       setState(() {
         _selectedFilter = widget.initialFilter;
+      });
+    }
+    if (!oldWidget.isActive && widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeShowTour();
       });
     }
   }
@@ -455,7 +475,14 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                             index,
                           ) {
                             final visit = filteredVisits[index];
-                            return _buildVisitItem(context, visit);
+                            final item = _buildVisitItem(context, visit);
+                            if (index == 0) {
+                              return KeyedSubtree(
+                                key: _firstVisitorCardKey,
+                                child: item,
+                              );
+                            }
+                            return item;
                           }, childCount: filteredVisits.length),
                         ),
                       ),

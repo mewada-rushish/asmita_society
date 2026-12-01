@@ -176,6 +176,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
               IndustrialVisitsScreen(
                 key: ValueKey('visits_$_visitsInitialFilter'),
                 initialFilter: _visitsInitialFilter,
+                isActive: _currentIndex == 1,
                 onBack: () => setState(() => _currentIndex = 0),
               ),
             ),
@@ -184,7 +185,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
               onNavigateToSearch: _navigateToSearch,
               onNavigateToCommunity: () => setState(() => _currentIndex = 2),
             )
-          : IndustrialDirectoryScreen(onBack: () => setState(() => _currentIndex = 0)),
+          : IndustrialDirectoryScreen(
+              isActive: _currentIndex == 2,
+              onBack: () => setState(() => _currentIndex = 0),
+            ),
       _resolveRoleBasedHistoryView(role, isIndustrial: isIndustrial), // Index 3: Gate Records (History)
       MenuScreen(
         userRole: role,

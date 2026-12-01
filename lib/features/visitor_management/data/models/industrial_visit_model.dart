@@ -812,8 +812,7 @@ class IndustrialVisitModel {
       isPreApproved:
           json['is_pre_approved'] == true ||
           json['isPreApproved'] == true ||
-          json['record_type'] == 'PRE_APPROVED' ||
-          (json['pass_code'] != null && json['pass_code'].toString().isNotEmpty),
+          json['record_type'] == 'PRE_APPROVED',
       isVip: json['is_vip'] == true ||
           json['isVip'] == true ||
           (json['visitor_name']?.toString().contains(RegExp(r'[\(\[]VIP[\)\]]', caseSensitive: false)) ?? false) ||
@@ -830,11 +829,9 @@ class IndustrialVisitModel {
       createdAt: _parseDateTime(json['created_at'] ?? json['valid_from'] ?? json['requested_at'] ?? json['date']),
       checkInAt: _parseDateTime(
         json['check_in_at'] ?? json['checkin_at'] ?? json['checked_in_at'] ?? json['start_time'],
-        json['created_at'] ?? json['valid_from'],
       ),
       checkOutAt: _parseDateTime(
         json['check_out_at'] ?? json['checkout_at'] ?? json['checked_out_at'] ?? json['end_time'],
-        json['created_at'] ?? json['valid_from'],
       ),
     );
   }

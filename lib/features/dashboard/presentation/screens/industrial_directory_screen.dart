@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../auth/bloc/auth_bloc.dart';
 import '../../../auth/bloc/auth_state.dart';
 import '../../../dashboard/widgets/asmita_pre_approve_wizard.dart';
@@ -20,8 +21,13 @@ import '../../../../core/config/env_config.dart';
 
 class IndustrialDirectoryScreen extends StatefulWidget {
   final VoidCallback? onBack;
+  final bool isActive;
 
-  const IndustrialDirectoryScreen({super.key, this.onBack});
+  const IndustrialDirectoryScreen({
+    super.key,
+    this.onBack,
+    this.isActive = true,
+  });
 
   @override
   State<IndustrialDirectoryScreen> createState() => _IndustrialDirectoryScreenState();
@@ -34,6 +40,8 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
   List<Map<String, dynamic>> _dynamicDepartments = [];
   bool _isLoadingDepartments = true;
   List<Map<String, dynamic>> _dynamicHotlines = [];
+  final GlobalKey _delegationCardKey = GlobalKey();
+  final GlobalKey _hotlinesKey = GlobalKey();
 
   @override
   void initState() {
@@ -41,6 +49,48 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
     _fetchDelegationStatus();
     _loadDepartments();
     _loadHotlines();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeShowTour();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant IndustrialDirectoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeShowTour();
+      });
+    }
+  }
+
+  Future<void> _maybeShowTour() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || !widget.isActive) return;
+    final steps = <AsmitaCoachMarkStep>[
+      if (_delegationCardKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _delegationCardKey,
+          title: 'Host Delegation',
+          description:
+              'Delegate your visitor approvals to another team member when you are away.',
+        ),
+      if (_hotlinesKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _hotlinesKey,
+          title: 'Campus Hotlines',
+          description:
+              'Quickly call security, reception, or emergency campus extensions.',
+        ),
+    ];
+    if (steps.isEmpty) return;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_campus_directory',
+      steps: steps,
+    );
   }
 
   Future<void> _fetchDelegationStatus() async {
@@ -277,6 +327,7 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                   // Host Delegation Card (Compact Executive Bar)
                   if (canDelegate) ...[
                     Container(
+                    key: _delegationCardKey,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: isDark
@@ -437,6 +488,7 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                   if (_dynamicHotlines.isNotEmpty) ...[
                     for (int i = 0; i < _dynamicHotlines.length; i += 2) ...[
                       Row(
+                        key: i == 0 ? _hotlinesKey : null,
                         children: [
                           _buildHotlineCard(
                             title: (_dynamicHotlines[i]['title'] ?? 'Hotline').toString(),

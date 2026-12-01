@@ -273,8 +273,10 @@ class _CurvedArrowPainter extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
 
+    final dy = (to.dy - from.dy).abs();
+    final curveOffset = (dy * 0.25).clamp(0.0, 28.0);
     final control = Offset(
-      (from.dx + to.dx) / 2 + (to.dx >= from.dx ? -36 : 36),
+      (from.dx + to.dx) / 2 + (to.dx >= from.dx ? -curveOffset : curveOffset),
       (from.dy + to.dy) / 2,
     );
 
