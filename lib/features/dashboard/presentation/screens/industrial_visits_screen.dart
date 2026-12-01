@@ -414,12 +414,6 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                       ),
                     ),
 
-                    // Active Filter Badge (When filtered)
-                    if (_selectedFilter != 'ALL')
-                      SliverToBoxAdapter(
-                        child: _buildActiveFilterHeader(context),
-                      ),
-
                     // Visitor Items or Empty State
                     if (filteredVisits.isEmpty)
                       SliverFillRemaining(
@@ -739,6 +733,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildActiveFilterHeader(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     String filterLabel;
