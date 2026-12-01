@@ -89,6 +89,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       (widget.verifiedMobile != null && widget.verifiedMobile!.isNotEmpty) ||
       (_isInviteLocked && _recipientPhoneProvided);
 
+  bool get _isIndustrialSociety {
+    final name = (_selectedSociety?.name ?? '').toLowerCase();
+    return name.contains('house') ||
+        name.contains('industrial') ||
+        name.contains('commercial') ||
+        name.contains('corporate');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1205,16 +1213,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       },
                     ),
                     _buildIOSListTile(
-                      label: 'Flat No.',
+                      label: _isIndustrialSociety ? 'Unit / Office' : 'Flat No.',
                       value: _selectedFlat?.name,
-                      hint: 'Select Flat',
+                      hint: _isIndustrialSociety ? 'Select Unit / Office' : 'Select Flat',
                       icon: Icons.door_front_door_rounded,
                       iconBackgroundColor: Colors.teal.shade500,
                       isDisabled: _selectedFloor == null,
                       isLoading: _flats.isEmpty && _isLoadingProperties,
                       onTap: () {
                         _showSearchableBottomSheet(
-                          title: 'Flat',
+                          title: _isIndustrialSociety ? 'Unit / Office' : 'Flat',
                           items: _flats,
                           currentValue: _selectedFlat,
                           useGrid: true,
@@ -1225,8 +1233,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       },
                     ),
                   ],
-                  _buildIOSListTile(
-                    label: 'I am a',
+                  if (!_isIndustrialSociety)
+                    _buildIOSListTile(
+                      label: 'I am a',
                     value: _selectedRole,
                     hint: 'Owner / Tenant',
                     icon: Icons.person_rounded,
