@@ -1,0 +1,278 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../security/secure_storage_service.dart';
+
+class AsmitaCoachMarkStep {
+  final GlobalKey targetKey;
+  final String title;
+  final String description;
+  final bool isCircle;
+
+  const AsmitaCoachMarkStep({
+    required this.targetKey,
+    required this.title,
+    required this.description,
+    this.isCircle = false,
+  });
+}
+
+class AsmitaCoachMark {
+  static Future<void> showIfFirstTime(
+    BuildContext context, {
+    required String storageKey,
+    required List<AsmitaCoachMarkStep> steps,
+  }) async {
+    if (steps.isEmpty) return;
+    final storage = SecureStorageService();
+    final seen = await storage.read(key: storageKey);
+    if (seen == 'true' || !context.mounted) return;
+    await storage.write(key: storageKey, value: 'true');
+    if (!context.mounted) return;
+    await show(context, steps: steps);
+  }
+
+  static Future<void> show(
+    BuildContext context, {
+    required List<AsmitaCoachMarkStep> steps,
+  }) async {
+    if (steps.isEmpty) return;
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'CoachMark',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (ctx, _, _) => _CoachMarkOverlay(steps: steps),
+    );
+  }
+}
+
+class _CoachMarkOverlay extends StatefulWidget {
+  final List<AsmitaCoachMarkStep> steps;
+
+  const _CoachMarkOverlay({required this.steps});
+
+  @override
+  State<_CoachMarkOverlay> createState() => _CoachMarkOverlayState();
+}
+
+class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
+  int _index = 0;
+
+  Rect? _targetRect(AsmitaCoachMarkStep step) {
+    final ctx = step.targetKey.currentContext;
+    if (ctx == null) return null;
+    final renderObj = ctx.findRenderObject();
+    if (renderObj is! RenderBox || !renderObj.hasSize) return null;
+    final offset = renderObj.localToGlobal(Offset.zero);
+    return (offset & renderObj.size).inflate(8);
+  }
+
+  void _next() {
+    if (_index < widget.steps.length - 1) {
+      setState(() => _index++);
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.of(context).size;
+    final step = widget.steps[_index];
+    final targetRect = _targetRect(step);
+    final isLast = _index == widget.steps.length - 1;
+
+    // Position the text block in the upper or lower half opposite the target
+    final targetInTopHalf = targetRect == null || targetRect.center.dy < screen.height * 0.48;
+    final textTop = targetInTopHalf
+        ? (targetRect != null ? math.min(targetRect.bottom + 72, screen.height * 0.62) : screen.height * 0.35)
+        : math.max(96.0, targetRect.top - 220);
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Dimmed scrim with spotlight cutout
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _SpotlightPainter(
+                targetRect: targetRect,
+                isCircle: step.isCircle,
+              ),
+            ),
+          ),
+
+          // Curved arrow pointing from text block to target
+          if (targetRect != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _CurvedArrowPainter(
+                    from: Offset(
+                      screen.width * 0.5,
+                      targetInTopHalf ? textTop - 12 : textTop + 160,
+                    ),
+                    to: Offset(
+                      targetRect.center.dx.clamp(24.0, screen.width - 24.0),
+                      targetInTopHalf ? targetRect.bottom + 8 : targetRect.top - 8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Tooltip content
+          Positioned(
+            left: 28,
+            right: 28,
+            top: textTop,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  step.title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  step.description,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: Colors.white.withValues(alpha: 0.9),
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                ElevatedButton(
+                  onPressed: _next,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF0F2E22),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    isLast ? 'Got It' : 'Next (${_index + 1}/${widget.steps.length})',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (!isLast) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      'Skip tour',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpotlightPainter extends CustomPainter {
+  final Rect? targetRect;
+  final bool isCircle;
+
+  _SpotlightPainter({required this.targetRect, required this.isCircle});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullScreen = Path()..addRect(Offset.zero & size);
+    Path finalPath = fullScreen;
+
+    if (targetRect != null) {
+      final cutout = Path();
+      if (isCircle) {
+        final radius = math.max(targetRect!.width, targetRect!.height) / 2;
+        cutout.addOval(Rect.fromCircle(center: targetRect!.center, radius: radius));
+      } else {
+        cutout.addRRect(RRect.fromRectAndRadius(targetRect!, const Radius.circular(16)));
+      }
+      finalPath = Path.combine(PathOperation.difference, fullScreen, cutout);
+    }
+
+    canvas.drawPath(
+      finalPath,
+      Paint()..color = Colors.black.withValues(alpha: 0.78),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpotlightPainter oldDelegate) =>
+      oldDelegate.targetRect != targetRect || oldDelegate.isCircle != isCircle;
+}
+
+class _CurvedArrowPainter extends CustomPainter {
+  final Offset from;
+  final Offset to;
+
+  _CurvedArrowPainter({required this.from, required this.to});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+
+    final control = Offset(
+      (from.dx + to.dx) / 2 + (to.dx >= from.dx ? -36 : 36),
+      (from.dy + to.dy) / 2,
+    );
+
+    final path = Path()
+      ..moveTo(from.dx, from.dy)
+      ..quadraticBezierTo(control.dx, control.dy, to.dx, to.dy);
+
+    canvas.drawPath(path, paint);
+
+    // Arrowhead at `to`
+    final angle = math.atan2(to.dy - control.dy, to.dx - control.dx);
+    const arrowLen = 12.0;
+    const arrowAngle = 0.55;
+
+    final p1 = Offset(
+      to.dx - arrowLen * math.cos(angle - arrowAngle),
+      to.dy - arrowLen * math.sin(angle - arrowAngle),
+    );
+    final p2 = Offset(
+      to.dx - arrowLen * math.cos(angle + arrowAngle),
+      to.dy - arrowLen * math.sin(angle + arrowAngle),
+    );
+
+    final head = Path()
+      ..moveTo(p1.dx, p1.dy)
+      ..lineTo(to.dx, to.dy)
+      ..lineTo(p2.dx, p2.dy);
+
+    canvas.drawPath(head, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurvedArrowPainter oldDelegate) =>
+      oldDelegate.from != from || oldDelegate.to != to;
+}

@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_visitor_card.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../widgets/asmita_pre_approve_wizard.dart';
 import '../../../auth/bloc/auth_bloc.dart';
 import '../../../auth/bloc/auth_state.dart';
@@ -48,9 +49,45 @@ class ReceptionistDashboardView extends StatefulWidget {
 class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   final GlobalKey<EmployeeRegistryScreenState> _registryKey =
       GlobalKey<EmployeeRegistryScreenState>();
+  final GlobalKey _dutyBannerKey = GlobalKey();
+  final GlobalKey _quickActionBarKey = GlobalKey();
+  final GlobalKey _tabBarKey = GlobalKey();
   int _selectedTabIndex = 0;
   late bool _isOnDuty;
   final Map<int, String> _processingActions = {};
+
+  void _showReceptionistCoachMark() {
+    if (!mounted) return;
+    final isGate = _isPropertyReceptionist;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: isGate
+          ? 'has_seen_coach_mark_gate_receptionist'
+          : 'has_seen_coach_mark_floor_receptionist',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _dutyBannerKey,
+          title: 'Shift & Duty Status',
+          description: isGate
+              ? 'Toggle your gate desk status On Duty or Off Duty so incoming visitors route properly.'
+              : 'Toggle your floor desk status On Duty or Off Duty for floor-level visitor routing.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _quickActionBarKey,
+          title: 'Quick Desk Actions',
+          description: isGate
+              ? 'Scan visitor QR passes, log walk-ins, or open live lobby updates in one tap.'
+              : 'Quickly verify floor visitors, reassign hosts, or check lobby updates.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _tabBarKey,
+          title: 'Queue, Alerts & Directory',
+          description:
+              'Switch between pending arrivals, active alerts, and the staff directory.',
+        ),
+      ],
+    );
+  }
 
   bool get _isPropertyReceptionist {
     try {
@@ -94,6 +131,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
             );
           }
         } catch (_) {}
+        _showReceptionistCoachMark();
       });
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -110,6 +148,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
             );
           }
         } catch (_) {}
+        _showReceptionistCoachMark();
       });
     }
   }
@@ -518,6 +557,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Container(
+        key: _dutyBannerKey,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -668,6 +708,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 26, 16, 16),
       child: Row(
+        key: _quickActionBarKey,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. New Walk-in
@@ -835,6 +876,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
     bool isDark,
   ) {
     return Container(
+      key: _tabBarKey,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
