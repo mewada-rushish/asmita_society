@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/services/location_geofence_service.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_bottom_nav_bar.dart';
 import '../../../auth/bloc/auth_bloc.dart';
 import '../../../auth/bloc/auth_state.dart';
@@ -451,6 +452,8 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
     DateTime selectedDateTime = DateTime.now();
     bool useCurrentTime = true;
     bool isSubmitting = false;
+    final confirmBtnKey = GlobalKey();
+    bool coachScheduled = false;
 
     showModalBottomSheet(
       context: context,
@@ -463,6 +466,24 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
+            if (!coachScheduled) {
+              coachScheduled = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!dialogCtx.mounted) return;
+                AsmitaCoachMark.showIfFirstTime(
+                  dialogCtx,
+                  storageKey: 'has_seen_coach_mark_employee_checkin_sheet',
+                  steps: [
+                    AsmitaCoachMarkStep(
+                      targetKey: confirmBtnKey,
+                      title: 'Confirm ${isCheckIn ? "Check-in" : "Check-out"}',
+                      description:
+                          'Choose Real-Time or Custom Time above, then tap Confirm to verify your gate location and record the movement.',
+                    ),
+                  ],
+                );
+              });
+            }
             final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
             final actionColor = isCheckIn ? AsmitaPalette.successGreen : const Color(0xFFDC2626);
             final actionTitle = isCheckIn ? 'Check In Employee' : 'Check Out Employee';
@@ -669,6 +690,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                     const SizedBox(height: 20),
 
                     ElevatedButton(
+                      key: confirmBtnKey,
                       onPressed: isSubmitting
                           ? null
                           : () async {
