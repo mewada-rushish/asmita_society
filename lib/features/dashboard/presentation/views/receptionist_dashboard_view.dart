@@ -50,7 +50,10 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   final GlobalKey<EmployeeRegistryScreenState> _registryKey =
       GlobalKey<EmployeeRegistryScreenState>();
   final GlobalKey _dutyBannerKey = GlobalKey();
-  final GlobalKey _quickActionBarKey = GlobalKey();
+  final GlobalKey _qaWalkInKey = GlobalKey();
+  final GlobalKey _qaDigitalPassKey = GlobalKey();
+  final GlobalKey _qaLobbyOrStaffKey = GlobalKey();
+  final GlobalKey _qaBillPayKey = GlobalKey();
   final GlobalKey _tabBarKey = GlobalKey();
   int _selectedTabIndex = 0;
   late bool _isOnDuty;
@@ -73,11 +76,30 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               : 'Toggle your floor desk status On Duty or Off Duty for floor-level visitor routing.',
         ),
         AsmitaCoachMarkStep(
-          targetKey: _quickActionBarKey,
-          title: 'Quick Desk Actions',
+          targetKey: _qaWalkInKey,
+          title: 'New Walk-in',
           description: isGate
-              ? 'Scan visitor QR passes, log walk-ins, or open live lobby updates in one tap.'
-              : 'Quickly verify floor visitors, reassign hosts, or check lobby updates.',
+              ? 'Register walk-in visitors at the gate and route them to their host.'
+              : 'Log a walk-in visitor directly from your floor desk.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaDigitalPassKey,
+          title: 'Digital Pass',
+          description:
+              'Scan a visitor QR code or enter a check-in code for instant verification.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaLobbyOrStaffKey,
+          title: isGate ? 'Lobby & Alerts' : 'Staff Registry',
+          description: isGate
+              ? 'View live lobby arrivals, pending approvals, and active gate alerts.'
+              : 'Look up employees, departments, and desk extensions across the campus.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaBillPayKey,
+          title: 'BillPay',
+          description:
+              'Access utility and society bill payments in one tap.',
         ),
         AsmitaCoachMarkStep(
           targetKey: _tabBarKey,
@@ -708,11 +730,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 26, 16, 16),
       child: Row(
-        key: _quickActionBarKey,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. New Walk-in
           Expanded(
+            key: _qaWalkInKey,
             child: _buildSquareActionBox(
               context,
               icon: Icons.person_add_alt_1_rounded,
@@ -722,6 +744,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
           ),
           // 2. Digital Pass (QR Scan & Check-in Code)
           Expanded(
+            key: _qaDigitalPassKey,
             child: _buildSquareActionBox(
               context,
               icon: Icons.qr_code_scanner_rounded,
@@ -746,6 +769,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
           // 3. Action 3: When Property Receptionist (Staff Registry is already on dashboard), show "Lobby & Alerts" to open Lobby Updates in a screen.
           // For Floor Receptionist, show "Staff Registry".
           Expanded(
+            key: _qaLobbyOrStaffKey,
             child: _buildSquareActionBox(
               context,
               icon: _isPropertyReceptionist
@@ -772,6 +796,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
           ),
           // 4. BBPS Bill Payments
           Expanded(
+            key: _qaBillPayKey,
             child: _buildSquareActionBox(
               context,
               icon: Icons.receipt_long_rounded,

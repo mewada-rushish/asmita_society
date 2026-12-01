@@ -61,6 +61,26 @@ class _CoachMarkOverlay extends StatefulWidget {
 class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
   int _index = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ensureValidStep();
+    });
+  }
+
+  void _ensureValidStep() {
+    while (_index < widget.steps.length && _targetRect(widget.steps[_index]) == null) {
+      _index++;
+    }
+    if (_index >= widget.steps.length) {
+      Navigator.of(context).pop();
+    } else if (mounted) {
+      setState(() {});
+    }
+  }
+
   Rect? _targetRect(AsmitaCoachMarkStep step) {
     final ctx = step.targetKey.currentContext;
     if (ctx == null) return null;
@@ -71,8 +91,12 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
   }
 
   void _next() {
-    if (_index < widget.steps.length - 1) {
-      setState(() => _index++);
+    int nextIdx = _index + 1;
+    while (nextIdx < widget.steps.length && _targetRect(widget.steps[nextIdx]) == null) {
+      nextIdx++;
+    }
+    if (nextIdx < widget.steps.length) {
+      setState(() => _index = nextIdx);
     } else {
       Navigator.of(context).pop();
     }
