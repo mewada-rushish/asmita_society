@@ -5,6 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../config/env_config.dart';
 import '../constants/design_system.dart';
@@ -1324,19 +1328,59 @@ class AsmitaVisitorCard extends StatelessWidget {
             if (visit.passCode != null) ...[
               const SizedBox(height: 10),
               ElevatedButton.icon(
-                onPressed: () {
+                onPressed: () async {
+                  HapticFeedback.lightImpact();
                   final summary =
                       'Visitor Pass for ${visit.visitorName}\n'
                       'Pass Code: #${visit.passCode}\n'
                       'Status: ${visit.status.label}\n'
                       'Department: ${visit.departmentName ?? "General Campus"}\n'
                       'Host: ${visit.hostName ?? "General"}';
-                  Clipboard.setData(ClipboardData(text: summary));
-                  HapticFeedback.lightImpact();
-                  AsmitaToast.show(
-                    context,
-                    message: 'Pass details copied to clipboard!',
-                    type: AsmitaToastType.success,
+                  try {
+                    final painter = QrPainter(
+                      data: visit.passCode!,
+                      version: QrVersions.auto,
+                      gapless: true,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: Colors.black,
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: Colors.black,
+                      ),
+                    );
+                    final picRecorder = ui.PictureRecorder();
+                    final canvas = Canvas(picRecorder);
+                    canvas.drawRect(
+                      const Rect.fromLTWH(0, 0, 512, 512),
+                      Paint()..color = Colors.white,
+                    );
+                    canvas.save();
+                    canvas.translate(32, 32);
+                    painter.paint(canvas, const Size(448, 448));
+                    canvas.restore();
+                    final img = await picRecorder.endRecording().toImage(512, 512);
+                    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+                    if (byteData != null) {
+                      final dir = await getTemporaryDirectory();
+                      final file = File('${dir.path}/visitor_pass_${visit.passCode}.png');
+                      await file.writeAsBytes(byteData.buffer.asUint8List());
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          files: [XFile(file.path)],
+                          text: summary,
+                          subject: 'Visitor Pass - ${visit.visitorName}',
+                        ),
+                      );
+                      return;
+                    }
+                  } catch (_) {}
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      text: summary,
+                      subject: 'Visitor Pass - ${visit.visitorName}',
+                    ),
                   );
                 },
                 icon: const Icon(Icons.share_outlined, size: 16),
