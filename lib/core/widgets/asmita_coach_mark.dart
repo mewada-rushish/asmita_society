@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AsmitaCoachMarkStep {
   final GlobalKey targetKey;
@@ -25,7 +26,9 @@ class AsmitaCoachMark {
     required List<AsmitaCoachMarkStep> steps,
   }) async {
     if (steps.isEmpty) return;
-    // Temporarily always show tour for testing
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(storageKey) == true) return;
+    await prefs.setBool(storageKey, true);
     if (!context.mounted) return;
     await show(context, steps: steps);
   }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/asmita_bottom_nav_bar.dart'; 
 import '../../../core/widgets/asmita_animated_indexed_stack.dart';
-import '../widgets/asmita_walkthrough_sheet.dart';
 import '../../menu/presentation/screens/menu_screen.dart'; 
 import '../../community/presentation/screens/community_screen.dart';
 import '../../community/presentation/screens/all_notices_screen.dart';
@@ -68,7 +67,6 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           ? widget.userRole
           : (authState is AuthAuthenticated ? authState.sessionRole : 'resident');
       if (!activeRole.toLowerCase().contains('receptionist')) {
-        await AsmitaWalkthrough.showIfFirstTime(context, role: activeRole);
       }
     });
   }
