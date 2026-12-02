@@ -1,6 +1,7 @@
 import '../../../../core/widgets/asmita_visitor_card.dart';
 import '../../../visitor_management/presentation/screens/employee_gate_attendance_scanner_screen.dart';
 import '../screens/industrial_visits_screen.dart';
+import '../../widgets/bbps_bill_payments_sheet.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -54,11 +55,6 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     context.read<GuardGateBloc>().add(LoadExpectedInvites());
 
     // Auto-sync gate queue silently every 25 seconds for unattended terminals
-    _autoSyncTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      if (mounted) {
-        context.read<GuardGateBloc>().add(LoadExpectedInvites());
-      }
-    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -167,9 +163,9 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildGatePostSelector(),
-                            _buildGuardKpiRow(state),
+                            _buildGuardQuickActionsRow(context),
                             const SizedBox(height: 16),
-                            _buildNewVisitorAction(context),
+                            _buildGuardKpiRow(state),
                             const SizedBox(height: 16),
                             Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,6 +205,113 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildGuardQuickActionsRow(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () => _showNewVisitorModal(context),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.person_add_rounded,
+                      color: AsmitaPalette.deepNavy,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'New Walk-in',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: InkWell(
+            onTap: () => BbpsBillPaymentsSheet.show(context),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF059669).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      color: Color(0xFF059669),
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Pay Bills',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -463,68 +566,6 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     context.read<GuardGateBloc>().add(LoadExpectedInvites());
     context.read<GuardGateBloc>().add(LoadCheckedInVisitors());
     context.read<GuardGateBloc>().add(LoadGuardHistory());
-  }
-
-  Widget _buildNewVisitorAction(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        _showNewVisitorModal(context);
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.person_add, color: Colors.white),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'New Walk-in Visitor',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
-                  ),
-                  Text(
-                    'Log unannounced guest entry',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AsmitaPalette.textDarkModeMuted
-                          : AsmitaPalette.textLight,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _buildExpectedList(GuardGateState state) {
