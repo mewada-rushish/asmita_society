@@ -786,7 +786,7 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Row: Unit Icon + Quick Call Action Chip
+              // Top Row: Unit Icon + Extension Chip
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -798,29 +798,23 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                     ),
                     child: Icon(icon, color: color, size: 20),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: isDark ? 0.2 : 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.call_rounded, size: 11, color: color),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Call',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
+                  if (extensionNumber != null && extensionNumber.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: isDark ? 0.22 : 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Ext $extensionNumber',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: color,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
                 ],
               ),
 
@@ -855,7 +849,7 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
 
               const SizedBox(height: 10),
 
-              // Contact Number & Extension Badges Row
+              // Contact Number Row
               Row(
                 children: [
                   Icon(
@@ -877,25 +871,6 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (extensionNumber != null && extensionNumber.isNotEmpty) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: isDark ? 0.22 : 0.1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'Ext $extensionNumber',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ],

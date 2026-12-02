@@ -374,14 +374,32 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     required int approved,
     required int inside,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         _buildKpiTile(
+          icon: Icons.groups_rounded,
+          accentColor: isDark
+              ? const Color(0xFF60A5FA)
+              : AsmitaPalette.deepNavy,
+          count: '$total',
+          label: 'Total',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const IndustrialVisitsScreen(initialFilter: 'ALL'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _buildKpiTile(
           icon: Icons.pending_actions_rounded,
-          iconColor: const Color(0xFFDC2626),
-          iconBg: const Color(0xFFFEE2E2),
+          accentColor: isDark
+              ? const Color(0xFFF87171)
+              : AsmitaPalette.actionRed,
           count: '$pending',
           label: 'Pending',
+          showPulse: pending > 0,
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -390,11 +408,12 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         _buildKpiTile(
           icon: Icons.verified_rounded,
-          iconColor: const Color(0xFF2563EB),
-          iconBg: const Color(0xFFDBEAFE),
+          accentColor: isDark
+              ? const Color(0xFF38BDF8)
+              : const Color(0xFF1E88E5),
           count: '$approved',
           label: 'Approved',
           onTap: () => Navigator.push(
@@ -405,11 +424,12 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         _buildKpiTile(
           icon: Icons.meeting_room_rounded,
-          iconColor: const Color(0xFF059669),
-          iconBg: const Color(0xFFD1FAE5),
+          accentColor: isDark
+              ? const Color(0xFF34D399)
+              : AsmitaPalette.successGreen,
           count: '$inside',
           label: 'Inside',
           onTap: () {
@@ -429,63 +449,98 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
 
   Widget _buildKpiTile({
     required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
+    required Color accentColor,
     required String count,
     required String label,
+    bool showPulse = false,
     VoidCallback? onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFE2E8F0),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+              width: 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: isDark ? 0.22 : 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.18),
+                    width: 1.0,
+                  ),
+                ),
+                child: Center(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(icon, color: accentColor, size: 18),
+                      if (showPulse)
+                        Positioned(
+                          right: -3,
+                          top: -3,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: accentColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.surface,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-              child: Icon(icon, size: 18, color: iconColor),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              count,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              const SizedBox(height: 6),
+              Text(
+                count,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: AsmitaPalette.textLight,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
