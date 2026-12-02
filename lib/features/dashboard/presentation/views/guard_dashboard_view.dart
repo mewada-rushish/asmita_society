@@ -19,6 +19,7 @@ import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
 import '../../../visitor_management/bloc/guard_gate_bloc.dart';
+import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
 import '../../../visitor_management/bloc/guard_gate_event.dart';
 import '../../../visitor_management/bloc/guard_gate_state.dart';
 import '../../../auth/bloc/auth_bloc.dart';
@@ -283,12 +284,12 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF059669).withValues(alpha: 0.12),
+                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.receipt_long_rounded,
-                      color: Color(0xFF059669),
+                      color: AsmitaPalette.deepNavy,
                       size: 18,
                     ),
                   ),
@@ -316,6 +317,35 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   }
 
   Widget _buildGuardKpiRow(GuardGateState state) {
+    List<IndustrialVisitModel> visits = const [];
+    try {
+      visits = context.watch<IndustrialVisitBloc>().state.visits;
+    } catch (_) {}
+
+    if (visits.isNotEmpty) {
+      final total = visits.length;
+      final pending = visits
+          .where((v) => v.status.name.toUpperCase() == 'PENDING')
+          .length;
+      final approved = visits
+          .where(
+            (v) =>
+                v.status == IndustrialVisitStatus.approved ||
+                v.status == IndustrialVisitStatus.onTheWay ||
+                v.status == IndustrialVisitStatus.waitingToMeet,
+          )
+          .length;
+      final inside = visits
+          .where((v) => v.status == IndustrialVisitStatus.checkedIn)
+          .length;
+      return _buildKpiRowWidgets(
+        total: total,
+        pending: pending,
+        approved: approved,
+        inside: inside,
+      );
+    }
+
     final invites = state.expectedInvites;
     String statusOf(dynamic v) =>
         (v is Map ? v['status']?.toString() : null)?.toUpperCase() ?? '';
@@ -330,6 +360,20 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
       return s == 'CHECKED_IN' || s == 'INSIDE';
     }).length;
 
+    return _buildKpiRowWidgets(
+      total: total,
+      pending: pending,
+      approved: approved,
+      inside: inside,
+    );
+  }
+
+  Widget _buildKpiRowWidgets({
+    required int total,
+    required int pending,
+    required int approved,
+    required int inside,
+  }) {
     return Row(
       children: [
         _buildKpiTile(
