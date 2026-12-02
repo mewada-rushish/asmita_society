@@ -10,6 +10,7 @@ import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import 'package:asmita_society/core/utils/property_role_resolver.dart';
 import 'package:asmita_society/features/dashboard/presentation/screens/search_screen.dart';
 import 'package:asmita_society/features/auth/presentation/add_property_screen.dart';
+import 'package:asmita_society/features/menu/presentation/screens/profile_screen.dart';
 import 'package:asmita_society/features/auth/bloc/auth_bloc.dart';
 import 'package:asmita_society/features/auth/bloc/auth_state.dart';
 import 'package:asmita_society/features/auth/data/models/user_model.dart';
@@ -774,7 +775,15 @@ class AsmitaPrimaryHeader extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 GestureDetector(
-                  onTap: onProfilePressed,
+                  onTap: onProfilePressed ??
+                      () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ProfileScreen(),
+                          ),
+                        );
+                      },
                   child: CircleAvatar(
                     radius: 17,
                     backgroundColor: Theme.of(context).colorScheme.primary,

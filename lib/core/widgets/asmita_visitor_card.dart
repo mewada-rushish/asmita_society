@@ -752,14 +752,19 @@ class AsmitaVisitorCard extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
-                                        'TIME & DATE',
-                                        style: TextStyle(
-                                          fontFamily: 'Montserrat',
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                          letterSpacing: 0.4,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          'TIME & DATE',
+                                          style: TextStyle(
+                                            fontFamily: 'Montserrat',
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                            letterSpacing: 0.4,
+                                          ),
+                                          maxLines: 1,
                                         ),
                                       ),
                                       Text(
@@ -803,14 +808,19 @@ class AsmitaVisitorCard extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
-                                        metaLabel ?? 'ACCESS GATE',
-                                        style: TextStyle(
-                                          fontFamily: 'Montserrat',
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                          letterSpacing: 0.4,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          metaLabel ?? 'ACCESS GATE',
+                                          style: TextStyle(
+                                            fontFamily: 'Montserrat',
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                            letterSpacing: 0.4,
+                                          ),
+                                          maxLines: 1,
                                         ),
                                       ),
                                       Text(

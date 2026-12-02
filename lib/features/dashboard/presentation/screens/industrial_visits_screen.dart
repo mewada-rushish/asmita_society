@@ -240,6 +240,12 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      bottomNavigationBar: Navigator.canPop(context)
+          ? AsmitaBottomNavBar(
+              currentIndex: 1,
+              onTap: (_) => Navigator.pop(context),
+            )
+          : null,
       floatingActionButton: Padding(
         padding: EdgeInsets.only(
           bottom: AsmitaBottomNavBar.fabBottomPadding(context),
@@ -788,16 +794,18 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? accentColor : AsmitaPalette.textLight,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? accentColor : AsmitaPalette.textLight,
+                ),
+                maxLines: 1,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

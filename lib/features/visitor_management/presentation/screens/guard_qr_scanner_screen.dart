@@ -137,7 +137,6 @@ class _GuardQrScannerScreenState extends State<GuardQrScannerScreen> {
                 allowPropertySwitching: false,
                 showBackButton: true,
                 onBackPressed: _handleBack,
-                onProfilePressed: () {},
                 trailingActions: IconButton(
                   icon: const Icon(Icons.flash_on_rounded, size: 20),
                   tooltip: 'Flashlight',

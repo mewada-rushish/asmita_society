@@ -320,7 +320,7 @@ class _AsmitaAppState extends State<AsmitaApp> with WidgetsBindingObserver {
               final clampedMediaQuery = mediaQuery.copyWith(
                 textScaler: mediaQuery.textScaler.clamp(
                   minScaleFactor: 0.85,
-                  maxScaleFactor: 1.15,
+                  maxScaleFactor: 1.10,
                 ),
               );
               return MediaQuery(

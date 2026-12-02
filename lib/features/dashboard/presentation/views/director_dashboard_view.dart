@@ -105,7 +105,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       _autoSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (mounted) {
           try {
-            context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits(isSilent: true));
+            context.read<IndustrialVisitBloc>().add(
+              const LoadIndustrialVisits(isSilent: true),
+            );
           } catch (_) {}
         }
       });
@@ -125,13 +127,16 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       final res = await dio.get(EnvConfig.employeeDelegationStatus);
       if (res.statusCode == 200 && res.data['success'] == true) {
         final dData = res.data['data'] as Map<String, dynamic>?;
-        final outgoing = (dData?['outgoingDelegation'] ?? dData?['activeOutgoing']) as Map<String, dynamic>?;
+        final outgoing =
+            (dData?['outgoingDelegation'] ?? dData?['activeOutgoing'])
+                as Map<String, dynamic>?;
 
         if (mounted) {
           setState(() {
             if (outgoing != null) {
               final delegate = outgoing['delegate'] as Map<String, dynamic>?;
-              _activeDelegateName = delegate?['full_name'] as String? ??
+              _activeDelegateName =
+                  delegate?['full_name'] as String? ??
                   delegate?['name'] as String? ??
                   outgoing['delegate_name']?.toString() ??
                   'Colleague';
@@ -217,9 +222,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
     showAsmitaBottomSheet(
       context: context,
       title: 'Floor Support & Security Hotline',
-      child: AsmitaHotlineSheet(
-        societyId: societyId,
-      ),
+      child: AsmitaHotlineSheet(societyId: societyId),
     );
   }
 
@@ -277,11 +280,11 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             decoration: BoxDecoration(
               color: isEmergency
                   ? (isDark
-                      ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
-                      : const Color(0xFFFEE2E2))
+                        ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
+                        : const Color(0xFFFEE2E2))
                   : (isDark
-                      ? const Color(0xFF1E3A8A).withValues(alpha: 0.3)
-                      : const Color(0xFFEFF6FF)),
+                        ? const Color(0xFF1E3A8A).withValues(alpha: 0.3)
+                        : const Color(0xFFEFF6FF)),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -314,7 +317,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10.5,
-                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
                   ),
                 ),
               ],
@@ -330,18 +335,26 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
               },
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: isEmergency
                       ? const Color(0xFFDC2626)
-                      : (isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy),
+                      : (isDark
+                            ? const Color(0xFF2563EB)
+                            : AsmitaPalette.deepNavy),
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: (isEmergency
-                              ? const Color(0xFFDC2626)
-                              : (isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy))
-                          .withValues(alpha: 0.28),
+                      color:
+                          (isEmergency
+                                  ? const Color(0xFFDC2626)
+                                  : (isDark
+                                        ? const Color(0xFF2563EB)
+                                        : AsmitaPalette.deepNavy))
+                              .withValues(alpha: 0.28),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -350,7 +363,11 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(Icons.phone_in_talk_rounded, size: 13, color: Colors.white),
+                    Icon(
+                      Icons.phone_in_talk_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    ),
                     SizedBox(width: 5),
                     Text(
                       'Call',
@@ -379,7 +396,10 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
     AsmitaVisitorCard.showVisitDetailsSheet(context, visit);
   }
 
-  Widget _buildVisitorPhotoAvatar(IndustrialVisitModel visit, {double size = 48}) {
+  Widget _buildVisitorPhotoAvatar(
+    IndustrialVisitModel visit, {
+    double size = 48,
+  }) {
     final photo = visit.visitorPhotoUrl?.trim();
     final initial = visit.visitorName.isNotEmpty
         ? visit.visitorName[0].toUpperCase()
@@ -419,7 +439,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
     } else if (photo.startsWith('data:image')) {
       try {
         final commaIndex = photo.indexOf(',');
-        final base64Str = commaIndex != -1 ? photo.substring(commaIndex + 1) : photo;
+        final base64Str = commaIndex != -1
+            ? photo.substring(commaIndex + 1)
+            : photo;
         final bytes = base64Decode(base64Str);
         content = Image.memory(
           bytes,
@@ -530,8 +552,12 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
 
     final totalCount = todayVisits.length;
     final pendingCount = todayVisits.where((v) => v.isPending).length;
-    final approvedCount = todayVisits.where((v) => v.status == IndustrialVisitStatus.approved).length;
-    final insideCount = todayVisits.where((v) => v.status == IndustrialVisitStatus.checkedIn).length;
+    final approvedCount = todayVisits
+        .where((v) => v.status == IndustrialVisitStatus.approved)
+        .length;
+    final insideCount = todayVisits
+        .where((v) => v.status == IndustrialVisitStatus.checkedIn)
+        .length;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -552,11 +578,19 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                       if (widget.visits == null) {
                         final bloc = context.read<IndustrialVisitBloc>();
                         final future = bloc.stream
-                            .firstWhere((s) => s.status != IndustrialVisitBlocStatus.loading)
-                            .timeout(const Duration(seconds: 4), onTimeout: () => bloc.state);
+                            .firstWhere(
+                              (s) =>
+                                  s.status != IndustrialVisitBlocStatus.loading,
+                            )
+                            .timeout(
+                              const Duration(seconds: 4),
+                              onTimeout: () => bloc.state,
+                            );
                         _fetchDelegationStatus();
                         try {
-                          context.read<AuthBloc?>()?.add(const AuthRefreshProfileRequested());
+                          context.read<AuthBloc?>()?.add(
+                            const AuthRefreshProfileRequested(),
+                          );
                         } catch (_) {}
                         bloc.add(const LoadIndustrialVisits());
                         await future;
@@ -576,19 +610,35 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                           const SizedBox(height: 12),
                         ],
 
-                        if ((widget.departmentName ?? '').toLowerCase().contains('hr') ||
-                            (widget.departmentName ?? '').toLowerCase().contains('human resource') ||
-                            (widget.designation ?? '').toLowerCase().contains('hr') ||
-                            (widget.deskNumber ?? '').toLowerCase().startsWith('hr-') ||
-                            RegExp(r'\bhr\b').hasMatch((widget.directorName ?? '').toLowerCase())) ...[
+                        if ((widget.departmentName ?? '')
+                                .toLowerCase()
+                                .contains('hr') ||
+                            (widget.departmentName ?? '')
+                                .toLowerCase()
+                                .contains('human resource') ||
+                            (widget.designation ?? '').toLowerCase().contains(
+                              'hr',
+                            ) ||
+                            (widget.deskNumber ?? '').toLowerCase().startsWith(
+                              'hr-',
+                            ) ||
+                            RegExp(r'\bhr\b').hasMatch(
+                              (widget.directorName ?? '').toLowerCase(),
+                            )) ...[
                           InkWell(
                             onTap: () => HrHubScreen.open(context),
                             borderRadius: BorderRadius.circular(14),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFF27347B), Color(0xFF3B4CB8)],
+                                  colors: [
+                                    Color(0xFF27347B),
+                                    Color(0xFF3B4CB8),
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
@@ -599,19 +649,41 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                                   const CircleAvatar(
                                     radius: 19,
                                     backgroundColor: Colors.white24,
-                                    child: Icon(Icons.badge_rounded, color: Colors.white, size: 20),
+                                    child: Icon(
+                                      Icons.badge_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
                                   ),
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('HR Hub', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-                                        Text('Attendance Logs, Invites, Seats & Notices', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11.5)),
+                                        Text(
+                                          'HR Hub',
+                                          style: GoogleFonts.poppins(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Attendance Logs, Invites, Seats & Notices',
+                                          style: GoogleFonts.poppins(
+                                            color: Colors.white70,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
-                                  Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                                  Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
                                 ],
                               ),
                             ),
@@ -665,7 +737,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                 color: isDark ? AsmitaPalette.surfaceDark : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? AsmitaPalette.borderGreyDark : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? AsmitaPalette.borderGreyDark
+                      : const Color(0xFFE2E8F0),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -688,19 +762,35 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AsmitaSkeleton.text(width: 140, height: 16, borderRadius: 4),
+                            AsmitaSkeleton.text(
+                              width: 140,
+                              height: 16,
+                              borderRadius: 4,
+                            ),
                             const SizedBox(height: 6),
                             AsmitaSkeleton.pill(width: 85, height: 20),
                             const SizedBox(height: 6),
-                            AsmitaSkeleton.text(width: 110, height: 12, borderRadius: 3),
+                            AsmitaSkeleton.text(
+                              width: 110,
+                              height: 12,
+                              borderRadius: 3,
+                            ),
                           ],
                         ),
                       ),
-                      AsmitaSkeleton.bone(width: 56, height: 56, borderRadius: 10),
+                      AsmitaSkeleton.bone(
+                        width: 56,
+                        height: 56,
+                        borderRadius: 10,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Divider(color: isDark ? AsmitaPalette.borderGreyDark : Colors.grey.withValues(alpha: 0.15)),
+                  Divider(
+                    color: isDark
+                        ? AsmitaPalette.borderGreyDark
+                        : Colors.grey.withValues(alpha: 0.15),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -750,19 +840,28 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                   child: Padding(
                     padding: EdgeInsets.only(right: index < 3 ? 8.0 : 0),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
-                        color: isDark ? AsmitaPalette.surfaceDark : Colors.white,
+                        color: isDark
+                            ? AsmitaPalette.surfaceDark
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: isDark ? AsmitaPalette.borderGreyDark : const Color(0xFFE2E8F0),
+                          color: isDark
+                              ? AsmitaPalette.borderGreyDark
+                              : const Color(0xFFE2E8F0),
                           width: 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: isDark
                                 ? Colors.black.withValues(alpha: 0.35)
-                                : const Color(0xFF0F172A).withValues(alpha: 0.05),
+                                : const Color(
+                                    0xFF0F172A,
+                                  ).withValues(alpha: 0.05),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -771,9 +870,17 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          AsmitaSkeleton.text(width: 32, height: 20, borderRadius: 4),
+                          AsmitaSkeleton.text(
+                            width: 32,
+                            height: 20,
+                            borderRadius: 4,
+                          ),
                           const SizedBox(height: 6),
-                          AsmitaSkeleton.text(width: 48, height: 11, borderRadius: 3),
+                          AsmitaSkeleton.text(
+                            width: 48,
+                            height: 11,
+                            borderRadius: 3,
+                          ),
                         ],
                       ),
                     ),
@@ -825,32 +932,34 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
     final name = (user != null && user.fullName.trim().isNotEmpty)
         ? user.fullName.trim()
         : (widget.directorName?.trim().isNotEmpty == true
-            ? widget.directorName!.trim()
-            : 'Executive Director');
+              ? widget.directorName!.trim()
+              : 'Executive Director');
 
     final desig = (user != null && user.designation.trim().isNotEmpty)
         ? user.designation.trim()
         : (widget.designation?.trim().isNotEmpty == true
-            ? widget.designation!.trim()
-            : 'Executive Director');
+              ? widget.designation!.trim()
+              : 'Executive Director');
 
     final dept = (user != null && user.departmentName.trim().isNotEmpty)
         ? user.departmentName.trim()
         : (widget.departmentName?.trim().isNotEmpty == true
-            ? widget.departmentName!.trim()
-            : 'Executive Office');
+              ? widget.departmentName!.trim()
+              : 'Executive Office');
 
     final cabin = (user != null && user.cabinCode.trim().isNotEmpty)
         ? user.cabinCode.trim()
         : (widget.cabinNumber?.trim().isNotEmpty == true
-            ? widget.cabinNumber!.trim()
-            : (user?.deskCode.trim().isNotEmpty == true ? 'N/A' : 'CAB-DIR-01'));
+              ? widget.cabinNumber!.trim()
+              : (user?.deskCode.trim().isNotEmpty == true
+                    ? 'N/A'
+                    : 'CAB-DIR-01'));
 
     final desk = (user != null && user.deskCode.trim().isNotEmpty)
         ? user.deskCode.trim()
         : (widget.deskNumber?.trim().isNotEmpty == true
-            ? widget.deskNumber!.trim()
-            : 'N/A');
+              ? widget.deskNumber!.trim()
+              : 'N/A');
 
     return AsmitaEmployeeCard(
       name: name,
@@ -874,7 +983,11 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.sync_alt_rounded, color: Color(0xFF2563EB), size: 18),
+          const Icon(
+            Icons.sync_alt_rounded,
+            color: Color(0xFF2563EB),
+            size: 18,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -915,7 +1028,10 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       _QuickActionItemData(
         label: 'Pay Bills',
         icon: Icons.receipt_long_rounded,
-        onTap: () => BbpsBillPaymentsSheet.show(context, onNavigateToTab: widget.onNavigateToTab),
+        onTap: () => BbpsBillPaymentsSheet.show(
+          context,
+          onNavigateToTab: widget.onNavigateToTab,
+        ),
       ),
     ];
 
@@ -951,7 +1067,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
 
           final count = actions.length;
           final itemWidth = constraints.maxWidth / count;
-          final boxSize = itemWidth < 68 ? (itemWidth < 58 ? 44.0 : 48.0) : 56.0;
+          final boxSize = itemWidth < 68
+              ? (itemWidth < 58 ? 44.0 : 48.0)
+              : 56.0;
           final iconSize = boxSize < 50 ? 20.0 : 24.0;
           final fontSize = boxSize < 50 ? 9.5 : 11.0;
 
@@ -1031,16 +1149,18 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
@@ -1049,7 +1169,6 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       ),
     );
   }
-
 
   // ─────────────────────────────────────────────────────────────────────────
   // 3. OPERATIONAL KPI OVERVIEW METRICS (4 Grid/Row Cards: Total, Pending, Approved, Inside)
@@ -1071,7 +1190,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             label: 'Total',
             count: totalCount,
             icon: Icons.groups_rounded,
-            accentColor: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+            accentColor: isDark
+                ? const Color(0xFF60A5FA)
+                : AsmitaPalette.deepNavy,
             filterKey: 'ALL',
             onTap: () => _handleFilterTap('ALL'),
           ),
@@ -1083,7 +1204,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             label: 'Pending',
             count: pendingCount,
             icon: Icons.pending_actions_rounded,
-            accentColor: isDark ? const Color(0xFFF87171) : AsmitaPalette.actionRed,
+            accentColor: isDark
+                ? const Color(0xFFF87171)
+                : AsmitaPalette.actionRed,
             filterKey: 'PENDING',
             showPulse: pendingCount > 0,
             onTap: () => _handleFilterTap('PENDING'),
@@ -1096,7 +1219,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             label: 'Approved',
             count: approvedCount,
             icon: Icons.verified_rounded,
-            accentColor: isDark ? const Color(0xFF38BDF8) : const Color(0xFF1E88E5),
+            accentColor: isDark
+                ? const Color(0xFF38BDF8)
+                : const Color(0xFF1E88E5),
             filterKey: 'APPROVED',
             onTap: () => _handleFilterTap('APPROVED'),
           ),
@@ -1108,7 +1233,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             label: 'Inside',
             count: insideCount,
             icon: Icons.meeting_room_rounded,
-            accentColor: isDark ? const Color(0xFF34D399) : AsmitaPalette.successGreen,
+            accentColor: isDark
+                ? const Color(0xFF34D399)
+                : AsmitaPalette.successGreen,
             filterKey: 'INSIDE',
             onTap: () => _handleFilterTap('INSIDE'),
           ),
@@ -1145,10 +1272,14 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Theme.of(context).colorScheme.surface,
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isDark ? const Color(0xFF334155) : Theme.of(context).dividerColor,
+            color: isDark
+                ? const Color(0xFF334155)
+                : Theme.of(context).dividerColor,
             width: 1.0,
           ),
           boxShadow: [
@@ -1211,16 +1342,18 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: AsmitaPalette.textLight,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: AsmitaPalette.textLight,
+                ),
+                maxLines: 1,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -1234,7 +1367,13 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final waitingVisits = visits
-        .where((v) => v.isPending || (v.heldAtGate && v.status == IndustrialVisitStatus.approved && !v.isCheckedIn))
+        .where(
+          (v) =>
+              v.isPending ||
+              (v.heldAtGate &&
+                  v.status == IndustrialVisitStatus.approved &&
+                  !v.isCheckedIn),
+        )
         .toList();
 
     // Sort by oldest arrival first
@@ -1251,7 +1390,8 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
 
     // When there is waiting: show Name, waiting since, and queue waiting after them
     final firstVisit = waitingVisits.first;
-    final firstTime = firstVisit.checkInAt ?? firstVisit.createdAt ?? DateTime.now();
+    final firstTime =
+        firstVisit.checkInAt ?? firstVisit.createdAt ?? DateTime.now();
     final diff = DateTime.now().difference(firstTime);
     final String waitingSinceDuration;
     if (diff.inMinutes < 60) {
@@ -1301,14 +1441,18 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy).withValues(
-                                alpha: isDark ? 0.15 : 0.08,
-                              ),
+                              color:
+                                  (isDark
+                                          ? const Color(0xFF60A5FA)
+                                          : AsmitaPalette.deepNavy)
+                                      .withValues(alpha: isDark ? 0.15 : 0.08),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               Icons.people_alt_rounded,
-                              color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                              color: isDark
+                                  ? const Color(0xFF60A5FA)
+                                  : AsmitaPalette.deepNavy,
                               size: 18,
                             ),
                           ),
@@ -1318,9 +1462,11 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy).withValues(
-                                alpha: isDark ? 0.15 : 0.1,
-                              ),
+                              color:
+                                  (isDark
+                                          ? const Color(0xFF60A5FA)
+                                          : AsmitaPalette.deepNavy)
+                                      .withValues(alpha: isDark ? 0.15 : 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -1329,7 +1475,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                                 fontFamily: 'Montserrat',
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                                color: isDark
+                                    ? const Color(0xFF60A5FA)
+                                    : AsmitaPalette.deepNavy,
                               ),
                             ),
                           ),
@@ -1366,7 +1514,8 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        firstVisit.departmentName ?? (firstVisit.purpose ?? 'VIP Visitor'),
+                        firstVisit.departmentName ??
+                            (firstVisit.purpose ?? 'VIP Visitor'),
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 11,
@@ -1416,14 +1565,18 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy).withValues(
-                                alpha: isDark ? 0.15 : 0.08,
-                              ),
+                              color:
+                                  (isDark
+                                          ? const Color(0xFF60A5FA)
+                                          : AsmitaPalette.deepNavy)
+                                      .withValues(alpha: isDark ? 0.15 : 0.08),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               Icons.timer_outlined,
-                              color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                              color: isDark
+                                  ? const Color(0xFF60A5FA)
+                                  : AsmitaPalette.deepNavy,
                               size: 18,
                             ),
                           ),
@@ -1433,7 +1586,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AsmitaPalette.actionRed.withValues(alpha: 0.1),
+                              color: AsmitaPalette.actionRed.withValues(
+                                alpha: 0.1,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Text(
@@ -1471,7 +1626,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                             fontFamily: 'Montserrat',
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AsmitaPalette.textDarkModeMain : AsmitaPalette.deepNavy,
+                            color: isDark
+                                ? AsmitaPalette.textDarkModeMain
+                                : AsmitaPalette.deepNavy,
                           ),
                         ),
                       ),
@@ -1645,10 +1802,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).dividerColor,
-          width: 1.0,
-        ),
+        border: Border.all(color: Theme.of(context).dividerColor, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.03),
@@ -1666,17 +1820,26 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy).withValues(alpha: isDark ? 0.15 : 0.08),
+                  color:
+                      (isDark
+                              ? const Color(0xFF60A5FA)
+                              : AsmitaPalette.deepNavy)
+                          .withValues(alpha: isDark ? 0.15 : 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.people_outline_rounded,
-                  color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                  color: isDark
+                      ? const Color(0xFF60A5FA)
+                      : AsmitaPalette.deepNavy,
                   size: 20,
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AsmitaPalette.successGreen.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -1748,7 +1911,6 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
     );
   }
 
-
   Widget _buildWaitingQueueItem(
     BuildContext context,
     IndustrialVisitModel visit,
@@ -1772,123 +1934,128 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
           border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Row(
-        children: [
-          // Left: Avatar + Details
-          _buildVisitorPhotoAvatar(visit, size: 36),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  visit.visitorName,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
-                    color: isDark
-                        ? AsmitaPalette.textDarkModeMain
-                        : AsmitaPalette.textDark,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  '${visit.departmentName ?? 'Guest'} • ${visit.purpose ?? 'Visit'}',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 10.5,
-                    color: isDark
-                        ? AsmitaPalette.textDarkModeMuted
-                        : AsmitaPalette.textLight,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Right: Waiting time & Decisions
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AsmitaPalette.actionRed.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  diffStr,
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: AsmitaPalette.actionRed,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Row(
+          children: [
+            // Left: Avatar + Details
+            _buildVisitorPhotoAvatar(visit, size: 36),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
-                    onTap: () => _handleDecide(context, visit.id, 'REJECT'),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AsmitaPalette.actionRed.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Decline',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AsmitaPalette.actionRed,
-                        ),
-                      ),
+                  Text(
+                    visit.visitorName,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      color: isDark
+                          ? AsmitaPalette.textDarkModeMain
+                          : AsmitaPalette.textDark,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: 4),
-                  InkWell(
-                    onTap: () => _handleDecide(context, visit.id, 'APPROVE'),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Admit',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${visit.departmentName ?? 'Guest'} • ${visit.purpose ?? 'Visit'}',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 10.5,
+                      color: isDark
+                          ? AsmitaPalette.textDarkModeMuted
+                          : AsmitaPalette.textLight,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: 8),
+            // Right: Waiting time & Decisions
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AsmitaPalette.actionRed.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    diffStr,
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: AsmitaPalette.actionRed,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () => _handleDecide(context, visit.id, 'REJECT'),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AsmitaPalette.actionRed.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Decline',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AsmitaPalette.actionRed,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      onTap: () => _handleDecide(context, visit.id, 'APPROVE'),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF2563EB)
+                              : AsmitaPalette.deepNavy,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Admit',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 
   // FUNCTIONAL MODAL: ISSUE VIP PASS (Integrated into Pre-Approve Wizard toggle)
@@ -1931,289 +2098,328 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Direct hotline connection to campus security gates and escort control desks.',
-            style: TextStyle(fontSize: 12, color: AsmitaPalette.textLight),
-          ),
-          const SizedBox(height: 16),
-          _buildHotlineTile(
-            context,
-            icon: Icons.shield_rounded,
-            title: 'Gate 1 Security Control',
-            subtitle: 'Ext: 104 • Main Entrance & VIP Escorts',
-            onCall: () {
-              Navigator.pop(context);
-              _callContact('Gate 1 Security', '+919820110104');
-            },
-          ),
-          const SizedBox(height: 8),
-          _buildHotlineTile(
-            context,
-            icon: Icons.support_agent_rounded,
-            title: 'Floor 8 Executive Reception',
-            subtitle: 'Ext: 101 • Dedicated Director Support',
-            onCall: () {
-              Navigator.pop(context);
-              _callContact('Floor Reception', '+919820110101');
-            },
-          ),
-          const SizedBox(height: 8),
-          _buildHotlineTile(
-            context,
-            icon: Icons.admin_panel_settings_rounded,
-            title: 'Chief Security Officer (CSO)',
-            subtitle: 'Ext: 100 • Head of Campus Security',
-            onCall: () {
-              Navigator.pop(context);
-              _callContact('Campus CSO', '+919820110100');
-            },
-          ),
-          const SizedBox(height: 8),
-          _buildHotlineTile(
-            context,
-            icon: Icons.emergency_rounded,
-            title: 'Campus Emergency & Medical',
-            subtitle: 'Ext: 999 • Rapid Response Team',
-            isEmergency: true,
-            onCall: () {
-              Navigator.pop(context);
-              _callContact('Emergency Response', '+919820110911');
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Direct hotline connection to campus security gates and escort control desks.',
+              style: TextStyle(fontSize: 12, color: AsmitaPalette.textLight),
             ),
-          ),
-          Row(
-            children: [
-              Icon(
-                Icons.flash_on_rounded,
-                size: 15,
-                color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+            const SizedBox(height: 16),
+            _buildHotlineTile(
+              context,
+              icon: Icons.shield_rounded,
+              title: 'Gate 1 Security Control',
+              subtitle: 'Ext: 104 • Main Entrance & VIP Escorts',
+              onCall: () {
+                Navigator.pop(context);
+                _callContact('Gate 1 Security', '+919820110104');
+              },
+            ),
+            const SizedBox(height: 8),
+            _buildHotlineTile(
+              context,
+              icon: Icons.support_agent_rounded,
+              title: 'Floor 8 Executive Reception',
+              subtitle: 'Ext: 101 • Dedicated Director Support',
+              onCall: () {
+                Navigator.pop(context);
+                _callContact('Floor Reception', '+919820110101');
+              },
+            ),
+            const SizedBox(height: 8),
+            _buildHotlineTile(
+              context,
+              icon: Icons.admin_panel_settings_rounded,
+              title: 'Chief Security Officer (CSO)',
+              subtitle: 'Ext: 100 • Head of Campus Security',
+              onCall: () {
+                Navigator.pop(context);
+                _callContact('Campus CSO', '+919820110100');
+              },
+            ),
+            const SizedBox(height: 8),
+            _buildHotlineTile(
+              context,
+              icon: Icons.emergency_rounded,
+              title: 'Campus Emergency & Medical',
+              subtitle: 'Ext: 999 • Rapid Response Team',
+              isEmergency: true,
+              onCall: () {
+                Navigator.pop(context);
+                _callContact('Emergency Response', '+919820110911');
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
               ),
-              const SizedBox(width: 6),
-              Text(
-                'Quick Security Dispatches',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  letterSpacing: -0.2,
+            ),
+            Row(
+              children: [
+                Icon(
+                  Icons.flash_on_rounded,
+                  size: 15,
+                  color: isDark
+                      ? const Color(0xFF60A5FA)
+                      : AsmitaPalette.deepNavy,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              // VIP Escort Dispatch Card
-              Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.pop(context);
-                      try {
-                        final dio = AsmitaDioClient(SecureStorageService()).dio;
-                        dio.post(
-                          '${EnvConfig.baseUrl}/app-api/security/dispatch',
-                          data: {
-                            'society_id': societyId,
-                            'type': 'VIP_ESCORT',
-                            'destination': 'Gate 1 Main Portico',
-                            'priority': 'HIGH',
-                          },
-                        ).ignore();
-                      } catch (_) {}
-
-                      AsmitaToast.show(
-                        context,
-                        message: 'VIP Escort Officer dispatched to Gate 1 Main Portico.',
-                        type: AsmitaToastType.success,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1.5),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy)
-                                  .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.person_pin_circle_rounded,
-                              size: 16,
-                              color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Request Escort',
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                  ),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  'Gate 1 Portico',
-                                  style: TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 9.5,
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                const SizedBox(width: 6),
+                Text(
+                  'Quick Security Dispatches',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    letterSpacing: -0.2,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                // VIP Escort Dispatch Card
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        Navigator.pop(context);
+                        try {
+                          final dio = AsmitaDioClient(
+                            SecureStorageService(),
+                          ).dio;
+                          dio
+                              .post(
+                                '${EnvConfig.baseUrl}/app-api/security/dispatch',
+                                data: {
+                                  'society_id': societyId,
+                                  'type': 'VIP_ESCORT',
+                                  'destination': 'Gate 1 Main Portico',
+                                  'priority': 'HIGH',
+                                },
+                              )
+                              .ignore();
+                        } catch (_) {}
 
-              // Express Lane Alert Card
-              Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.pop(context);
-                      try {
-                        final dio = AsmitaDioClient(SecureStorageService()).dio;
-                        dio.post(
-                          '${EnvConfig.baseUrl}/app-api/security/dispatch',
-                          data: {
-                            'society_id': societyId,
-                            'type': 'EXPRESS_CLEARANCE',
-                            'destination': 'All Security Gates',
-                            'priority': 'HIGH',
-                          },
-                        ).ignore();
-                      } catch (_) {}
-
-                      AsmitaToast.show(
-                        context,
-                        message: 'Priority Express clearance alert transmitted to all gates.',
-                        type: AsmitaToastType.info,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF450A0A).withValues(alpha: 0.3)
-                            : const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
+                        AsmitaToast.show(
+                          context,
+                          message:
+                              'VIP Escort Officer dispatched to Gate 1 Main Portico.',
+                          type: AsmitaToastType.success,
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF7F1D1D)
-                              : const Color(0xFFFECACA),
-                          width: 1,
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFCBD5E1),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.2 : 0.03,
+                              ),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1.5),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(8),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color:
+                                    (isDark
+                                            ? const Color(0xFF60A5FA)
+                                            : AsmitaPalette.deepNavy)
+                                        .withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.person_pin_circle_rounded,
+                                size: 16,
+                                color: isDark
+                                    ? const Color(0xFF60A5FA)
+                                    : AsmitaPalette.deepNavy,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.notification_important_rounded,
-                              size: 16,
-                              color: Color(0xFFDC2626),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Express Lane',
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? const Color(0xFFFCA5A5)
-                                        : const Color(0xFF991B1B),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Request Escort',
+                                    style: TextStyle(
+                                      fontFamily: 'Montserrat',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  'Clear All Gates',
-                                  style: TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 9.5,
-                                    color: isDark
-                                        ? const Color(0xFFF87171)
-                                        : const Color(0xFFDC2626),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    'Gate 1 Portico',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 9.5,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8)
-        ],
-      ),
+                const SizedBox(width: 8),
+
+                // Express Lane Alert Card
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        Navigator.pop(context);
+                        try {
+                          final dio = AsmitaDioClient(
+                            SecureStorageService(),
+                          ).dio;
+                          dio
+                              .post(
+                                '${EnvConfig.baseUrl}/app-api/security/dispatch',
+                                data: {
+                                  'society_id': societyId,
+                                  'type': 'EXPRESS_CLEARANCE',
+                                  'destination': 'All Security Gates',
+                                  'priority': 'HIGH',
+                                },
+                              )
+                              .ignore();
+                        } catch (_) {}
+
+                        AsmitaToast.show(
+                          context,
+                          message:
+                              'Priority Express clearance alert transmitted to all gates.',
+                          type: AsmitaToastType.info,
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF450A0A).withValues(alpha: 0.3)
+                              : const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark
+                                ? const Color(0xFF7F1D1D)
+                                : const Color(0xFFFECACA),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.2 : 0.03,
+                              ),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFEF4444,
+                                ).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.notification_important_rounded,
+                                size: 16,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Express Lane',
+                                    style: TextStyle(
+                                      fontFamily: 'Montserrat',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? const Color(0xFFFCA5A5)
+                                          : const Color(0xFF991B1B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    'Clear All Gates',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 9.5,
+                                      color: isDark
+                                          ? const Color(0xFFF87171)
+                                          : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }
@@ -2240,9 +2446,6 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       }
     }
   }
-
-
-
 }
 
 class _QuickActionItemData {

@@ -103,7 +103,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       _autoSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (mounted) {
           try {
-            context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits(isSilent: true));
+            context.read<IndustrialVisitBloc>().add(
+              const LoadIndustrialVisits(isSilent: true),
+            );
             _loadAttendanceStatus();
           } catch (_) {}
         }
@@ -119,7 +121,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
         userId = authState.user.userId;
         final roleDetails = authState.user.roleDetails;
         if (roleDetails != null) {
-          final isOnDuty = roleDetails['is_on_duty'] == true ||
+          final isOnDuty =
+              roleDetails['is_on_duty'] == true ||
               roleDetails['duty_status'] == 'ON_DUTY' ||
               roleDetails['duty_status'] == 'IN';
           final lastMovementStr = roleDetails['last_movement_at'] as String?;
@@ -127,7 +130,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
             final lastMov = DateTime.tryParse(lastMovementStr);
             if (lastMov != null) {
               final now = DateTime.now();
-              if (lastMov.year == now.year && lastMov.month == now.month && lastMov.day == now.day) {
+              if (lastMov.year == now.year &&
+                  lastMov.month == now.month &&
+                  lastMov.day == now.day) {
                 if (mounted) setState(() => _isCheckedIn = true);
                 return;
               }
@@ -137,14 +142,19 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       }
 
       if (userId > 0 && Hive.isBoxOpen('app_cache')) {
-        final record = Hive.box('app_cache').get('employee_gate_attendance_$userId');
+        final record = Hive.box(
+          'app_cache',
+        ).get('employee_gate_attendance_$userId');
         if (record is Map && record['status'] == 'IN') {
           final tsStr = record['timestamp'] as String?;
           if (tsStr != null) {
             final ts = DateTime.tryParse(tsStr);
             if (ts != null) {
               final now = DateTime.now();
-              final isToday = ts.year == now.year && ts.month == now.month && ts.day == now.day;
+              final isToday =
+                  ts.year == now.year &&
+                  ts.month == now.month &&
+                  ts.day == now.day;
               if (mounted) setState(() => _isCheckedIn = isToday);
               return;
             }
@@ -164,13 +174,19 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       final res = await dio.get(EnvConfig.employeeDelegationStatus);
       if (res.statusCode == 200 && res.data['success'] == true) {
         final dData = res.data['data'] as Map<String, dynamic>?;
-        final outgoing = (dData?['outgoingDelegation'] ?? dData?['activeOutgoing']) as Map<String, dynamic>?;
+        final outgoing =
+            (dData?['outgoingDelegation'] ?? dData?['activeOutgoing'])
+                as Map<String, dynamic>?;
 
         if (mounted) {
           setState(() {
             if (outgoing != null) {
               final delegate = outgoing['delegate'] as Map<String, dynamic>?;
-              _activeDelegateName = delegate?['name'] as String? ?? delegate?['full_name'] as String? ?? outgoing['delegate_name'] as String? ?? 'Colleague';
+              _activeDelegateName =
+                  delegate?['name'] as String? ??
+                  delegate?['full_name'] as String? ??
+                  outgoing['delegate_name'] as String? ??
+                  'Colleague';
             } else if (_activeDelegateName != null) {
               _activeDelegateName = null;
             }
@@ -199,8 +215,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       widget.onDecideVisit!(visitId, action);
     } else {
       context.read<IndustrialVisitBloc>().add(
-            DecideVisitEvent(visitId: visitId, action: action),
-          );
+        DecideVisitEvent(visitId: visitId, action: action),
+      );
     }
   }
 
@@ -216,8 +232,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       final authState = context.read<AuthBloc>().state;
       if (authState is AuthAuthenticated) {
         context.read<VisitorBloc>().add(
-              LoadMyHistory(residentId: authState.user.userId, isRefresh: true),
-            );
+          LoadMyHistory(residentId: authState.user.userId, isRefresh: true),
+        );
       }
     } catch (_) {}
   }
@@ -291,7 +307,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                     : _buildScrollBody(
                         context,
                         state.visits,
-                        isLoading: state.status == IndustrialVisitBlocStatus.loading,
+                        isLoading:
+                            state.status == IndustrialVisitBlocStatus.loading,
                       ),
               ),
             ],
@@ -318,7 +335,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 color: isDark ? AsmitaPalette.surfaceDark : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? AsmitaPalette.borderGreyDark : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? AsmitaPalette.borderGreyDark
+                      : const Color(0xFFE2E8F0),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -341,19 +360,35 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AsmitaSkeleton.text(width: 140, height: 16, borderRadius: 4),
+                            AsmitaSkeleton.text(
+                              width: 140,
+                              height: 16,
+                              borderRadius: 4,
+                            ),
                             const SizedBox(height: 6),
                             AsmitaSkeleton.pill(width: 85, height: 20),
                             const SizedBox(height: 6),
-                            AsmitaSkeleton.text(width: 110, height: 12, borderRadius: 3),
+                            AsmitaSkeleton.text(
+                              width: 110,
+                              height: 12,
+                              borderRadius: 3,
+                            ),
                           ],
                         ),
                       ),
-                      AsmitaSkeleton.bone(width: 56, height: 56, borderRadius: 10),
+                      AsmitaSkeleton.bone(
+                        width: 56,
+                        height: 56,
+                        borderRadius: 10,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Divider(color: isDark ? AsmitaPalette.borderGreyDark : Colors.grey.withValues(alpha: 0.15)),
+                  Divider(
+                    color: isDark
+                        ? AsmitaPalette.borderGreyDark
+                        : Colors.grey.withValues(alpha: 0.15),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -457,7 +492,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              AsmitaSkeleton.bone(width: 31, height: 31, borderRadius: BorderRadius.circular(10)),
+              AsmitaSkeleton.bone(
+                width: 31,
+                height: 31,
+                borderRadius: BorderRadius.circular(10),
+              ),
               AsmitaSkeleton.text(width: 28, height: 21, borderRadius: 4),
             ],
           ),
@@ -479,7 +518,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
     final allVisits = rawVisits.where((v) => v.isForToday).toList();
     final pendingVisits = allVisits.where((v) => v.isPending).toList();
     final onSiteVisits = allVisits.where((v) => v.isCheckedIn).toList();
-    final expectedVisits = allVisits.where((v) => v.isApproved && !v.isCheckedIn).toList();
+    final expectedVisits = allVisits
+        .where((v) => v.isApproved && !v.isCheckedIn)
+        .toList();
 
     List<IndustrialVisitModel> currentList;
     switch (_selectedTab) {
@@ -541,7 +582,10 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
               onTap: _openDelegationScreen,
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF2563EB).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
@@ -551,7 +595,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.sync_alt_rounded, color: Color(0xFF2563EB), size: 18),
+                    const Icon(
+                      Icons.sync_alt_rounded,
+                      color: Color(0xFF2563EB),
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -576,7 +624,10 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
               onTap: () => HrHubScreen.open(context),
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [Color(0xFF27347B), Color(0xFF3B4CB8)],
@@ -597,7 +648,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                     const CircleAvatar(
                       radius: 19,
                       backgroundColor: Colors.white24,
-                      child: Icon(Icons.badge_rounded, color: Colors.white, size: 20),
+                      child: Icon(
+                        Icons.badge_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                     SizedBox(width: 12),
                     Expanded(
@@ -606,16 +661,27 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                         children: [
                           Text(
                             'HR Hub',
-                            style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           Text(
                             'Attendance Logs, Invites, Seats & Notices',
-                            style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11.5),
+                            style: GoogleFonts.poppins(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ],
                 ),
               ),
@@ -645,7 +711,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
 
           // 6. Content Feed / Approval Cards
           if (currentList.isEmpty)
-            _buildEmptyState(context, _selectedTab, _searchQuery.trim().isNotEmpty)
+            _buildEmptyState(
+              context,
+              _selectedTab,
+              _searchQuery.trim().isNotEmpty,
+            )
           else
             ...currentList.map((v) => _buildVisitCard(context, v)),
         ],
@@ -698,7 +768,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
         builder: (context, constraints) {
           final count = actions.length;
           final itemWidth = constraints.maxWidth / count;
-          final boxSize = itemWidth < 68 ? (itemWidth < 58 ? 44.0 : 48.0) : 56.0;
+          final boxSize = itemWidth < 68
+              ? (itemWidth < 58 ? 44.0 : 48.0)
+              : 56.0;
           final iconSize = boxSize < 50 ? 20.0 : 24.0;
           final fontSize = boxSize < 50 ? 9.5 : 11.0;
 
@@ -778,16 +850,18 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
@@ -830,7 +904,10 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   }
 
   void _openBillPayments(BuildContext context) {
-    BbpsBillPaymentsSheet.show(context, onNavigateToTab: widget.onNavigateToTab);
+    BbpsBillPaymentsSheet.show(
+      context,
+      onNavigateToTab: widget.onNavigateToTab,
+    );
   }
 
   void _showSecurityModal(BuildContext context) {
@@ -855,9 +932,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
     showAsmitaBottomSheet(
       context: context,
       title: 'Floor Support & Security Hotline',
-      child: AsmitaHotlineSheet(
-        societyId: societyId,
-      ),
+      child: AsmitaHotlineSheet(societyId: societyId),
     );
   }
 
@@ -893,9 +968,13 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 index: 1,
                 title: 'Pending',
                 count: pendingCount,
-                subtitle: pendingCount > 0 ? '$pendingCount Action Required' : 'All Clear',
+                subtitle: pendingCount > 0
+                    ? '$pendingCount Action Required'
+                    : 'All Clear',
                 icon: Icons.pending_actions_rounded,
-                accentColor: pendingCount > 0 ? AsmitaPalette.actionRed : const Color(0xFFF59E0B),
+                accentColor: pendingCount > 0
+                    ? AsmitaPalette.actionRed
+                    : const Color(0xFFF59E0B),
               ),
             ),
           ],
@@ -909,7 +988,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 index: 2,
                 title: 'Expected',
                 count: expectedCount,
-                subtitle: expectedCount > 0 ? '$expectedCount Scheduled' : 'None Scheduled',
+                subtitle: expectedCount > 0
+                    ? '$expectedCount Scheduled'
+                    : 'None Scheduled',
                 icon: Icons.event_available_rounded,
                 accentColor: const Color(0xFF3B82F6),
               ),
@@ -921,7 +1002,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 index: 3,
                 title: 'On-Site',
                 count: onSiteCount,
-                subtitle: onSiteCount > 0 ? '$onSiteCount In Department' : 'No Visitors Inside',
+                subtitle: onSiteCount > 0
+                    ? '$onSiteCount In Department'
+                    : 'No Visitors Inside',
                 icon: Icons.business_rounded,
                 accentColor: const Color(0xFF10B981),
               ),
@@ -958,8 +1041,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
         decoration: BoxDecoration(
           color: isSelected
               ? (isDark
-                  ? accentColor.withValues(alpha: 0.15)
-                  : accentColor.withValues(alpha: 0.08))
+                    ? accentColor.withValues(alpha: 0.15)
+                    : accentColor.withValues(alpha: 0.08))
               : (isDark ? const Color(0xFF1E293B) : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -1019,7 +1102,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 10.5,
-                color: isDark ? AsmitaPalette.textDarkModeMuted : const Color(0xFF64748B),
+                color: isDark
+                    ? AsmitaPalette.textDarkModeMuted
+                    : const Color(0xFF64748B),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1057,7 +1142,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           hintStyle: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 12.5,
-            color: isDark ? AsmitaPalette.textDarkModeMuted : const Color(0xFF94A3B8),
+            color: isDark
+                ? AsmitaPalette.textDarkModeMuted
+                : const Color(0xFF94A3B8),
           ),
           prefixIcon: const Icon(Icons.search_rounded, size: 18),
           suffixIcon: _searchQuery.isNotEmpty
@@ -1071,7 +1158,10 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                   },
                 )
               : null,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
           border: InputBorder.none,
         ),
       ),
@@ -1098,7 +1188,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                   _handleDecide(context, visit.id, action),
             );
           },
-          icon: const Icon(Icons.touch_app_rounded, size: 16, color: Colors.white),
+          icon: const Icon(
+            Icons.touch_app_rounded,
+            size: 16,
+            color: Colors.white,
+          ),
           label: const Text(
             'Delivery Options',
             style: TextStyle(
@@ -1108,10 +1202,14 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
             ),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy,
+            backgroundColor: isDark
+                ? const Color(0xFF2563EB)
+                : AsmitaPalette.deepNavy,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
             elevation: 1,
           ),
         ),
@@ -1128,8 +1226,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
                 widget.onAcknowledgeVisit!(visit.id);
               } else {
                 context.read<IndustrialVisitBloc>().add(
-                      AcknowledgeVisitEvent(visit.id),
-                    );
+                  AcknowledgeVisitEvent(visit.id),
+                );
               }
             }
           : null,
@@ -1146,7 +1244,11 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   // ─────────────────────────────────────────────────────────────────────────
   // 7. RICH EMPTY STATE
   // ─────────────────────────────────────────────────────────────────────────
-  Widget _buildEmptyState(BuildContext context, int tabIndex, bool isSearching) {
+  Widget _buildEmptyState(
+    BuildContext context,
+    int tabIndex,
+    bool isSearching,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     IconData icon;
@@ -1160,7 +1262,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       icon = Icons.search_off_rounded;
       iconColor = const Color(0xFF94A3B8);
       title = 'No Matching Visitors';
-      subtitle = 'No visits match "$_searchQuery". Check spelling or clear your filter.';
+      subtitle =
+          'No visits match "$_searchQuery". Check spelling or clear your filter.';
       buttonText = 'Clear Search';
       onButtonTap = () {
         _searchController.clear();
@@ -1174,7 +1277,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           icon = Icons.task_alt_rounded;
           iconColor = const Color(0xFF10B981);
           title = 'All Caught Up!';
-          subtitle = 'There are no pending visitor approvals requiring your attention right now. When security registers a visitor, they will appear here instantly.';
+          subtitle =
+              'There are no pending visitor approvals requiring your attention right now. When security registers a visitor, they will appear here instantly.';
           buttonText = '+ Issue Guest Pass';
           onButtonTap = () => _showPreApproveModal(context);
           break;
@@ -1190,7 +1294,8 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           icon = Icons.meeting_room_outlined;
           iconColor = const Color(0xFF10B981);
           title = 'No Visitors On-Site';
-          subtitle = 'No guests are currently checked in or inside your department cabin.';
+          subtitle =
+              'No guests are currently checked in or inside your department cabin.';
           buttonText = 'Issue Guest Pass';
           onButtonTap = () => _showPreApproveModal(context);
           break;
@@ -1202,7 +1307,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           subtitle = 'No visitor logs recorded for your department today.';
           buttonText = 'Refresh Feed';
           onButtonTap = () {
-            context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
+            context.read<IndustrialVisitBloc>().add(
+              const LoadIndustrialVisits(),
+            );
           };
           break;
       }
@@ -1247,7 +1354,9 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12.5,
-              color: isDark ? AsmitaPalette.textDarkModeMuted : const Color(0xFF64748B),
+              color: isDark
+                  ? AsmitaPalette.textDarkModeMuted
+                  : const Color(0xFF64748B),
               height: 1.45,
             ),
             textAlign: TextAlign.center,
@@ -1256,10 +1365,14 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           ElevatedButton(
             onPressed: onButtonTap,
             style: ElevatedButton.styleFrom(
-              backgroundColor: isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy,
+              backgroundColor: isDark
+                  ? const Color(0xFF2563EB)
+                  : AsmitaPalette.deepNavy,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               elevation: 0,
             ),
             child: Text(

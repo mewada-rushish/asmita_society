@@ -1,6 +1,7 @@
 import '../../../../core/widgets/asmita_visitor_card.dart';
 import '../../../visitor_management/presentation/screens/employee_gate_attendance_scanner_screen.dart';
 import '../screens/industrial_visits_screen.dart';
+import '../../../visitor_management/presentation/screens/receptionist_lobby_updates_screen.dart';
 import '../../widgets/bbps_bill_payments_sheet.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -210,109 +211,105 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   }
 
   Widget _buildGuardQuickActionsRow(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         Expanded(
-          child: InkWell(
+          child: _buildGuardQuickActionTile(
+            context,
+            icon: Icons.person_add_rounded,
+            label: 'New Walk-in',
             onTap: () => _showNewVisitorModal(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0xFFE2E8F0),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.person_add_rounded,
-                      color: AsmitaPalette.deepNavy,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'New Walk-in',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: InkWell(
+          child: _buildGuardQuickActionTile(
+            context,
+            icon: Icons.meeting_room_rounded,
+            label: 'Lobby',
+            onTap: () => ReceptionistLobbyUpdatesScreen.open(context),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildGuardQuickActionTile(
+            context,
+            icon: Icons.receipt_long_rounded,
+            label: 'Pay Bills',
             onTap: () => BbpsBillPaymentsSheet.show(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0xFFE2E8F0),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.receipt_long_rounded,
-                      color: AsmitaPalette.deepNavy,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Pay Bills',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGuardQuickActionTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final themeBlue = isDark ? const Color(0xFF7B96EC) : AsmitaPalette.deepNavy;
+
+    return Semantics(
+      label: label,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: themeBlue,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.25)
+                        : themeBlue.withValues(alpha: 0.22),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Icon(
+                  icon,
+                  color: isDark ? Colors.black : Colors.white,
+                  size: 24,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -323,19 +320,13 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     } catch (_) {}
 
     if (visits.isNotEmpty) {
-      final total = visits.length;
-      final pending = visits
-          .where((v) => v.status.name.toUpperCase() == 'PENDING')
+      final todayVisits = visits.where((v) => v.isForToday).toList();
+      final total = todayVisits.length;
+      final pending = todayVisits.where((v) => v.isPending).length;
+      final approved = todayVisits
+          .where((v) => v.status == IndustrialVisitStatus.approved)
           .length;
-      final approved = visits
-          .where(
-            (v) =>
-                v.status == IndustrialVisitStatus.approved ||
-                v.status == IndustrialVisitStatus.onTheWay ||
-                v.status == IndustrialVisitStatus.waitingToMeet,
-          )
-          .length;
-      final inside = visits
+      final inside = todayVisits
           .where((v) => v.status == IndustrialVisitStatus.checkedIn)
           .length;
       return _buildKpiRowWidgets(
@@ -528,15 +519,17 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: AsmitaPalette.textLight,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AsmitaPalette.textLight,
+                  ),
                 ),
               ),
             ],

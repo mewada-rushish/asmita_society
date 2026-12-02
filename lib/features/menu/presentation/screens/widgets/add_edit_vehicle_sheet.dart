@@ -554,7 +554,7 @@ class _AddEditVehicleSheetState extends State<AddEditVehicleSheet> {
         makeModel: combinedMakeModel,
         licensePlate: combinedLicense,
         parkingSlot: selectedSlot,
-        flatId: selectedFlat!.flatId,
+        flatId: selectedFlat?.flatId,
       ));
     } else {
       bloc.add(UpdateVehicle(
@@ -563,7 +563,7 @@ class _AddEditVehicleSheetState extends State<AddEditVehicleSheet> {
         makeModel: combinedMakeModel,
         licensePlate: combinedLicense,
         parkingSlot: selectedSlot,
-        flatId: selectedFlat!.flatId,
+        flatId: selectedFlat?.flatId ?? widget.vehicle?.flatId,
       ));
     }
     

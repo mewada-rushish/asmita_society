@@ -98,8 +98,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
         AsmitaCoachMarkStep(
           targetKey: _qaBillPayKey,
           title: 'BillPay',
-          description:
-              'Access utility and society bill payments in one tap.',
+          description: 'Access utility and society bill payments in one tap.',
         ),
         AsmitaCoachMarkStep(
           targetKey: _tabBarKey,
@@ -118,10 +117,12 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
         final user = authState.user;
         final primaryRole = user.primaryRole.toLowerCase();
         final designation = user.designation.toLowerCase();
-        final roleDetailsDesig =
-            (user.roleDetails?['designation'] ?? '').toString().toLowerCase();
+        final roleDetailsDesig = (user.roleDetails?['designation'] ?? '')
+            .toString()
+            .toLowerCase();
 
-        final isFloor = primaryRole.contains('floor') ||
+        final isFloor =
+            primaryRole.contains('floor') ||
             designation.contains('floor') ||
             roleDetailsDesig.contains('floor');
         return !isFloor;
@@ -256,7 +257,8 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
       final visits = context.read<IndustrialVisitBloc>().state.visits;
       IndustrialVisitModel? match;
       for (final v in visits) {
-        if ((v.passCode != null && v.passCode!.toUpperCase() == cleanCode.toUpperCase()) ||
+        if ((v.passCode != null &&
+                v.passCode!.toUpperCase() == cleanCode.toUpperCase()) ||
             v.id.toString() == cleanCode ||
             (v.visitorMobile != null && v.visitorMobile!.contains(cleanCode))) {
           match = v;
@@ -299,7 +301,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                  color: isDark
+                      ? const Color(0xFF475569)
+                      : const Color(0xFFCBD5E1),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -324,18 +328,27 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: visit.isCheckedIn
-                        ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5))
-                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+                        ? (isDark
+                              ? const Color(0xFF064E3B)
+                              : const Color(0xFFECFDF5))
+                        : (isDark
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFF1F5F9)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -346,7 +359,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                       fontWeight: FontWeight.w700,
                       color: visit.isCheckedIn
                           ? const Color(0xFF10B981)
-                          : (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                          : (isDark
+                                ? const Color(0xFF38BDF8)
+                                : const Color(0xFF0284C7)),
                     ),
                   ),
                 ),
@@ -374,7 +389,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                         backgroundColor: const Color(0xFF059669),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -394,7 +411,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                       label: const Text('Send to Lobby'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -413,7 +432,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                         backgroundColor: const Color(0xFFDC2626),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -505,8 +526,13 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               onRefresh: () async {
                 final bloc = context.read<IndustrialVisitBloc>();
                 final future = bloc.stream
-                    .firstWhere((s) => s.status != IndustrialVisitBlocStatus.loading)
-                    .timeout(const Duration(seconds: 4), onTimeout: () => bloc.state);
+                    .firstWhere(
+                      (s) => s.status != IndustrialVisitBlocStatus.loading,
+                    )
+                    .timeout(
+                      const Duration(seconds: 4),
+                      onTimeout: () => bloc.state,
+                    );
                 bloc.add(const LoadIndustrialVisits());
                 await future;
                 if (_registryKey.currentState != null) {
@@ -529,8 +555,13 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                     EmployeeRegistryScreen(
                       key: _registryKey,
                       isEmbedded: true,
-                      societyId: (context.read<AuthBloc>().state is AuthAuthenticated)
-                          ? (context.read<AuthBloc>().state as AuthAuthenticated).user.societyId ?? 1
+                      societyId:
+                          (context.read<AuthBloc>().state is AuthAuthenticated)
+                          ? (context.read<AuthBloc>().state
+                                        as AuthAuthenticated)
+                                    .user
+                                    .societyId ??
+                                1
                           : 1,
                     ),
                   ] else ...[
@@ -775,7 +806,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               icon: _isPropertyReceptionist
                   ? Icons.meeting_room_rounded
                   : Icons.badge_rounded,
-              label: _isPropertyReceptionist ? 'Lobby & Alerts' : 'Staff Registry',
+              label: _isPropertyReceptionist
+                  ? 'Lobby & Alerts'
+                  : 'Staff Registry',
               onTap: () {
                 if (_isPropertyReceptionist) {
                   Navigator.push(
@@ -801,7 +834,10 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               context,
               icon: Icons.receipt_long_rounded,
               label: 'BillPay',
-              onTap: () => BbpsBillPaymentsSheet.show(context, onNavigateToTab: widget.onNavigateToTab),
+              onTap: () => BbpsBillPaymentsSheet.show(
+                context,
+                onNavigateToTab: widget.onNavigateToTab,
+              ),
             ),
           ),
         ],
@@ -861,16 +897,18 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
@@ -1014,9 +1052,12 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   Widget _buildVisitCard(BuildContext context, IndustrialVisitModel visit) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final isExpired = visit.status == IndustrialVisitStatus.expired ||
-        (visit.passCodeExpiresAt != null && visit.passCodeExpiresAt!.isBefore(DateTime.now()));
-    final isTerminal = isExpired ||
+    final isExpired =
+        visit.status == IndustrialVisitStatus.expired ||
+        (visit.passCodeExpiresAt != null &&
+            visit.passCodeExpiresAt!.isBefore(DateTime.now()));
+    final isTerminal =
+        isExpired ||
         visit.status == IndustrialVisitStatus.checkedOut ||
         visit.status == IndustrialVisitStatus.rejected ||
         visit.status == IndustrialVisitStatus.cancelled;
@@ -1048,15 +1089,14 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF059669),
-                              Color(0xFF047857),
-                            ],
+                            colors: [Color(0xFF059669), Color(0xFF047857)],
                           ),
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF059669).withValues(alpha: 0.32),
+                              color: const Color(
+                                0xFF059669,
+                              ).withValues(alpha: 0.32),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -1105,7 +1145,13 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                         visit: visit,
                         societyId: visit.propertyId,
                         onConfirmReassign: (assignedUser, cabin, desk) {
-                          _handleReassign(context, visit.id, assignedUser, cabin, desk);
+                          _handleReassign(
+                            context,
+                            visit.id,
+                            assignedUser,
+                            cabin,
+                            desk,
+                          );
                         },
                       );
                     },
@@ -1133,19 +1179,24 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           Icon(
                             Icons.swap_horiz_rounded,
                             size: 15,
-                            color: isDark ? const Color(0xFF93C5FD) : AsmitaPalette.deepNavy,
+                            color: isDark
+                                ? const Color(0xFF93C5FD)
+                                : AsmitaPalette.deepNavy,
                           ),
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              visit.hostName != null && visit.hostName!.isNotEmpty
+                              visit.hostName != null &&
+                                      visit.hostName!.isNotEmpty
                                   ? 'Update PTM'
                                   : 'Assign PTM',
                               style: TextStyle(
                                 fontFamily: 'Montserrat',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF93C5FD) : AsmitaPalette.deepNavy,
+                                color: isDark
+                                    ? const Color(0xFF93C5FD)
+                                    : AsmitaPalette.deepNavy,
                                 letterSpacing: 0.2,
                               ),
                               maxLines: 1,
@@ -1160,7 +1211,8 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               ),
 
               // 1. Forward (When APPROVED and floor has receptionist)
-              if (visit.status == IndustrialVisitStatus.approved && visit.hasFloorReceptionist) ...[
+              if (visit.status == IndustrialVisitStatus.approved &&
+                  visit.hasFloorReceptionist) ...[
                 const SizedBox(width: 8),
                 Expanded(
                   child: Material(
@@ -1180,11 +1232,15 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0369A1) : const Color(0xFF0284C7),
+                          color: isDark
+                              ? const Color(0xFF0369A1)
+                              : const Color(0xFF0284C7),
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                              color: const Color(
+                                0xFF0284C7,
+                              ).withValues(alpha: 0.25),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -1194,7 +1250,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.forward_rounded, size: 16, color: Colors.white),
+                            Icon(
+                              Icons.forward_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                             SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -1219,7 +1279,8 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               ],
 
               // 2. Check In (When APPROVED without floor rec, or when Forwarded / Waiting on floor)
-              if ((visit.status == IndustrialVisitStatus.approved && !visit.hasFloorReceptionist) ||
+              if ((visit.status == IndustrialVisitStatus.approved &&
+                      !visit.hasFloorReceptionist) ||
                   visit.status == IndustrialVisitStatus.onTheWay ||
                   visit.status == IndustrialVisitStatus.waitingToMeet) ...[
                 const SizedBox(width: 8),
@@ -1251,15 +1312,14 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF059669),
-                              Color(0xFF047857),
-                            ],
+                            colors: [Color(0xFF059669), Color(0xFF047857)],
                           ),
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF059669).withValues(alpha: 0.32),
+                              color: const Color(
+                                0xFF059669,
+                              ).withValues(alpha: 0.32),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -1275,7 +1335,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                     height: 14,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   ),
                                   SizedBox(width: 6),
@@ -1299,7 +1361,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.how_to_reg_rounded, size: 16, color: Colors.white),
+                                  Icon(
+                                    Icons.how_to_reg_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
                                   SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
@@ -1327,8 +1393,8 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
               if (visit.status != IndustrialVisitStatus.waitingToMeet &&
                   visit.status != IndustrialVisitStatus.checkedOut &&
                   (visit.status == IndustrialVisitStatus.approved ||
-                   visit.status == IndustrialVisitStatus.onTheWay ||
-                   visit.status == IndustrialVisitStatus.checkedIn)) ...[
+                      visit.status == IndustrialVisitStatus.onTheWay ||
+                      visit.status == IndustrialVisitStatus.checkedIn)) ...[
                 const SizedBox(width: 8),
                 Expanded(
                   child: Material(
@@ -1363,7 +1429,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.hourglass_top_rounded, size: 15, color: Color(0xFFD97706)),
+                            const Icon(
+                              Icons.hourglass_top_rounded,
+                              size: 15,
+                              color: Color(0xFFD97706),
+                            ),
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -1372,7 +1442,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                   fontFamily: 'Montserrat',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                                  color: isDark
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFFB45309),
                                   letterSpacing: 0.2,
                                 ),
                                 maxLines: 1,
@@ -1414,15 +1486,14 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFFDC2626),
-                              Color(0xFFB91C1C),
-                            ],
+                            colors: [Color(0xFFDC2626), Color(0xFFB91C1C)],
                           ),
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFDC2626).withValues(alpha: 0.32),
+                              color: const Color(
+                                0xFFDC2626,
+                              ).withValues(alpha: 0.32),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -1438,7 +1509,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                     height: 14,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   ),
                                   SizedBox(width: 6),
@@ -1462,7 +1535,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.logout_rounded, size: 16, color: Colors.white),
+                                  Icon(
+                                    Icons.logout_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
                                   SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
@@ -1513,10 +1590,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: (isAlertTab
-                      ? AsmitaPalette.amberWarning
-                      : AsmitaPalette.deepNavy)
-                  .withValues(alpha: 0.1),
+              color:
+                  (isAlertTab
+                          ? AsmitaPalette.amberWarning
+                          : AsmitaPalette.deepNavy)
+                      .withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(

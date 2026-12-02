@@ -112,17 +112,20 @@ class AsmitaEmployeeCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          cleanName,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: primaryTextColor,
-                            letterSpacing: -0.2,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            cleanName,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: primaryTextColor,
+                              letterSpacing: -0.2,
+                            ),
+                            maxLines: 1,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         if (cleanDesignation != null &&
                             cleanDesignation.isNotEmpty) ...[
@@ -167,7 +170,7 @@ class AsmitaEmployeeCard extends StatelessWidget {
                     child: _buildMetricBox(
                       context,
                       icon: Icons.apartment_rounded,
-                      headerLabel: 'DEPART...',
+                      headerLabel: 'DEPT',
                       value: cleanDept,
                       insetBg: insetBg,
                       insetBorder: insetBorder,
@@ -282,34 +285,40 @@ class AsmitaEmployeeCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Flexible(
-                child: Text(
-                  headerLabel,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 9.0,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: secondaryTextColor,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    headerLabel,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: secondaryTextColor,
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 5),
           // Value text
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 12.0,
-              fontWeight: FontWeight.w700,
-              color: primaryTextColor,
-              letterSpacing: -0.1,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 12.0,
+                fontWeight: FontWeight.w700,
+                color: primaryTextColor,
+                letterSpacing: -0.1,
+              ),
+              maxLines: 1,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

@@ -47,7 +47,7 @@ class VehiclesRepository {
     required String makeModel,
     required String licensePlate,
     String? parkingSlot,
-    required int flatId,
+    int? flatId,
   }) async {
     try {
       final response = await dio.post(
@@ -57,7 +57,7 @@ class VehiclesRepository {
           'make_model': makeModel,
           'license_plate': licensePlate,
           'parking_slot': parkingSlot,
-          'flat_id': flatId,
+          'flat_id': ?flatId,
         },
       );
       if (response.statusCode == 200 || response.statusCode == 201) {

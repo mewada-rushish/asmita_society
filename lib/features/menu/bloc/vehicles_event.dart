@@ -17,14 +17,14 @@ class AddVehicle extends VehiclesEvent {
   final String type;
   final String makeModel;
   final String licensePlate;
-  final int flatId;
+  final int? flatId;
   final String? parkingSlot;
 
   const AddVehicle({
     required this.type,
     required this.makeModel,
     required this.licensePlate,
-    required this.flatId,
+    this.flatId,
     this.parkingSlot,
   });
 
