@@ -377,20 +377,6 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     return Row(
       children: [
         _buildKpiTile(
-          icon: Icons.groups_rounded,
-          iconColor: const Color(0xFF1D2B64),
-          iconBg: const Color(0xFFE0E7FF),
-          count: '$total',
-          label: 'Total',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const IndustrialVisitsScreen(initialFilter: 'ALL'),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _buildKpiTile(
           icon: Icons.pending_actions_rounded,
           iconColor: const Color(0xFFDC2626),
           iconBg: const Color(0xFFFEE2E2),
@@ -404,7 +390,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         _buildKpiTile(
           icon: Icons.verified_rounded,
           iconColor: const Color(0xFF2563EB),
@@ -419,7 +405,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         _buildKpiTile(
           icon: Icons.meeting_room_rounded,
           iconColor: const Color(0xFF059669),
