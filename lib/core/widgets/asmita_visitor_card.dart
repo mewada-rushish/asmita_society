@@ -1120,9 +1120,9 @@ class AsmitaVisitorCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: gradientColors.last.withValues(alpha: isDark ? 0.35 : 0.25),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
+                color: gradientColors.last.withValues(alpha: isDark ? 0.24 : 0.17),
+                blurRadius: 5.5,
+                offset: const Offset(0, 2),
               ),
             ],
             border: Border.all(

@@ -521,20 +521,6 @@ class AsmitaPrimaryHeader extends StatelessWidget {
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
-        // Dynamic branding badge matching property type
-        final IconData brandingIcon;
-        final Color brandingColor;
-        if (isGuard) {
-          brandingIcon = Icons.shield_outlined;
-          brandingColor = isDark ? const Color(0xFF818CF8) : AsmitaPalette.deepNavy;
-        } else if (isIndustrial) {
-          brandingIcon = Icons.corporate_fare_rounded;
-          brandingColor = isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy;
-        } else {
-          brandingIcon = Icons.apartment_rounded;
-          brandingColor = AsmitaPalette.actionRed;
-        }
-
         Widget headerContent = Container(
           padding: EdgeInsets.fromLTRB(
             16,
@@ -602,32 +588,6 @@ class AsmitaPrimaryHeader extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      Container(
-                        width: context.isCompact ? 34 : 38,
-                        height: context.isCompact ? 34 : 38,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Icon(
-                            brandingIcon,
-                            color: brandingColor,
-                            size: context.isCompact ? 18 : 20,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: context.isCompact ? 8 : 12),
                       Expanded(
                         child: InkWell(
                           onTap: allowPropertySwitching

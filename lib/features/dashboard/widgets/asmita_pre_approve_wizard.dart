@@ -269,9 +269,13 @@ class AsmitaPreApproveWizard extends StatefulWidget {
     return false;
   }
 
-  static Future<List<Map<String, dynamic>>> loadSocietyDepartments(int? societyId) async {
+  static Future<List<Map<String, dynamic>>> loadSocietyDepartments(
+    int? societyId, {
+    bool forceRefresh = false,
+  }) async {
     if (societyId == null) return [];
-    if (_cachedSocietyDepartments.containsKey(societyId) &&
+    if (!forceRefresh &&
+        _cachedSocietyDepartments.containsKey(societyId) &&
         _cachedSocietyDepartments[societyId]!.isNotEmpty) {
       return _cachedSocietyDepartments[societyId]!;
     }
@@ -1236,10 +1240,10 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       }
       
       final phone = _mobileNumberController.text.trim();
-      if (phone.length != 10 || int.tryParse(phone) == null) {
+      if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
         AsmitaToast.show(
           context,
-          message: 'Please enter a valid 10-digit mobile number.',
+          message: 'Please enter a valid 10-digit Indian mobile number.',
           type: AsmitaToastType.error,
         );
         return;

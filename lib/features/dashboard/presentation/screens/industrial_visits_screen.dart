@@ -1040,7 +1040,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         visit.status == IndustrialVisitStatus.rejected ||
         visit.status == IndustrialVisitStatus.cancelled;
 
-    if ((isReceptionist || isGuard) && !isTerminal) {
+    if (isReceptionist && !isTerminal) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       bottomActions = Row(
         children: [

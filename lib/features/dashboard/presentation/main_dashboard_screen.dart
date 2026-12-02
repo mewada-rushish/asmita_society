@@ -15,7 +15,6 @@ import 'views/director_dashboard_view.dart';
 import 'views/employee_dashboard_view.dart';
 import 'views/receptionist_dashboard_view.dart';
 import 'views/facility_staff_dashboard_view.dart';
-import 'screens/guard_history_screen.dart';
 import 'screens/guard_checked_in_screen.dart';
 import 'screens/industrial_visits_screen.dart';
 import 'screens/industrial_directory_screen.dart';
@@ -400,17 +399,6 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   }
 
   Widget _resolveRoleBasedHistoryView(String role, {bool isIndustrial = false}) {
-    final authState = context.read<AuthBloc>().state;
-    final currentUser = authState is AuthAuthenticated ? authState.user : null;
-    final normalized = PropertyRoleResolver.normalizeRole(
-      role,
-      scope: currentUser?.roleScope,
-      power: currentUser?.rolePower,
-      isIndustrial: isIndustrial,
-    );
-    if (normalized == 'guard') {
-      return const GuardHistoryScreen();
-    }
     return VisitorHistoryScreen(onBack: () => setState(() => _currentIndex = 0));
   }
 

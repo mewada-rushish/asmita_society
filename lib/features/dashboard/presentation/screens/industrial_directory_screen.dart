@@ -60,6 +60,7 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
   void didUpdateWidget(covariant IndustrialDirectoryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.isActive && widget.isActive) {
+      _loadDepartments(forceRefresh: true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _maybeShowTour();
       });
@@ -183,7 +184,10 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
     }
 
     try {
-      final depts = await AsmitaPreApproveWizard.loadSocietyDepartments(societyId);
+      final depts = await AsmitaPreApproveWizard.loadSocietyDepartments(
+        societyId,
+        forceRefresh: forceRefresh,
+      );
       if (mounted) {
         setState(() {
           _dynamicDepartments = depts;
@@ -1121,7 +1125,10 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
   Future<void> _loadEmployees() async {
     try {
       final sId = widget.societyId ?? 114;
-      final list = await AsmitaPreApproveWizard.loadSocietyEmployees(sId);
+      final list = await AsmitaPreApproveWizard.loadSocietyEmployees(
+        sId,
+        forceRefresh: true,
+      );
       if (!mounted) return;
 
       // Filter employees belonging to this department
