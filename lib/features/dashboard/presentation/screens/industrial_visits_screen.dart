@@ -49,6 +49,8 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
   final GlobalKey _kpiRowKey = GlobalKey();
   final GlobalKey _pendingCardKey = GlobalKey();
   final GlobalKey _firstVisitorCardKey = GlobalKey();
+  final GlobalKey _updatePtmKey = GlobalKey();
+  final GlobalKey _checkInKey = GlobalKey();
 
   @override
   void initState() {
@@ -94,6 +96,20 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
           description:
               'View visitor details, tap QR to open the digital pass, or copy the Security Key.',
         ),
+        if (_updatePtmKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _updatePtmKey,
+            title: 'Update / Assign PTM',
+            description:
+                'Assign or update the Person To Meet (host), cabin, or desk for this visitor.',
+          ),
+        if (_checkInKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _checkInKey,
+            title: 'Check In Visitor',
+            description:
+                'Tap Check In to mark the visitor as arrived inside the premises.',
+          ),
       ],
     );
   }
@@ -475,7 +491,11 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                             index,
                           ) {
                             final visit = filteredVisits[index];
-                            final item = _buildVisitItem(context, visit);
+                            final item = _buildVisitItem(
+                              context,
+                              visit,
+                              isFirstItem: index == 0,
+                            );
                             if (index == 0) {
                               return KeyedSubtree(
                                 key: _firstVisitorCardKey,
@@ -976,7 +996,11 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
     }
   }
 
-  Widget _buildVisitItem(BuildContext context, IndustrialVisitModel visit) {
+  Widget _buildVisitItem(
+    BuildContext context,
+    IndustrialVisitModel visit, {
+    bool isFirstItem = false,
+  }) {
     final isPending = visit.isPending;
     final isAck = _acknowledgedIds.contains(visit.id) || (visit.isAcknowledged == true);
     final expiryTime = visit.passCodeExpiresAt;
@@ -1023,6 +1047,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
           // PTM update/assign button (Receptionist desk action - secondary corporate outlined style)
           Expanded(
             child: Material(
+              key: isFirstItem ? _updatePtmKey : null,
               color: Colors.transparent,
               child: InkWell(
                 onTap: () {
@@ -1105,6 +1130,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Material(
+                key: isFirstItem ? _checkInKey : null,
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: isForwarding
@@ -1201,6 +1227,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Material(
+                key: isFirstItem ? _checkInKey : null,
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: isCheckingIn
@@ -1303,6 +1330,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Material(
+                key: isFirstItem ? _checkInKey : null,
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: isCheckingOut

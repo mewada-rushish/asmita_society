@@ -61,6 +61,7 @@ dependencies:
   flutter_pdfview: ^1.4.5
   in_app_update: ^5.0.0
   geolocator: ^14.0.1
+  smart_auth: ^4.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

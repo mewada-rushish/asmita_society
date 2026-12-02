@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/otp_autofill_helper.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/asmita_toast.dart';
 import '../../../core/navigation/app_transitions.dart';
@@ -23,6 +24,7 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   final FocusNode _focusNode = FocusNode();
+  final OtpAutofillHelper _otpAutofill = OtpAutofillHelper();
   String _otp = '';
   Timer? _timer;
   int _secondsRemaining = 30;
@@ -32,6 +34,7 @@ class _OtpScreenState extends State<OtpScreen> {
   void initState() {
     super.initState();
     _startTimer();
+    _listenForSmsOtp();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -54,9 +57,20 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   void dispose() {
+    _otpAutofill.dispose();
     _timer?.cancel();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _listenForSmsOtp() {
+    _otpAutofill.listenForOtp(
+      onCodeReceived: (code) {
+        if (!mounted) return;
+        setState(() => _otp = code);
+        _verifyOtp();
+      },
+    );
   }
 
   void _verifyOtp() {
@@ -70,6 +84,7 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_canResend) {
       context.read<AuthBloc>().add(AuthInitiateRequested(mobile: widget.phoneNumber));
       _startTimer();
+      _listenForSmsOtp();
     }
   }
 

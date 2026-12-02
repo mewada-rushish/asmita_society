@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/utils/otp_autofill_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/di/injection_container.dart';
@@ -454,9 +455,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     required String email,
   }) {
     final otpController = TextEditingController();
+    final autofill = OtpAutofillHelper();
     int countdown = 30;
     bool isResending = false;
     Timer? timer;
+
+    autofill.listenForOtp(
+      onCodeReceived: (code) {
+        otpController.text = code;
+      },
+    );
 
     showModalBottomSheet(
       context: context,
@@ -1193,7 +1201,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           title: 'Tower',
                           items: _towers,
                           currentValue: _selectedTower,
-                          useGrid: true,
+                          useGrid: false,
                           onSelected: (val) {
                             _onTowerSelected(val);
                           },
@@ -1233,7 +1241,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           title: _isIndustrialSociety ? 'Unit / Office' : 'Flat',
                           items: _flats,
                           currentValue: _selectedFlat,
-                          useGrid: true,
+                          useGrid: !_isIndustrialSociety,
                           onSelected: (val) {
                             setState(() => _selectedFlat = val);
                           },
