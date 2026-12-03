@@ -240,29 +240,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
 
     try {
-      // 1. Tell backend to nullify FCM token and record logout (bounded timeout so logout never hangs)
-      try {
-        await authRepository
-            .updateFcmToken(null)
-            .timeout(const Duration(seconds: 3));
-      } catch (_) {}
+      final userId = await secureStorage.getUserId();
+      final role = await secureStorage.getUserRole();
 
-      try {
-        final userId = await secureStorage.getUserId();
-        final role = await secureStorage.getUserRole();
-        await authRepository
-            .logout(userId, null, role)
-            .timeout(const Duration(seconds: 3));
-      } catch (_) {}
-
-      // 2. Invalidate local Firebase token so pending/in-flight pushes are dropped
-      try {
-        await FirebaseMessaging.instance
-            .deleteToken()
-            .timeout(const Duration(seconds: 3));
-      } catch (_) {}
+      // Run backend & FCM cleanup in parallel with a strict 2s ceiling so logout never stalls
+      await Future.wait([
+        authRepository.updateFcmToken(null).catchError((_) {}),
+        authRepository.logout(userId, null, role).catchError((_) {}),
+        FirebaseMessaging.instance.deleteToken().catchError((_) {}),
+      ]).timeout(const Duration(seconds: 2), onTimeout: () => const []);
+    } catch (_) {
+      // Best-effort remote cleanup; always clear local session below
     } finally {
-      // 3. Clear stored credentials and cached token
+      // Clear stored credentials and cached token
       await secureStorage.clearSession();
       await secureStorage.delete(key: 'fcm_token');
       PermissionManagerService.resetSession();
