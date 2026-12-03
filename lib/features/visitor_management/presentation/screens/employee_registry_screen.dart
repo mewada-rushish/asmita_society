@@ -1019,7 +1019,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                 crossAxisCount: 5,
                                 crossAxisSpacing: 8,
                                 mainAxisSpacing: 8,
-                                childAspectRatio: 1.05,
+                                childAspectRatio: 0.95,
                               ),
                               itemBuilder: (context, i) {
                                 final f = _availableFloors[i];
@@ -1048,25 +1048,27 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                         width: isSelected ? 1.5 : 1,
                                       ),
                                     ),
+                                    padding: const EdgeInsets.all(4),
                                     child: Center(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          if (!isAll)
-                                            Text(
-                                              'FL',
-                                              style: TextStyle(
-                                                fontFamily: 'Montserrat',
-                                                fontSize: 8.5,
-                                                fontWeight: FontWeight.w600,
-                                                color: isSelected
-                                                    ? Colors.white70
-                                                    : (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            if (!isAll)
+                                              Text(
+                                                'FL',
+                                                style: TextStyle(
+                                                  fontFamily: 'Montserrat',
+                                                  fontSize: 8.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isSelected
+                                                      ? Colors.white70
+                                                      : (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                                                ),
                                               ),
-                                            ),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
+                                            Text(
                                               cleanNum,
                                               style: TextStyle(
                                                 fontFamily: 'Montserrat',
@@ -1075,8 +1077,8 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                                 color: isSelected ? Colors.white : textMain,
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
