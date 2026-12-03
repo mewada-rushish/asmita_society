@@ -439,6 +439,44 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   String? _capturedVisitorPhotoBase64;
   bool _isCapturingPhoto = false;
 
+  File? _capturedVehiclePhoto;
+  String? _capturedVehiclePhotoBase64;
+  bool _isCapturingVehiclePhoto = false;
+  int _vehicleInputTabIndex = 0; // 0 = Vehicle Photo (Primary), 1 = Plate Number
+
+  Future<void> _takeVehiclePhoto() async {
+    setState(() => _isCapturingVehiclePhoto = true);
+    try {
+      final File? picked = await AsmitaCameraScreen.open(
+        context,
+        title: 'Vehicle Photo',
+        subtitle: 'Position vehicle or number plate inside frame and tap to save',
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        final isPng = picked.path.toLowerCase().endsWith('.png');
+        final mime = isPng ? 'image/png' : 'image/jpeg';
+        final b64 = 'data:$mime;base64,${base64Encode(bytes)}';
+        setState(() {
+          _capturedVehiclePhoto = picked;
+          _capturedVehiclePhotoBase64 = b64;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        AsmitaToast.show(
+          context,
+          message: 'Camera capture error: $e',
+          type: AsmitaToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCapturingVehiclePhoto = false);
+      }
+    }
+  }
+
   Future<void> _takeLiveVisitorPhoto() async {
     setState(() => _isCapturingPhoto = true);
     try {
@@ -1135,6 +1173,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     _cabNoController.clear();
     _capturedVisitorPhoto = null;
     _capturedVisitorPhotoBase64 = null;
+    _capturedVehiclePhoto = null;
+    _capturedVehiclePhotoBase64 = null;
+    _vehicleInputTabIndex = 0;
     _selectedEmployee = null;
     _selectedFlatMappings.clear();
     _selectedTowerId = null;
@@ -1266,10 +1307,14 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         return;
       }
 
-      if (isCabOrVehicle && _cabNoController.text.trim().isEmpty) {
+      if (isCabOrVehicle &&
+          _cabNoController.text.trim().isEmpty &&
+          (_capturedVehiclePhotoBase64 == null ||
+              _capturedVehiclePhotoBase64!.trim().isEmpty)) {
         AsmitaToast.show(
           context,
-          message: 'Please enter vehicle registration number for vehicle entries.',
+          message:
+              'Please capture a vehicle photo or enter the vehicle registration number.',
           type: AsmitaToastType.error,
         );
         return;
@@ -1331,6 +1376,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               'delivery_company': isDelivery ? companyName : null,
               'delivery_company_name': isDelivery ? companyName : null,
               'vehicle_number': _cabNoController.text.trim().toUpperCase(),
+              'vehicle_photo_base64': isDelivery ? null : _capturedVehiclePhotoBase64,
               'no_of_visitors': effectiveGuestCount,
               'number_of_visitors': effectiveGuestCount,
               'photo_base64': isDelivery ? null : _capturedVisitorPhotoBase64,
@@ -1356,6 +1402,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               'delivery_company': isDelivery ? companyName : null,
               'delivery_company_name': isDelivery ? companyName : null,
               'vehicle_number': _cabNoController.text.trim().toUpperCase(),
+              'vehicle_photo_base64': isDelivery ? null : _capturedVehiclePhotoBase64,
               'no_of_visitors': effectiveGuestCount,
               'number_of_visitors': effectiveGuestCount,
               'photo_base64': isDelivery ? null : _capturedVisitorPhotoBase64,
@@ -2655,10 +2702,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         ] else if (!isDelivery) ...[
           KeyedSubtree(
             key: _vehicleNumberKey,
-            child: AsmitaIndianVehiclePlateField(
-              controller: _cabNoController,
-              label: 'Vehicle Number (Optional)',
-            ),
+            child: _buildVehicleInputTabsSection(isRequired: isCabOrVehicle),
           ),
           const SizedBox(height: 16),
         ],
@@ -2968,6 +3012,208 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                 ],
               ),
             ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildVehicleInputTabsSection({required bool isRequired}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? AsmitaPalette.deepNavyDark : AsmitaPalette.deepNavy;
+
+    Widget buildTabBtn({
+      required int index,
+      required IconData icon,
+      required String label,
+    }) {
+      final isSelected = _vehicleInputTabIndex == index;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _vehicleInputTabIndex = index);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? primaryColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: isSelected
+                      ? (isDark ? Colors.black : Colors.white)
+                      : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected
+                            ? (isDark ? Colors.black : Colors.white)
+                            : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isRequired ? 'Vehicle Details*' : 'Vehicle Details (Optional)',
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+            ),
+          ),
+          child: Row(
+            children: [
+              buildTabBtn(
+                index: 0,
+                icon: Icons.camera_alt_rounded,
+                label: 'Vehicle Photo',
+              ),
+              const SizedBox(width: 4),
+              buildTabBtn(
+                index: 1,
+                icon: Icons.directions_car_rounded,
+                label: 'Plate Number',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_vehicleInputTabIndex == 0) ...[
+          if (_capturedVehiclePhoto != null)
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                ),
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  Image.file(
+                    _capturedVehiclePhoto!,
+                    height: 150,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isCapturingVehiclePhoto ? null : _takeVehiclePhoto,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('Retake'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _capturedVehiclePhoto = null;
+                              _capturedVehiclePhotoBase64 = null;
+                            });
+                          },
+                          icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AsmitaPalette.actionRed),
+                          label: const Text('Remove', style: TextStyle(color: AsmitaPalette.actionRed)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            InkWell(
+              onTap: _isCapturingVehiclePhoto ? null : _takeVehiclePhoto,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: primaryColor.withValues(alpha: 0.35),
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      _isCapturingVehiclePhoto
+                          ? Icons.hourglass_top_rounded
+                          : Icons.add_a_photo_rounded,
+                      color: primaryColor,
+                      size: 26,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isCapturingVehiclePhoto
+                          ? 'Opening Camera...'
+                          : 'Tap to Capture Vehicle Photo',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Snap vehicle or number plate',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        color: isDark ? Colors.white60 : AsmitaPalette.textLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ] else
+          AsmitaIndianVehiclePlateField(
+            controller: _cabNoController,
+            label: isRequired ? 'Vehicle Number*' : 'Vehicle Number (Optional)',
           ),
       ],
     );

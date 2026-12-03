@@ -809,6 +809,35 @@ class VisitorPassDetailsBody extends StatelessWidget {
                     ),
                   ),
           ),
+          if (visit.vehiclePhotoUrl != null &&
+              visit.vehiclePhotoUrl!.trim().isNotEmpty) ...[
+            Divider(height: 1, color: borderColor),
+            _infoRow(
+              context,
+              isDark: isDark,
+              label: 'Vehicle Photo',
+              trailing: GestureDetector(
+                onTap: () => _showPhotoLightbox(
+                  context,
+                  imageUrl: visit.vehiclePhotoUrl!,
+                  visitorName: '${visit.cleanVisitorName} • Vehicle',
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CachedNetworkImage(
+                    imageUrl: visit.vehiclePhotoUrl!,
+                    width: 48,
+                    height: 36,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) => const Icon(
+                      Icons.directions_car_rounded,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/design_system.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_skeleton.dart';
+import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../data/models/industrial_visit_model.dart';
 import '../../../dashboard/widgets/asmita_pre_approve_wizard.dart';
 
@@ -26,20 +27,15 @@ class ReceptionistReassignSheet extends StatefulWidget {
     int? societyId,
     required Function(int? assignedUserId, int? cabinId, int? deskId) onConfirmReassign,
   }) {
-    return showModalBottomSheet(
+    return showAsmitaBottomSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: ReceptionistReassignSheet(
-          visit: visit,
-          societyId: societyId,
-          onConfirmReassign: onConfirmReassign,
-        ),
+      title: 'Change Person to Meet',
+      subtitle: 'Visitor: ${visit.visitorName} • #${visit.requestNumber}',
+      contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      child: ReceptionistReassignSheet(
+        visit: visit,
+        societyId: societyId,
+        onConfirmReassign: onConfirmReassign,
       ),
     );
   }
@@ -115,80 +111,11 @@ class _ReceptionistReassignSheetState extends State<ReceptionistReassignSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Handle Drag bar
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.swap_horiz_rounded,
-                      color: AsmitaPalette.deepNavy,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Change Person to Meet',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Visitor: ${widget.visit.visitorName} • #${widget.visit.requestNumber}',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            color: isDark ? Colors.white60 : AsmitaPalette.textLight,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // Currently Selected PTM Banner
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Currently Selected PTM Banner
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
@@ -278,7 +205,7 @@ class _ReceptionistReassignSheetState extends State<ReceptionistReassignSheet> {
               const SizedBox(height: 10),
 
               // Employee List Section
-              Expanded(
+              Flexible(
                 child: _isLoading
                     ? AsmitaSkeleton(
                         isLoading: true,
@@ -508,9 +435,6 @@ class _ReceptionistReassignSheetState extends State<ReceptionistReassignSheet> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
     );
   }
 }

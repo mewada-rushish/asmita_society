@@ -464,6 +464,7 @@ class IndustrialVisitModel {
   final String? visitorPhotoUrl;
   final String arrivalMode;
   final String? vehicleNumber;
+  final String? vehiclePhotoUrl;
   final int? departmentId;
   final String? departmentName;
   final int? hostUserId;
@@ -506,6 +507,7 @@ class IndustrialVisitModel {
     this.visitorPhotoUrl,
     this.arrivalMode = 'PEDESTRIAN',
     this.vehicleNumber,
+    this.vehiclePhotoUrl,
     this.departmentId,
     this.departmentName,
     this.hostUserId,
@@ -549,6 +551,7 @@ class IndustrialVisitModel {
     String? visitorPhotoUrl,
     String? arrivalMode,
     String? vehicleNumber,
+    String? vehiclePhotoUrl,
     int? departmentId,
     String? departmentName,
     int? hostUserId,
@@ -591,6 +594,7 @@ class IndustrialVisitModel {
       visitorPhotoUrl: visitorPhotoUrl ?? this.visitorPhotoUrl,
       arrivalMode: arrivalMode ?? this.arrivalMode,
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
+      vehiclePhotoUrl: vehiclePhotoUrl ?? this.vehiclePhotoUrl,
       departmentId: departmentId ?? this.departmentId,
       departmentName: departmentName ?? this.departmentName,
       hostUserId: hostUserId ?? this.hostUserId,
@@ -756,6 +760,8 @@ class IndustrialVisitModel {
       vehicleNumber: json['vehicle_number']?.toString() ??
           json['vehicleNumber']?.toString() ??
           json['vehicle_no']?.toString(),
+      vehiclePhotoUrl: json['vehicle_photo_url']?.toString() ??
+          json['vehiclePhotoUrl']?.toString(),
       departmentId: json['department_id'] is int
           ? json['department_id']
           : int.tryParse(json['department_id']?.toString() ?? ''),
@@ -846,6 +852,7 @@ class IndustrialVisitModel {
       'visitor_photo_url': visitorPhotoUrl,
       'arrival_mode': arrivalMode,
       'vehicle_number': vehicleNumber,
+      'vehicle_photo_url': vehiclePhotoUrl,
       'department_id': departmentId,
       'host_user_id': hostUserId,
       'assigned_to_user_id': assignedToUserId,
