@@ -314,10 +314,18 @@ class IndustrialVisitRepository {
     required int visitId,
     required int gateId,
     String? passCode,
+    String? visitorName,
+    String? photoBase64,
   }) async {
     try {
       final payload = <String, dynamic>{'gate_id': gateId};
       if (passCode != null) payload['pass_code'] = passCode;
+      if (visitorName != null && visitorName.trim().isNotEmpty) {
+        payload['visitor_name'] = visitorName.trim();
+      }
+      if (photoBase64 != null && photoBase64.trim().isNotEmpty) {
+        payload['photo_base64'] = photoBase64.trim();
+      }
 
       final response = await dio.patch(
         EnvConfig.industrialCheckIn(visitId),
@@ -358,11 +366,15 @@ class IndustrialVisitRepository {
   Future<IndustrialVisitModel> checkOutPass({
     required int visitId,
     required int gateId,
+    String? passCode,
   }) async {
     try {
       final response = await dio.patch(
         EnvConfig.industrialCheckOut(visitId),
-        data: {'gate_id': gateId},
+        data: {
+          'gate_id': gateId,
+          'pass_code': ?passCode,
+        },
       );
       final data = response.data;
       final visitJson = (data['visit'] ?? data['data'] ?? data) as Map<String, dynamic>;

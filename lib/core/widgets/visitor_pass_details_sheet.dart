@@ -35,39 +35,40 @@ class VisitorPassDetailsBody extends StatelessWidget {
   }
 
   bool get _isExpired {
-    final s = visit.status.name.toUpperCase();
+    final s = visit.status.apiValue;
     return s == 'EXPIRED' || s == 'CANCELLED' || s == 'REJECTED';
   }
 
   Color _statusDotColor() {
-    final s = visit.status.name.toUpperCase();
-    if (s == 'CHECKED_IN' || s == 'INSIDE' || s == 'APPROVED' || s == 'ACTIVE') {
+    final s = visit.status.apiValue;
+    if (s == 'CHECKED_IN' || s == 'APPROVED' || s == 'ARRIVED' || s == 'MEETING_IN_PROGRESS') {
       return const Color(0xFF10B981);
     }
-    if (s == 'PENDING') return const Color(0xFFF59E0B);
+    if (s == 'SUBMITTED' || s == 'AWAITING_HOST' || s == 'ASSIGNED' || s == 'WAITING_TO_MEET' || s == 'ON_THE_WAY') {
+      return const Color(0xFFF59E0B);
+    }
     return const Color(0xFFEF4444);
   }
 
   String _statusLabel() {
-    final s = visit.status.name.toUpperCase();
+    final s = visit.status.apiValue;
     switch (s) {
       case 'EXPIRED':
         return 'Expired';
       case 'APPROVED':
-      case 'ACTIVE':
         return 'Active';
       case 'CHECKED_IN':
-      case 'INSIDE':
         return 'Checked In';
       case 'CHECKED_OUT':
       case 'COMPLETED':
         return 'Checked Out';
-      case 'PENDING':
+      case 'SUBMITTED':
+      case 'AWAITING_HOST':
         return 'Pending';
       case 'REJECTED':
         return 'Rejected';
       default:
-        return visit.status.name;
+        return visit.status.label;
     }
   }
 
@@ -912,7 +913,7 @@ class VisitorPassDetailsBody extends StatelessWidget {
       if (visit.checkOutAt != null)
         _ActivityRowData(
           label: 'Check-Out',
-          dotColor: AsmitaPalette.deepNavy,
+          dotColor: const Color(0xFFEF4444),
           dateTime: visit.checkOutAt,
         ),
       if (visit.passCodeExpiresAt != null)

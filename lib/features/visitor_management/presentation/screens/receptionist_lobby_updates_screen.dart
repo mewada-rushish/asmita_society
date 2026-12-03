@@ -14,6 +14,7 @@ import '../../bloc/industrial_visit_state.dart';
 import '../../data/models/industrial_visit_model.dart';
 import '../widgets/delivery_action_sheet.dart';
 import '../widgets/receptionist_reassign_sheet.dart';
+import '../widgets/check_in_verification_sheet.dart';
 
 /// Dedicated screen for Gate/Property Receptionists to review Lobby Waiting and Floor Alerts.
 /// Accessible via the Quick Action bar on the main Receptionist Dashboard.
@@ -416,9 +417,22 @@ class _ReceptionistLobbyUpdatesScreenState
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () {
-                        context.read<IndustrialVisitBloc>().add(
-                          CheckInPassEvent(visitId: visit.id, gateId: 1),
+                      onTap: () async {
+                        final bloc = context.read<IndustrialVisitBloc>();
+                        final details =
+                            await promptMissingCheckInDetailsIfNeeded(
+                          context,
+                          visit,
+                        );
+                        if (details == null || !mounted) return;
+                        bloc.add(
+                          CheckInPassEvent(
+                            visitId: visit.id,
+                            gateId: 1,
+                            passCode: visit.passCode,
+                            visitorName: details.visitorName,
+                            photoBase64: details.photoBase64,
+                          ),
                         );
                       },
                       borderRadius: BorderRadius.circular(10),
@@ -547,7 +561,11 @@ class _ReceptionistLobbyUpdatesScreenState
                     child: InkWell(
                       onTap: () {
                         context.read<IndustrialVisitBloc>().add(
-                          CheckOutPassEvent(visitId: visit.id, gateId: 1),
+                          CheckOutPassEvent(
+                            visitId: visit.id,
+                            gateId: 1,
+                            passCode: visit.passCode ?? visit.requestNumber,
+                          ),
                         );
                       },
                       borderRadius: BorderRadius.circular(10),

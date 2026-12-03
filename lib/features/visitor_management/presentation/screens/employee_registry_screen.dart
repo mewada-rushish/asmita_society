@@ -2,8 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/config/env_config.dart';
 import '../../../../core/constants/design_system.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_refresh.dart';
@@ -1628,6 +1630,19 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                           }
                         }
 
+                        final rawPhoto = (emp['profile_picture_url'] ??
+                                emp['photo_url'] ??
+                                emp['photo'] ??
+                                '')
+                            .toString()
+                            .trim();
+                        final String? resolvedPhotoUrl = rawPhoto.isEmpty
+                            ? null
+                            : (rawPhoto.startsWith('http://') ||
+                                    rawPhoto.startsWith('https://'))
+                                ? rawPhoto
+                                : '${EnvConfig.baseUrl}${rawPhoto.startsWith('/') ? '' : '/'}$rawPhoto';
+
                         final isAllFilter = _selectedMovementFilter == 'ALL';
                         final isPendingFilter = _selectedMovementFilter == 'PENDING';
                         final isInFilter = _selectedMovementFilter == 'IN';
@@ -1669,14 +1684,15 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
                                       // Squircle Avatar with Presence Dot
-                                      AspectRatio(
-                                        aspectRatio: 1,
+                                      SizedBox(
+                                        width: 56,
+                                        height: 56,
                                         child: Stack(
                                           clipBehavior: Clip.none,
                                           children: [
                                             Container(
-                                              width: double.infinity,
-                                              height: double.infinity,
+                                              width: 56,
+                                              height: 56,
                                               decoration: BoxDecoration(
                                                 color: isCheckedIn
                                                     ? (isDark
@@ -1694,18 +1710,57 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                                 ),
                                               ),
                                               alignment: Alignment.center,
-                                              child: Text(
-                                                initials,
-                                                style: TextStyle(
-                                                  fontFamily: 'Montserrat',
-                                                  fontWeight: FontWeight.w700,
-                                                  color: isCheckedIn
-                                                      ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
-                                                      : (isDark ? AsmitaPalette.deepNavyDark : AsmitaPalette.deepNavy),
-                                                  fontSize: 16,
-                                                  letterSpacing: 0.4,
-                                                ),
-                                              ),
+                                              child: resolvedPhotoUrl != null
+                                                  ? ClipRRect(
+                                                      borderRadius: BorderRadius.circular(13),
+                                                      child: CachedNetworkImage(
+                                                        key: ValueKey(resolvedPhotoUrl),
+                                                        imageUrl: resolvedPhotoUrl,
+                                                        width: 56,
+                                                        height: 56,
+                                                        fit: BoxFit.cover,
+                                                        placeholder: (_, _) => Center(
+                                                          child: Text(
+                                                            initials,
+                                                            style: TextStyle(
+                                                              fontFamily: 'Montserrat',
+                                                              fontWeight: FontWeight.w700,
+                                                              color: isCheckedIn
+                                                                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                                                  : (isDark ? AsmitaPalette.deepNavyDark : AsmitaPalette.deepNavy),
+                                                              fontSize: 16,
+                                                              letterSpacing: 0.4,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        errorWidget: (_, _, _) => Center(
+                                                          child: Text(
+                                                            initials,
+                                                            style: TextStyle(
+                                                              fontFamily: 'Montserrat',
+                                                              fontWeight: FontWeight.w700,
+                                                              color: isCheckedIn
+                                                                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                                                  : (isDark ? AsmitaPalette.deepNavyDark : AsmitaPalette.deepNavy),
+                                                              fontSize: 16,
+                                                              letterSpacing: 0.4,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    )
+                                                  : Text(
+                                                      initials,
+                                                      style: TextStyle(
+                                                        fontFamily: 'Montserrat',
+                                                        fontWeight: FontWeight.w700,
+                                                        color: isCheckedIn
+                                                            ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                                            : (isDark ? AsmitaPalette.deepNavyDark : AsmitaPalette.deepNavy),
+                                                        fontSize: 16,
+                                                        letterSpacing: 0.4,
+                                                      ),
+                                                    ),
                                             ),
                                             // Presence Status Dot
                                             Positioned(

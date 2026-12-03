@@ -1700,8 +1700,9 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
         padding: EdgeInsets.only(
           bottom: AsmitaBottomNavBar.fabBottomPadding(context),
         ),
-        child: FloatingActionButton.extended(
+        child: FloatingActionButton(
           heroTag: null, // Fixes Hero overlay bug in IndexedStack
+          tooltip: isStaff ? 'New Walk-in' : 'Add Visitor',
           onPressed: () async {
             await AsmitaPreApproveWizard.showAsModalSheet(
               context,
@@ -1713,16 +1714,10 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
             _loadHistory(isRefresh: true);
           },
           backgroundColor: Theme.of(context).colorScheme.primary,
-          icon: Icon(
+          foregroundColor: Theme.of(context).colorScheme.surface,
+          child: Icon(
             isStaff ? Icons.person_add_rounded : Icons.add,
-            color: Theme.of(context).colorScheme.surface,
-          ),
-          label: Text(
-            isStaff ? 'New Walk-in' : 'Add Visitor',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.surface,
-              fontWeight: FontWeight.w600,
-            ),
+            size: 22,
           ),
         ),
       ),

@@ -199,6 +199,9 @@ class AsmitaVisitorCard extends StatelessWidget {
         ? Icons.directions_car_filled_rounded
         : (visit.departmentName != null ? Icons.business_rounded : Icons.meeting_room_rounded);
 
+    final bool hasCompany =
+        visit.deliveryCompany != null && visit.deliveryCompany!.trim().isNotEmpty;
+
     return AsmitaVisitorCard(
       key: key,
       title: title,
@@ -213,7 +216,7 @@ class AsmitaVisitorCard extends StatelessWidget {
               : Icons.person_rounded),
       isPreApproved: visit.isPreApproved,
       isVip: visit.isVip,
-      showSubtitle: false,
+      showSubtitle: hasCompany,
       timeAndDate: timeAndDate,
       metaLabel: metaLabel,
       metaValue: metaValue,

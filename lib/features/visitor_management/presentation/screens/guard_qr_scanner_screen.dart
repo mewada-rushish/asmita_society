@@ -220,104 +220,121 @@ class _GuardQrScannerScreenState extends State<GuardQrScannerScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Align QR Code within the frame',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Manual Check-in Code Field (fallback when scanner does not work)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.75),
-                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.black.withValues(alpha: 0.68),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          width: 1,
+                          color: Colors.white.withValues(alpha: 0.18),
                         ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black45,
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.pin_rounded,
-                            color: Colors.white70,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _manualCodeController,
-                              textCapitalization: TextCapitalization.characters,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                letterSpacing: 1.1,
-                              ),
-                              decoration: const InputDecoration(
-                                hintText: 'Enter Pass / Check-in Code',
-                                hintStyle: TextStyle(
-                                  color: Colors.white38,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.normal,
-                                ),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                              ),
-                              onSubmitted: (val) => _handleManualSubmit(val),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed: () =>
-                                _handleManualSubmit(_manualCodeController.text),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AsmitaPalette.actionRed,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            child: const Text(
-                              'Verify',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: const Text(
+                        'Align QR Code within the frame',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Manual Check-in Code Field (high-contrast card visible over any camera feed)
+                    Builder(
+                      builder: (context) {
+                        final isDark = Theme.of(context).brightness == Brightness.dark;
+                        final cardBg = isDark ? const Color(0xFF0F172A) : Colors.white;
+                        final borderColor = isDark
+                            ? const Color(0xFF334155)
+                            : const Color(0xFFE2E8F0);
+                        final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+                        final hintColor = isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B);
+                        final primaryColor = isDark
+                            ? const Color(0xFF60A5FA)
+                            : AsmitaPalette.deepNavy;
+
+                        return Container(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: borderColor, width: 1.5),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.28),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.pin_rounded,
+                                color: primaryColor,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _manualCodeController,
+                                  textCapitalization: TextCapitalization.characters,
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    letterSpacing: 1.0,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Enter Pass / Check-in Code',
+                                    hintStyle: TextStyle(
+                                      color: hintColor,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                  onSubmitted: (val) => _handleManualSubmit(val),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: () =>
+                                    _handleManualSubmit(_manualCodeController.text),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AsmitaPalette.deepNavy,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Verify',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

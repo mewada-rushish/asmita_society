@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../data/repositories/auth_repository.dart';
+import '../../../core/config/env_config.dart';
 import '../../../core/security/secure_storage_service.dart';
 import '../../../core/services/permission_manager_service.dart';
 import 'auth_event.dart';
@@ -204,14 +206,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     final currentState = state;
     if (currentState is! AuthAuthenticated) return;
-    
+
     try {
+      final previousUrl = currentState.user.profilePictureUrl?.trim();
       final updatedUser = await authRepository.fetchProfile();
-      
+      final updatedUrl = updatedUser.profilePictureUrl?.trim();
+
+      if (previousUrl != null &&
+          previousUrl.isNotEmpty &&
+          previousUrl != updatedUrl) {
+        final resolvedPrev = (previousUrl.startsWith('http://') ||
+                previousUrl.startsWith('https://'))
+            ? previousUrl
+            : '${EnvConfig.baseUrl}${previousUrl.startsWith('/') ? '' : '/'}$previousUrl';
+        await CachedNetworkImage.evictFromCache(resolvedPrev);
+      }
+
       // Update secure storage
       await secureStorage.write(key: 'user_profile', value: jsonEncode(updatedUser.toJson()));
       await secureStorage.saveUserRole(updatedUser.primaryRole);
-      
+
       emit(AuthAuthenticated(user: updatedUser, sessionRole: updatedUser.primaryRole));
     } catch (e) {
       // If refresh fails, we silently fail and keep current state

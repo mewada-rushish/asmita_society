@@ -812,7 +812,8 @@ class IndustrialVisitModel {
           json['visit_type']?.toString().toUpperCase() == 'DELIVERY' ||
           json['is_delivery'] == true ||
           json['invite_type']?.toString().toUpperCase() == 'DELIVERY',
-      deliveryCompany: json['delivery_company']?.toString(),
+      deliveryCompany: json['delivery_company']?.toString() ??
+          json['delivery_company_name']?.toString(),
       heldAtGate: json['held_at_gate'] == true,
       isBatched: json['is_batched'] == true,
       isPreApproved:

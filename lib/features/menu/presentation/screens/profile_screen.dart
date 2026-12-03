@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:asmita_society/core/config/env_config.dart';
 import 'package:asmita_society/core/widgets/app_skeleton.dart';
 import 'package:asmita_society/core/widgets/asmita_sub_header.dart';
 import 'package:asmita_society/core/widgets/app_button.dart';
@@ -223,27 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 42,
-            backgroundColor: theme.colorScheme.primary,
-            backgroundImage:
-                user.profilePictureUrl != null &&
-                    user.profilePictureUrl!.isNotEmpty
-                ? NetworkImage(user.profilePictureUrl!)
-                : null,
-            child:
-                user.profilePictureUrl == null ||
-                    user.profilePictureUrl!.isEmpty
-                ? Text(
-                    initials,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )
-                : null,
-          ),
+          _buildProfileAvatar(context, user, initials, theme, textTheme),
           const SizedBox(height: 16),
           Text(
             user.fullName,
@@ -851,6 +833,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildProfileAvatar(
+    BuildContext context,
+    UserModel user,
+    String initials,
+    ThemeData theme,
+    TextTheme textTheme,
+  ) {
+    final fallback = CircleAvatar(
+      radius: 42,
+      backgroundColor: theme.colorScheme.primary,
+      child: Text(
+        initials,
+        style: textTheme.titleLarge?.copyWith(
+          color: Colors.white,
+          fontSize: 26,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+
+    final raw = user.profilePictureUrl?.trim();
+    if (raw == null || raw.isEmpty) {
+      return fallback;
+    }
+
+    final resolvedUrl =
+        (raw.startsWith('http://') || raw.startsWith('https://'))
+            ? raw
+            : '${EnvConfig.baseUrl}${raw.startsWith('/') ? '' : '/'}$raw';
+
+    return ClipOval(
+      child: CachedNetworkImage(
+        key: ValueKey(resolvedUrl),
+        imageUrl: resolvedUrl,
+        width: 84,
+        height: 84,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
       ),
     );
   }

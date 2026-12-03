@@ -9,6 +9,7 @@ import '../../bloc/industrial_visit_bloc.dart';
 import '../../bloc/industrial_visit_event.dart';
 import '../../bloc/industrial_visit_state.dart';
 import '../../data/models/industrial_visit_model.dart';
+import '../widgets/check_in_verification_sheet.dart';
 
 /// Screen for Gate Security Guard to verify digital pass codes:
 /// - Single-use pass code entry
@@ -370,12 +371,23 @@ class _GuardPassCheckInScreenState extends State<GuardPassCheckInScreen> {
                                   IndustrialVisitStatus.approved)
                                 Expanded(
                                   child: ElevatedButton.icon(
-                                    onPressed: () {
-                                      context.read<IndustrialVisitBloc>().add(
+                                    onPressed: () async {
+                                      final visit = _matchedVisit!;
+                                      final bloc =
+                                          context.read<IndustrialVisitBloc>();
+                                      final details =
+                                          await promptMissingCheckInDetailsIfNeeded(
+                                        context,
+                                        visit,
+                                      );
+                                      if (details == null || !mounted) return;
+                                      bloc.add(
                                         CheckInPassEvent(
-                                          visitId: _matchedVisit!.id,
+                                          visitId: visit.id,
                                           gateId: widget.gateId,
-                                          passCode: _matchedVisit!.passCode,
+                                          passCode: visit.passCode,
+                                          visitorName: details.visitorName,
+                                          photoBase64: details.photoBase64,
                                         ),
                                       );
                                       setState(() => _matchedVisit = null);
@@ -409,6 +421,7 @@ class _GuardPassCheckInScreenState extends State<GuardPassCheckInScreen> {
                                         CheckOutPassEvent(
                                           visitId: _matchedVisit!.id,
                                           gateId: widget.gateId,
+                                          passCode: _matchedVisit!.passCode ?? _matchedVisit!.requestNumber,
                                         ),
                                       );
                                       setState(() => _matchedVisit = null);

@@ -1,10 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
+import 'package:asmita_society/core/config/env_config.dart';
 import 'package:asmita_society/core/constants/design_system.dart';
-import 'package:dio/dio.dart';
 import 'package:asmita_society/core/di/injection_container.dart' as di;
+import 'package:asmita_society/core/network/dio_client.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import 'package:asmita_society/core/utils/property_role_resolver.dart';
@@ -70,7 +72,10 @@ class AsmitaPrimaryHeader extends StatelessWidget {
 
     Future<List<Map<String, dynamic>>> fetchHotlines() async {
       try {
-        final res = await di.sl<Dio>().get('/societies/$societyId/directories/hotlines');
+        final res = await di
+            .sl<AsmitaDioClient>()
+            .dio
+            .get('/api/societies/$societyId/directories/hotlines');
         final data = res.data;
         final list = data is List
             ? data
@@ -119,8 +124,8 @@ class AsmitaPrimaryHeader extends StatelessWidget {
                   builder: (itemCtx) {
                     final h = hotlines[i];
                     final title = (h['title'] ?? h['name'] ?? h['label'] ?? 'Support Desk').toString();
-                    final phone = (h['phone'] ?? h['phone_number'] ?? h['number'] ?? h['contact'] ?? '').toString();
-                    final desc = (h['description'] ?? h['role'] ?? h['department'] ?? '').toString();
+                    final phone = (h['contact_number'] ?? h['phone'] ?? h['phone_number'] ?? h['number'] ?? h['contact'] ?? '').toString();
+                    final desc = (h['subtitle'] ?? h['description'] ?? h['role'] ?? h['department'] ?? '').toString();
                     final subtitle = [phone, desc].where((s) => s.isNotEmpty).join(' • ');
                     final lower = title.toLowerCase();
                     final icon = lower.contains('security') || lower.contains('gate')
@@ -439,9 +444,11 @@ class AsmitaPrimaryHeader extends StatelessWidget {
         String societyName = 'AsmitA Society';
         String flatDetails = '';
         String initials = userInitials;
+        String? profilePictureUrl;
 
         if (authState is AuthAuthenticated) {
           final user = authState.user;
+          profilePictureUrl = user.profilePictureUrl;
           role = user.systemRole?.isNotEmpty == true ? user.systemRole : user.primaryRole;
 
           if (user.societyName != null && user.societyName!.isNotEmpty) {
@@ -784,17 +791,11 @@ class AsmitaPrimaryHeader extends StatelessWidget {
                           ),
                         );
                       },
-                  child: CircleAvatar(
-                    radius: 17,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    child: Text(
-                      initials,
-                      style: textTheme.titleLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  child: _buildProfileAvatar(
+                    context,
+                    profilePictureUrl: profilePictureUrl,
+                    initials: initials,
+                    textTheme: textTheme,
                   ),
                 ),
               ],
@@ -825,6 +826,47 @@ class AsmitaPrimaryHeader extends StatelessWidget {
           child: headerContent,
         );
       },
+    );
+  }
+
+  Widget _buildProfileAvatar(
+    BuildContext context, {
+    required String? profilePictureUrl,
+    required String initials,
+    required TextTheme textTheme,
+  }) {
+    final fallback = CircleAvatar(
+      radius: 17,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      child: Text(
+        initials,
+        style: textTheme.titleLarge?.copyWith(
+          color: Theme.of(context).colorScheme.onPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    final raw = profilePictureUrl?.trim();
+    if (raw == null || raw.isEmpty) {
+      return fallback;
+    }
+
+    final resolvedUrl = (raw.startsWith('http://') || raw.startsWith('https://'))
+        ? raw
+        : '${EnvConfig.baseUrl}${raw.startsWith('/') ? '' : '/'}$raw';
+
+    return ClipOval(
+      child: CachedNetworkImage(
+        key: ValueKey(resolvedUrl),
+        imageUrl: resolvedUrl,
+        width: 34,
+        height: 34,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
+      ),
     );
   }
 }

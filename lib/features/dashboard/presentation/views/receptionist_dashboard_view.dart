@@ -16,6 +16,7 @@ import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_event.dart';
 import '../../../visitor_management/bloc/industrial_visit_state.dart';
 import '../../../visitor_management/presentation/widgets/receptionist_reassign_sheet.dart';
+import '../../../visitor_management/presentation/widgets/check_in_verification_sheet.dart';
 import '../../../visitor_management/presentation/widgets/delivery_action_sheet.dart';
 import '../../../visitor_management/presentation/screens/guard_qr_scanner_screen.dart';
 import '../../../visitor_management/presentation/widgets/employee_registry_sheet.dart';
@@ -394,13 +395,22 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                 if (!visit.isCheckedIn) ...[
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
+                        final bloc = ctx.read<IndustrialVisitBloc>();
                         Navigator.pop(sheetCtx);
-                        ctx.read<IndustrialVisitBloc>().add(
+                        final details =
+                            await promptMissingCheckInDetailsIfNeeded(
+                          ctx,
+                          visit,
+                        );
+                        if (details == null || !ctx.mounted) return;
+                        bloc.add(
                           CheckInPassEvent(
                             visitId: visit.id,
                             gateId: 1,
                             passCode: visit.passCode,
+                            visitorName: details.visitorName,
+                            photoBase64: details.photoBase64,
                           ),
                         );
                       },
@@ -444,7 +454,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                       onPressed: () {
                         Navigator.pop(sheetCtx);
                         ctx.read<IndustrialVisitBloc>().add(
-                          CheckOutPassEvent(visitId: visit.id, gateId: 1),
+                          CheckOutPassEvent(
+                            visitId: visit.id,
+                            gateId: 1,
+                            passCode: visit.passCode ?? visit.requestNumber,
+                          ),
                         );
                       },
                       icon: const Icon(Icons.logout_rounded, size: 16),
@@ -1311,15 +1325,24 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                     child: InkWell(
                       onTap: _processingActions[visit.id] == 'CHECK_IN'
                           ? null
-                          : () {
+                          : () async {
+                              final bloc = context.read<IndustrialVisitBloc>();
+                              final details =
+                                  await promptMissingCheckInDetailsIfNeeded(
+                                context,
+                                visit,
+                              );
+                              if (details == null || !mounted) return;
                               setState(() {
                                 _processingActions[visit.id] = 'CHECK_IN';
                               });
-                              context.read<IndustrialVisitBloc>().add(
+                              bloc.add(
                                 CheckInPassEvent(
                                   visitId: visit.id,
                                   gateId: 1,
                                   passCode: visit.passCode,
+                                  visitorName: details.visitorName,
+                                  photoBase64: details.photoBase64,
                                 ),
                               );
                             },
@@ -1494,7 +1517,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                                 _processingActions[visit.id] = 'CHECK_OUT';
                               });
                               context.read<IndustrialVisitBloc>().add(
-                                CheckOutPassEvent(visitId: visit.id, gateId: 1),
+                                CheckOutPassEvent(
+                                  visitId: visit.id,
+                                  gateId: 1,
+                                  passCode: visit.passCode ?? visit.requestNumber,
+                                ),
                               );
                             },
                       borderRadius: BorderRadius.circular(10),

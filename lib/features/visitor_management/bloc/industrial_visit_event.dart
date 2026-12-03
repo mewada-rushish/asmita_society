@@ -60,15 +60,19 @@ class CheckInPassEvent extends IndustrialVisitEvent {
   final int visitId;
   final int gateId;
   final String? passCode;
+  final String? visitorName;
+  final String? photoBase64;
 
   const CheckInPassEvent({
     required this.visitId,
     required this.gateId,
     this.passCode,
+    this.visitorName,
+    this.photoBase64,
   });
 
   @override
-  List<Object?> get props => [visitId, gateId, passCode];
+  List<Object?> get props => [visitId, gateId, passCode, visitorName, photoBase64];
 }
 
 class SendToLobbyEvent extends IndustrialVisitEvent {
@@ -87,14 +91,16 @@ class SendToLobbyEvent extends IndustrialVisitEvent {
 class CheckOutPassEvent extends IndustrialVisitEvent {
   final int visitId;
   final int gateId;
+  final String? passCode;
 
   const CheckOutPassEvent({
     required this.visitId,
     required this.gateId,
+    this.passCode,
   });
 
   @override
-  List<Object?> get props => [visitId, gateId];
+  List<Object?> get props => [visitId, gateId, passCode];
 }
 
 class OverrideVisitEvent extends IndustrialVisitEvent {

@@ -22,6 +22,7 @@ import '../../../visitor_management/bloc/industrial_visit_state.dart';
 import '../../../visitor_management/data/models/industrial_visit_model.dart';
 import '../../../../core/utils/property_role_resolver.dart';
 import '../../../visitor_management/presentation/widgets/receptionist_reassign_sheet.dart';
+import '../../../visitor_management/presentation/widgets/check_in_verification_sheet.dart';
 
 class IndustrialVisitsScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -250,23 +251,18 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         padding: EdgeInsets.only(
           bottom: AsmitaBottomNavBar.fabBottomPadding(context),
         ),
-        child: FloatingActionButton.extended(
+        child: FloatingActionButton(
           heroTag: null,
           onPressed: () => _showPreApproveModal(context),
+          tooltip: isStaff ? 'New Walk-in' : 'Schedule',
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? const Color(0xFF2563EB)
               : AsmitaPalette.deepNavy,
           foregroundColor: Colors.white,
           elevation: 3,
-          icon: Icon(isStaff ? Icons.person_add_rounded : Icons.add_rounded, size: 20),
-          label: Text(
-            isStaff ? 'New Walk-in' : 'Schedule',
-            style: const TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              letterSpacing: 0.3,
-            ),
+          child: Icon(
+            isStaff ? Icons.person_add_rounded : Icons.add_rounded,
+            size: 22,
           ),
         ),
       ),
@@ -1240,15 +1236,24 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                 child: InkWell(
                   onTap: isCheckingIn
                       ? null
-                      : () {
+                      : () async {
+                          final bloc = context.read<IndustrialVisitBloc>();
+                          final details =
+                              await promptMissingCheckInDetailsIfNeeded(
+                            context,
+                            visit,
+                          );
+                          if (details == null || !mounted) return;
                           setState(() {
                             _processingActions[visit.id] = 'CHECK_IN';
                           });
-                          context.read<IndustrialVisitBloc>().add(
+                          bloc.add(
                             CheckInPassEvent(
                               visitId: visit.id,
                               gateId: 1,
                               passCode: visit.passCode,
+                              visitorName: details.visitorName,
+                              photoBase64: details.photoBase64,
                             ),
                           );
                         },
@@ -1348,7 +1353,11 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                             _processingActions[visit.id] = 'CHECK_OUT';
                           });
                           context.read<IndustrialVisitBloc>().add(
-                            CheckOutPassEvent(visitId: visit.id, gateId: 1),
+                            CheckOutPassEvent(
+                              visitId: visit.id,
+                              gateId: 1,
+                              passCode: visit.passCode ?? visit.requestNumber,
+                            ),
                           );
                         },
                   borderRadius: BorderRadius.circular(10),

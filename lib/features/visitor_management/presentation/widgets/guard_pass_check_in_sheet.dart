@@ -9,6 +9,7 @@ import '../../bloc/industrial_visit_event.dart';
 import '../../bloc/industrial_visit_state.dart';
 import '../../data/models/industrial_visit_model.dart';
 import 'receptionist_reassign_sheet.dart';
+import 'check_in_verification_sheet.dart';
 
 /// Modal bottom sheet for Receptionist and Gate Security to verify digital pass codes:
 /// - Single-use pass code entry & quick lookup
@@ -502,14 +503,25 @@ class _GuardPassCheckInSheetState extends State<GuardPassCheckInSheet> {
                                   SizedBox(
                                     width: double.infinity,
                                     child: ElevatedButton.icon(
-                                      onPressed: () {
-                                        context.read<IndustrialVisitBloc>().add(
-                                              CheckInPassEvent(
-                                                visitId: _matchedVisit!.id,
-                                                gateId: widget.gateId,
-                                                passCode: _matchedVisit!.passCode,
-                                              ),
-                                            );
+                                      onPressed: () async {
+                                        final visit = _matchedVisit!;
+                                        final bloc =
+                                            context.read<IndustrialVisitBloc>();
+                                        final details =
+                                            await promptMissingCheckInDetailsIfNeeded(
+                                          context,
+                                          visit,
+                                        );
+                                        if (details == null || !mounted) return;
+                                        bloc.add(
+                                          CheckInPassEvent(
+                                            visitId: visit.id,
+                                            gateId: widget.gateId,
+                                            passCode: visit.passCode,
+                                            visitorName: details.visitorName,
+                                            photoBase64: details.photoBase64,
+                                          ),
+                                        );
                                       },
                                       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
                                       label: const Text('Check In (Confirm On-Site)'),
@@ -533,6 +545,7 @@ class _GuardPassCheckInSheetState extends State<GuardPassCheckInSheet> {
                                               CheckOutPassEvent(
                                                 visitId: _matchedVisit!.id,
                                                 gateId: widget.gateId,
+                                                passCode: _matchedVisit!.passCode ?? _matchedVisit!.requestNumber,
                                               ),
                                             );
                                       },

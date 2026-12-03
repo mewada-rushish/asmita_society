@@ -225,6 +225,8 @@ class IndustrialVisitBloc extends Bloc<IndustrialVisitEvent, IndustrialVisitStat
         visitId: event.visitId,
         gateId: event.gateId,
         passCode: event.passCode,
+        visitorName: event.visitorName,
+        photoBase64: event.photoBase64,
       );
       final updatedVisits = await repository.getVisits();
       emit(state.copyWith(
@@ -275,6 +277,7 @@ class IndustrialVisitBloc extends Bloc<IndustrialVisitEvent, IndustrialVisitStat
       final updated = await repository.checkOutPass(
         visitId: event.visitId,
         gateId: event.gateId,
+        passCode: event.passCode,
       );
       final updatedVisits = await repository.getVisits();
       emit(state.copyWith(
