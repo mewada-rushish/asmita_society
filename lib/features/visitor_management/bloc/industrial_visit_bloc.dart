@@ -52,6 +52,11 @@ class IndustrialVisitBloc extends Bloc<IndustrialVisitEvent, IndustrialVisitStat
       }
     }
 
+    final token = await SecureStorageService().getToken();
+    if (token == null || token.isEmpty) {
+      return;
+    }
+
     _isFetchingVisits = true;
     if (!event.isSilent && state.visits.isEmpty) {
       emit(state.copyWith(status: IndustrialVisitBlocStatus.loading));

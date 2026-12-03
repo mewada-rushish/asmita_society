@@ -33,6 +33,77 @@ import 'package:asmita_society/core/constants/design_system.dart';
 import 'package:asmita_society/core/security/secure_storage_service.dart';
 import 'package:asmita_society/core/services/location_geofence_service.dart';
 class AsmitaPreApproveWizard extends StatefulWidget {
+  static const Map<String, String> companyLogos = {
+    'Airtel': 'assets/images/logos/airtel.png',
+    'Ajio': 'assets/images/logos/ajio.png',
+    'Akshayakalpa Organic':
+        'assets/images/logos/akshayakalpa organic.png',
+    'Amazon': 'assets/images/logos/amazon.png',
+    'Amazon Prime Now': 'assets/images/logos/Amazon Prime Now.png',
+    'Apollo 24-7': 'assets/images/logos/Apollo 24-7.png',
+    'Bharat Gas': 'assets/images/logos/Bharat Gas.png',
+    'Big Basket': 'assets/images/logos/Big Basket.png',
+    'Blinkit': 'assets/images/logos/Blinkit.png',
+    'Blue Dart': 'assets/images/logos/Blue Dart.png',
+    'Borzo': 'assets/images/logos/Borzo.png',
+    'Box8': 'assets/images/logos/Box8.png',
+    'Country Delight': 'assets/images/logos/Country Delight.png',
+    'Delhivery': 'assets/images/logos/Delhivery.png',
+    'DHL': 'assets/images/logos/DHL.png',
+    'Dmart': 'assets/images/logos/Dmart.png',
+    'Domino\'s': 'assets/images/logos/Domino\'s.png',
+    'DTDC': 'assets/images/logos/DTDC.png',
+    'Eat Club': 'assets/images/logos/eat club.png',
+    'Eatfit': 'assets/images/logos/eatfit.png',
+    'Ecom Express': 'assets/images/logos/ecom express.png',
+    'Ekart': 'assets/images/logos/ekart.png',
+    'Expressbees': 'assets/images/logos/expressbees.png',
+    'Faasos': 'assets/images/logos/faasos.png',
+    'Fedex': 'assets/images/logos/fedex.png',
+    'Firstcry': 'assets/images/logos/firstcry.png',
+    'Flipkart': 'assets/images/logos/flipkart.png',
+    'Fresh Menu': 'assets/images/logos/fresh menu.png',
+    'Fresh to Home': 'assets/images/logos/fresh to home.png',
+    'Gati': 'assets/images/logos/gati.png',
+    'HDFC Bank': 'assets/images/logos/hdfc bank.png',
+    'HP Gas': 'assets/images/logos/hp gas.png',
+    'Ikea': 'assets/images/logos/ikea.png',
+    'Indane': 'assets/images/logos/indane.png',
+    'India Post': 'assets/images/logos/India post.png',
+    'Jio': 'assets/images/logos/jio.png',
+    'JioMart': 'assets/images/logos/jiomart.png',
+    'Lenskart': 'assets/images/logos/lenskart.png',
+    'Licious': 'assets/images/logos/licious.png',
+    'Meesho': 'assets/images/logos/meesho.png',
+    'Milk Basket': 'assets/images/logos/milk basket.png',
+    'Myntra': 'assets/images/logos/myntra.png',
+    'Natures Basket': 'assets/images/logos/natures basket.png',
+    'Netmeds': 'assets/images/logos/netmeds.png',
+    'Nykaa': 'assets/images/logos/nykaa.png',
+    'Ola': 'assets/images/logos/Ola.png',
+    'Other': 'assets/images/logos/Other.png',
+    'Paytm': 'assets/images/logos/paytm.png',
+    'Pepperfry': 'assets/images/logos/pepperfry.png',
+    'Pharmeasy': 'assets/images/logos/pharmeasy.png',
+    'Pizza Hut': 'assets/images/logos/pizza hut.png',
+    'Porter': 'assets/images/logos/porter.png',
+    'Professional Courier':
+        'assets/images/logos/professional courier.png',
+    'Rapido': 'assets/images/logos/Rapido.png',
+    'Shadowfax': 'assets/images/logos/shadowfax.png',
+    'Shiprocket': 'assets/images/logos/shiprocket.png',
+    'Snabbit': 'assets/images/logos/snabbit.png',
+    'Snapdeal': 'assets/images/logos/snapdeal.png',
+    'Swiggy': 'assets/images/logos/swiggy.png',
+    'Swiggy Instamart': 'assets/images/logos/swiggy instamart.png',
+    'Tata 1mg': 'assets/images/logos/tata 1mg.png',
+    'Tata Play': 'assets/images/logos/tata play.png',
+    'Uber': 'assets/images/logos/uber.png',
+    'Urban Company': 'assets/images/logos/urban company.png',
+    'Zepto': 'assets/images/logos/zepto.png',
+    'Zomato': 'assets/images/logos/zomato.png',
+  };
+
   final bool isGuardMode;
   final String? initialCategory;
   final String? initialVisitorName;
@@ -512,76 +583,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     'Rapido',
   ];
 
-  static const Map<String, String> companyLogos = {
-    'Airtel': 'assets/images/logos/airtel.png',
-    'Ajio': 'assets/images/logos/ajio.png',
-    'Akshayakalpa Organic':
-        'assets/images/logos/akshayakalpa organic.png',
-    'Amazon': 'assets/images/logos/amazon.png',
-    'Amazon Prime Now': 'assets/images/logos/Amazon Prime Now.png',
-    'Apollo 24-7': 'assets/images/logos/Apollo 24-7.png',
-    'Bharat Gas': 'assets/images/logos/Bharat Gas.png',
-    'Big Basket': 'assets/images/logos/Big Basket.png',
-    'Blinkit': 'assets/images/logos/Blinkit.png',
-    'Blue Dart': 'assets/images/logos/Blue Dart.png',
-    'Borzo': 'assets/images/logos/Borzo.png',
-    'Box8': 'assets/images/logos/Box8.png',
-    'Country Delight': 'assets/images/logos/Country Delight.png',
-    'Delhivery': 'assets/images/logos/Delhivery.png',
-    'DHL': 'assets/images/logos/DHL.png',
-    'Dmart': 'assets/images/logos/Dmart.png',
-    'Domino\'s': 'assets/images/logos/Domino\'s.png',
-    'DTDC': 'assets/images/logos/DTDC.png',
-    'Eat Club': 'assets/images/logos/eat club.png',
-    'Eatfit': 'assets/images/logos/eatfit.png',
-    'Ecom Express': 'assets/images/logos/ecom express.png',
-    'Ekart': 'assets/images/logos/ekart.png',
-    'Expressbees': 'assets/images/logos/expressbees.png',
-    'Faasos': 'assets/images/logos/faasos.png',
-    'Fedex': 'assets/images/logos/fedex.png',
-    'Firstcry': 'assets/images/logos/firstcry.png',
-    'Flipkart': 'assets/images/logos/flipkart.png',
-    'Fresh Menu': 'assets/images/logos/fresh menu.png',
-    'Fresh to Home': 'assets/images/logos/fresh to home.png',
-    'Gati': 'assets/images/logos/gati.png',
-    'HDFC Bank': 'assets/images/logos/hdfc bank.png',
-    'HP Gas': 'assets/images/logos/hp gas.png',
-    'Ikea': 'assets/images/logos/ikea.png',
-    'Indane': 'assets/images/logos/indane.png',
-    'India Post': 'assets/images/logos/India post.png',
-    'Jio': 'assets/images/logos/jio.png',
-    'JioMart': 'assets/images/logos/jiomart.png',
-    'Lenskart': 'assets/images/logos/lenskart.png',
-    'Licious': 'assets/images/logos/licious.png',
-    'Meesho': 'assets/images/logos/meesho.png',
-    'Milk Basket': 'assets/images/logos/milk basket.png',
-    'Myntra': 'assets/images/logos/myntra.png',
-    'Natures Basket': 'assets/images/logos/natures basket.png',
-    'Netmeds': 'assets/images/logos/netmeds.png',
-    'Nykaa': 'assets/images/logos/nykaa.png',
-    'Ola': 'assets/images/logos/Ola.png',
-    'Other': 'assets/images/logos/Other.png',
-    'Paytm': 'assets/images/logos/paytm.png',
-    'Pepperfry': 'assets/images/logos/pepperfry.png',
-    'Pharmeasy': 'assets/images/logos/pharmeasy.png',
-    'Pizza Hut': 'assets/images/logos/pizza hut.png',
-    'Porter': 'assets/images/logos/porter.png',
-    'Professional Courier':
-        'assets/images/logos/professional courier.png',
-    'Rapido': 'assets/images/logos/Rapido.png',
-    'Shadowfax': 'assets/images/logos/shadowfax.png',
-    'Shiprocket': 'assets/images/logos/shiprocket.png',
-    'Snabbit': 'assets/images/logos/snabbit.png',
-    'Snapdeal': 'assets/images/logos/snapdeal.png',
-    'Swiggy': 'assets/images/logos/swiggy.png',
-    'Swiggy Instamart': 'assets/images/logos/swiggy instamart.png',
-    'Tata 1mg': 'assets/images/logos/tata 1mg.png',
-    'Tata Play': 'assets/images/logos/tata play.png',
-    'Uber': 'assets/images/logos/uber.png',
-    'Urban Company': 'assets/images/logos/urban company.png',
-    'Zepto': 'assets/images/logos/zepto.png',
-    'Zomato': 'assets/images/logos/zomato.png',
-  };
+  static Map<String, String> get companyLogos =>
+      AsmitaPreApproveWizard.companyLogos;
 
   Widget _buildCompanyCard({
     required String name,
@@ -3798,16 +3801,6 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        _buildBottomSheetTrigger(
-                          label: 'Company Name',
-                          value:
-                              _selectedCompany == 'Other' &&
-                                  _customCompanyName.isNotEmpty
-                              ? _customCompanyName
-                              : _selectedCompany,
-                          onTap: _showCompanySelectionSheet,
-                        ),
                       ],
                     )
                   : const SizedBox.shrink(),
@@ -3877,7 +3870,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     List<bool> tempSelected = List.from(_customDaysSelected);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -4145,7 +4138,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     final options = ['1 week', '1 month', '6 months'];
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -4262,7 +4255,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     final validOptions = allowedHours.where((h) => h <= maxLimit).toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -4376,7 +4369,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   void _showDatePickerSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -4464,7 +4457,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   void _showEndDatePickerSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -4555,7 +4548,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     TimeOfDay initialTime = isEndTime ? _selectedEndTime : _selectedTime;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -4591,7 +4584,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                     },
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: isDark
                             ? const Color(0xFF334155).withValues(alpha: 0.5)
@@ -4604,14 +4598,10 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                           width: 1,
                         ),
                       ),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        size: 20,
                       ),
                     ),
                   ),
@@ -4649,7 +4639,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                     },
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: isDark ? const Color(0xFF3B82F6) : AsmitaPalette.deepNavy,
                         borderRadius: BorderRadius.circular(10),
@@ -4661,14 +4652,10 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                           ),
                         ],
                       ),
-                      child: const Text(
-                        'Done',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 20,
                       ),
                     ),
                   ),
@@ -4728,7 +4715,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       text: _customCompanyName,
     );
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -5098,7 +5085,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   void _showMeetingTimeSlotPickerSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       isScrollControlled: true,
@@ -5434,7 +5421,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     String? initialDevOtp,
     required void Function(String? otpToken) onVerified,
   }) {
-    showModalBottomSheet(
+    showBlurredModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,

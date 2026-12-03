@@ -67,6 +67,7 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
   late Animation<double> _fadeAnimation;
   Timer? _dismissTimer;
   bool _isDismissing = false;
+  bool _initializedAnimation = false;
 
   @override
   void initState() {
@@ -76,15 +77,6 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
       vsync: this,
     );
 
-    // react-hot-toast style snappy spring animation
-    _offsetAnimation = Tween<Offset>(
-      begin: const Offset(0, 1.0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack, 
-    ));
-
     _fadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -92,9 +84,24 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
       parent: _controller,
       curve: Curves.easeOut,
     ));
+  }
 
-    _controller.forward();
-    _dismissTimer = Timer(widget.duration, _reverseAndDismiss);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initializedAnimation) {
+      _initializedAnimation = true;
+      final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+      _offsetAnimation = Tween<Offset>(
+        begin: Offset(0, isKeyboardOpen ? -1.0 : 1.0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutBack,
+      ));
+      _controller.forward();
+      _dismissTimer = Timer(widget.duration, _reverseAndDismiss);
+    }
   }
 
   void _reverseAndDismiss() async {
@@ -137,16 +144,19 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
   @override
   Widget build(BuildContext context) {
     final attrs = _getTypeAttributes();
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveBottomOffset = widget.bottomOffset ?? 32.0;
 
     return SafeArea(
-      top: false,
+      top: isKeyboardOpen,
+      bottom: !isKeyboardOpen,
       child: Align(
-        alignment: Alignment.bottomCenter, // Centers the floating pill
+        alignment: isKeyboardOpen ? Alignment.topCenter : Alignment.bottomCenter,
         child: Padding(
-          padding: EdgeInsets.only(bottom: bottomPadding + effectiveBottomOffset),
+          padding: isKeyboardOpen
+              ? const EdgeInsets.only(top: 16)
+              : EdgeInsets.only(bottom: effectiveBottomOffset),
           child: SlideTransition(
             position: _offsetAnimation,
             child: FadeTransition(

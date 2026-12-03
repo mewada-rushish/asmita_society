@@ -105,6 +105,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       _autoSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (mounted) {
           try {
+            if (context.read<AuthBloc>().state is! AuthAuthenticated) return;
             context.read<IndustrialVisitBloc>().add(
               const LoadIndustrialVisits(isSilent: true),
             );

@@ -15,12 +15,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
-import '../../../../core/widgets/asmita_animated_refresh.dart';
+import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
 import '../../../visitor_management/bloc/guard_gate_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
+import '../../../visitor_management/bloc/industrial_visit_event.dart';
 import '../../../visitor_management/bloc/guard_gate_event.dart';
 import '../../../visitor_management/bloc/guard_gate_state.dart';
 import '../../../auth/bloc/auth_bloc.dart';
@@ -144,13 +145,18 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                             62 +
                             12, // Header height (reduced) + minimal gap
                       ),
-                      sliver: AsmitaAnimatedRefresh(
+                      sliver: AppRefresh.sliver(
                         onRefresh: () async {
                           final bloc = context.read<GuardGateBloc>();
                           bloc.add(LoadExpectedInvites());
+                          try {
+                            context.read<IndustrialVisitBloc>().add(
+                              const LoadIndustrialVisits(),
+                            );
+                          } catch (_) {}
 
                           await Future.wait([
-                            Future.delayed(const Duration(milliseconds: 800)),
+                            Future.delayed(const Duration(milliseconds: 600)),
                             bloc.stream
                                 .firstWhere((state) => !state.isLoadingExpected)
                                 .catchError((_) => const GuardGateState()),

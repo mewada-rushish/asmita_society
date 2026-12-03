@@ -59,55 +59,66 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   late bool _isOnDuty;
   final Map<int, String> _processingActions = {};
 
-  void _showReceptionistCoachMark() {
+  Future<void> _showReceptionistCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
+    final authState = context.read<AuthBloc>().state;
+    if (authState is! AuthAuthenticated) return;
     final isGate = _isPropertyReceptionist;
-    AsmitaCoachMark.showIfFirstTime(
-      context,
-      storageKey: isGate
-          ? 'has_seen_coach_mark_gate_receptionist'
-          : 'has_seen_coach_mark_floor_receptionist',
-      steps: [
-        AsmitaCoachMarkStep(
-          targetKey: _dutyBannerKey,
-          title: 'Shift & Duty Status',
-          description: isGate
-              ? 'Toggle your gate desk status On Duty or Off Duty so incoming visitors route properly.'
-              : 'Toggle your floor desk status On Duty or Off Duty for floor-level visitor routing.',
-        ),
-        AsmitaCoachMarkStep(
-          targetKey: _qaWalkInKey,
-          title: 'New Walk-in',
-          description: isGate
-              ? 'Register walk-in visitors at the gate and route them to their host.'
-              : 'Log a walk-in visitor directly from your floor desk.',
-        ),
-        AsmitaCoachMarkStep(
-          targetKey: _qaDigitalPassKey,
-          title: 'Digital Pass',
-          description:
-              'Scan a visitor QR code or enter a check-in code for instant verification.',
-        ),
-        AsmitaCoachMarkStep(
-          targetKey: _qaLobbyOrStaffKey,
-          title: isGate ? 'Lobby & Alerts' : 'Staff Registry',
-          description: isGate
-              ? 'View live lobby arrivals, pending approvals, and active gate alerts.'
-              : 'Look up employees, departments, and desk extensions across the campus.',
-        ),
-        AsmitaCoachMarkStep(
-          targetKey: _qaBillPayKey,
-          title: 'BillPay',
-          description: 'Access utility and society bill payments in one tap.',
-        ),
+    final steps = [
+      AsmitaCoachMarkStep(
+        targetKey: _dutyBannerKey,
+        title: 'Shift & Duty Status',
+        description: isGate
+            ? 'Toggle your gate desk status On Duty or Off Duty so incoming visitors route properly.'
+            : 'Toggle your floor desk status On Duty or Off Duty for floor-level visitor routing.',
+      ),
+      AsmitaCoachMarkStep(
+        targetKey: _qaWalkInKey,
+        title: 'New Walk-in',
+        description: isGate
+            ? 'Register walk-in visitors at the gate and route them to their host.'
+            : 'Log a walk-in visitor directly from your floor desk.',
+      ),
+      AsmitaCoachMarkStep(
+        targetKey: _qaDigitalPassKey,
+        title: 'Digital Pass',
+        description:
+            'Scan a visitor QR code or enter a check-in code for instant verification.',
+      ),
+      AsmitaCoachMarkStep(
+        targetKey: _qaLobbyOrStaffKey,
+        title: isGate ? 'Lobby & Alerts' : 'Staff Registry',
+        description: isGate
+            ? 'View live lobby arrivals, pending approvals, and active gate alerts.'
+            : 'Look up employees, departments, and desk extensions across the campus.',
+      ),
+      AsmitaCoachMarkStep(
+        targetKey: _qaBillPayKey,
+        title: 'BillPay',
+        description: 'Access utility and society bill payments in one tap.',
+      ),
+      if (!isGate)
         AsmitaCoachMarkStep(
           targetKey: _tabBarKey,
-          title: 'Queue, Alerts & Directory',
+          title: 'Lobby Waiting & Floor Alerts',
           description:
-              'Switch between pending arrivals, active alerts, and the staff directory.',
+              'Switch between visitors waiting in the lobby and active floor alerts.',
         ),
-      ],
-    );
+    ];
+
+    if (isGate) {
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_gate_receptionist',
+        steps: steps,
+      );
+    } else {
+      AsmitaCoachMark.show(
+        context,
+        steps: steps,
+      );
+    }
   }
 
   bool get _isPropertyReceptionist {
@@ -115,16 +126,26 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
       final authState = context.read<AuthBloc>().state;
       if (authState is AuthAuthenticated) {
         final user = authState.user;
+        final sessionRole = authState.sessionRole.toLowerCase();
         final primaryRole = user.primaryRole.toLowerCase();
+        final systemRole = (user.systemRole ?? '').toLowerCase();
+        final roleScope = (user.roleScope ?? '').toLowerCase();
         final designation = user.designation.toLowerCase();
         final roleDetailsDesig = (user.roleDetails?['designation'] ?? '')
             .toString()
             .toLowerCase();
+        final roleDetailsRole = (user.roleDetails?['role'] ?? '')
+            .toString()
+            .toLowerCase();
 
         final isFloor =
+            sessionRole.contains('floor') ||
             primaryRole.contains('floor') ||
+            systemRole.contains('floor') ||
+            roleScope.contains('floor') ||
             designation.contains('floor') ||
-            roleDetailsDesig.contains('floor');
+            roleDetailsDesig.contains('floor') ||
+            roleDetailsRole.contains('floor');
         return !isFloor;
       }
     } catch (_) {}

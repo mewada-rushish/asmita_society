@@ -1,4 +1,89 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+
+/// Shows a modal bottom sheet that blurs everything behind the active sheet.
+Future<T?> showBlurredModalBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  double? elevation,
+  ShapeBorder? shape,
+  Clip? clipBehavior,
+  BoxConstraints? constraints,
+  Color? barrierColor,
+  bool isScrollControlled = false,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+  bool useSafeArea = false,
+  RouteSettings? routeSettings,
+  AnimationController? transitionAnimationController,
+  Offset? anchorPoint,
+}) {
+  assert(debugCheckHasMediaQuery(context));
+  assert(debugCheckHasMaterialLocalizations(context));
+
+  final NavigatorState navigator = Navigator.of(
+    context,
+    rootNavigator: useRootNavigator,
+  );
+  final MaterialLocalizations localizations = MaterialLocalizations.of(context);
+  return navigator.push(
+    _BlurredModalBottomSheetRoute<T>(
+      builder: builder,
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      isScrollControlled: isScrollControlled,
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint: localizations.scrimOnTapHint(
+        localizations.bottomSheetLabel,
+      ),
+      backgroundColor: backgroundColor,
+      elevation: elevation,
+      shape: shape,
+      clipBehavior: clipBehavior,
+      constraints: constraints,
+      isDismissible: isDismissible,
+      modalBarrierColor:
+          barrierColor ?? Theme.of(context).bottomSheetTheme.modalBarrierColor,
+      enableDrag: enableDrag,
+      showDragHandle: showDragHandle,
+      settings: routeSettings,
+      transitionAnimationController: transitionAnimationController,
+      anchorPoint: anchorPoint,
+      useSafeArea: useSafeArea,
+    ),
+  );
+}
+
+class _BlurredModalBottomSheetRoute<T> extends ModalBottomSheetRoute<T> {
+  _BlurredModalBottomSheetRoute({
+    required super.builder,
+    super.capturedThemes,
+    super.barrierLabel,
+    super.barrierOnTapHint,
+    super.backgroundColor,
+    super.elevation,
+    super.shape,
+    super.clipBehavior,
+    super.constraints,
+    super.modalBarrierColor,
+    super.isDismissible = true,
+    super.enableDrag = true,
+    super.showDragHandle,
+    required super.isScrollControlled,
+    super.settings,
+    super.transitionAnimationController,
+    super.anchorPoint,
+    super.useSafeArea = false,
+  });
+
+  @override
+  ui.ImageFilter? get filter => ui.ImageFilter.blur(sigmaX: 6.0, sigmaY: 6.0);
+}
 
 /// A reusable function to show a styled modal bottom sheet.
 ///
@@ -26,7 +111,7 @@ Future<T?> showAsmitaBottomSheet<T>({
   EdgeInsetsGeometry? contentPadding,
   double maxHeightFactor = 0.85,
 }) {
-  return showModalBottomSheet<T>(
+  return showBlurredModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -104,7 +189,12 @@ class AsmitaBottomSheet extends StatelessWidget {
         children: [
           // White Header with Shadow
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 10, 16, 14),
+            padding: EdgeInsets.fromLTRB(
+              subtitle == null && customHeader == null ? 16 : 20,
+              10,
+              16,
+              14,
+            ),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: const BorderRadius.vertical(
@@ -144,6 +234,42 @@ class AsmitaBottomSheet extends StatelessWidget {
                       Positioned(
                         top: 0,
                         right: 0,
+                        child: IconButton(
+                          padding: const EdgeInsets.all(4),
+                          constraints: const BoxConstraints(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            size: 22,
+                          ),
+                          onPressed: () => Navigator.maybePop(context),
+                          splashRadius: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (title.isNotEmpty && subtitle == null) ...[
+                  const SizedBox(height: 10),
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 40),
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: textTheme.titleLarge?.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
                         child: IconButton(
                           padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(),

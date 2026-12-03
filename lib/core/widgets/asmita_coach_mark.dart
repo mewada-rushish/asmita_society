@@ -122,11 +122,17 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
     final targetRect = _targetRect(step);
     final isLast = _index == widget.steps.length - 1;
 
-    // Position the text block in the upper or lower half opposite the target
-    final targetInTopHalf = targetRect == null || targetRect.center.dy < screen.height * 0.48;
-    final textTop = targetInTopHalf
-        ? (targetRect != null ? math.min(targetRect.bottom + 72, screen.height * 0.62) : screen.height * 0.35)
-        : math.max(96.0, targetRect.top - 260);
+    // Place the tooltip on whichever side of the target has more vertical room
+    final spaceBelow = targetRect != null ? (screen.height - targetRect.bottom) : 0.0;
+    final spaceAbove = targetRect != null ? targetRect.top : 0.0;
+    final placeBelow = targetRect == null || spaceBelow >= 240 || spaceBelow >= spaceAbove;
+
+    final arrowFromY = targetRect == null
+        ? 0.0
+        : (placeBelow ? targetRect.bottom + 54 : targetRect.top - 54);
+    final arrowToY = targetRect == null
+        ? 0.0
+        : (placeBelow ? targetRect.bottom + 8 : targetRect.top - 8);
 
     return Material(
       color: Colors.transparent,
@@ -148,13 +154,10 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _CurvedArrowPainter(
-                    from: Offset(
-                      screen.width * 0.5,
-                      targetInTopHalf ? textTop - 12 : math.min(textTop + 210, targetRect.top - 36),
-                    ),
+                    from: Offset(screen.width * 0.5, arrowFromY),
                     to: Offset(
                       targetRect.center.dx.clamp(24.0, screen.width - 24.0),
-                      targetInTopHalf ? targetRect.bottom + 8 : targetRect.top - 8,
+                      arrowToY,
                     ),
                   ),
                 ),
@@ -165,7 +168,12 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
           Positioned(
             left: 28,
             right: 28,
-            top: textTop,
+            top: targetRect == null
+                ? screen.height * 0.35
+                : (placeBelow ? targetRect.bottom + 64 : null),
+            bottom: (targetRect != null && !placeBelow)
+                ? (screen.height - targetRect.top + 64)
+                : null,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

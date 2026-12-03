@@ -14,6 +14,7 @@ import 'asmita_toast.dart';
 import 'visitor_pass_details_sheet.dart';
 import '../../features/auth/bloc/auth_bloc.dart';
 import '../../features/auth/bloc/auth_state.dart';
+import '../../features/dashboard/widgets/asmita_pre_approve_wizard.dart';
 import '../../features/visitor_management/data/models/industrial_visit_model.dart';
 
 /// Global, reusable Executive Visitor Card component.
@@ -1175,7 +1176,54 @@ class AsmitaVisitorCard extends StatelessWidget {
     );
   }
 
+  String? _resolveCompanyLogoAsset() {
+    final comp = (company ?? '').trim().toLowerCase();
+    final ttl = title.trim().toLowerCase();
+    final entries = AsmitaPreApproveWizard.companyLogos.entries
+        .where((e) => e.key.toLowerCase() != 'other')
+        .toList()
+      ..sort((a, b) => b.key.length.compareTo(a.key.length));
+
+    if (comp.isNotEmpty) {
+      for (final entry in entries) {
+        if (comp.contains(entry.key.toLowerCase())) {
+          return entry.value;
+        }
+      }
+    }
+    if (ttl.isNotEmpty) {
+      for (final entry in entries) {
+        if (ttl.contains(entry.key.toLowerCase())) {
+          return entry.value;
+        }
+      }
+    }
+    return null;
+  }
+
   Widget _buildAvatarFallback() {
+    final logoAsset = _resolveCompanyLogoAsset();
+    if (logoAsset != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 48,
+          height: 48,
+          color: Colors.white,
+          child: Image.asset(
+            logoAsset,
+            width: 48,
+            height: 48,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Icon(
+              icon ?? Icons.person_rounded,
+              color: AsmitaPalette.deepNavy,
+              size: 22,
+            ),
+          ),
+        ),
+      );
+    }
     if (icon != null) {
       return Icon(icon, color: Colors.white, size: 22);
     }

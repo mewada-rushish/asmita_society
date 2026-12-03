@@ -14,6 +14,7 @@ import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_visitor_card.dart';
 import '../../../../core/widgets/asmita_employee_card.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../auth/bloc/auth_bloc.dart';
 import '../../../auth/bloc/auth_state.dart';
 import '../../../auth/data/models/user_model.dart';
@@ -85,6 +86,71 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   String? _activeDelegateName;
   Timer? _autoSyncTimer;
   bool _isCheckedIn = false;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _heroCardKey = GlobalKey();
+  final GlobalKey _hrHubKey = GlobalKey();
+  final GlobalKey _qaPreApproveKey = GlobalKey();
+  final GlobalKey _qaMeetingsKey = GlobalKey();
+  final GlobalKey _qaScannerKey = GlobalKey();
+  final GlobalKey _qaPayBillsKey = GlobalKey();
+  final GlobalKey _kpiRowKey = GlobalKey();
+
+  Future<void> _showEmployeeCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    final authState = context.read<AuthBloc>().state;
+    if (authState is! AuthAuthenticated) return;
+    if (_heroCardKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.show(
+      context,
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _heroCardKey,
+          title: 'Your Employee ID',
+          description:
+              'View your department, cabin, desk location, and live gate check-in status.',
+        ),
+        if (_isHrUser)
+          AsmitaCoachMarkStep(
+            targetKey: _hrHubKey,
+            title: 'HR Hub',
+            description:
+                'Manage attendance logs, employee invites, seating, and campus notices.',
+          ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaPreApproveKey,
+          title: 'Pre-Approve',
+          description:
+              'Pre-approve expected visitors and generate instant entry passes.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaMeetingsKey,
+          title: 'Meetings',
+          description:
+              'Book conference and meeting rooms across the campus.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaScannerKey,
+          title: 'QR Scanner',
+          description:
+              'Scan gate QR codes for fast employee attendance check-in and check-out.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaPayBillsKey,
+          title: 'Pay Bills',
+          description: 'Access utility and society bill payments in one tap.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _kpiRowKey,
+          title: 'Visitor Overview',
+          description:
+              'Tap All, Pending, Expected, or On-Site to filter your visitor queue.',
+        ),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -97,12 +163,14 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
         try {
           context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
         } catch (_) {}
+        _showEmployeeCoachMark();
       });
 
       // Periodic background sync so newly arrived walk-ins & decisions reflect silently without flashes
       _autoSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (mounted) {
           try {
+            if (context.read<AuthBloc>().state is! AuthAuthenticated) return;
             context.read<IndustrialVisitBloc>().add(
               const LoadIndustrialVisits(isSilent: true),
             );
@@ -265,6 +333,12 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
 
     return BlocConsumer<IndustrialVisitBloc, IndustrialVisitState>(
       listener: (context, state) {
+        if (state.status != IndustrialVisitBlocStatus.loading &&
+            !_hasTriggeredTour) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _showEmployeeCoachMark();
+          });
+        }
         if (state.status == IndustrialVisitBlocStatus.actionSuccess &&
             state.successMessage != null) {
           AsmitaToast.show(
@@ -621,6 +695,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
 
           if (_isHrUser) ...[
             InkWell(
+              key: _hrHubKey,
               onTap: () => HrHubScreen.open(context),
               borderRadius: BorderRadius.circular(14),
               child: Container(
@@ -727,13 +802,16 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   // 1. EXECUTIVE HERO CARD (Global AsmitaEmployeeCard)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildHeroCard(BuildContext context) {
-    return AsmitaEmployeeCard(
-      name: widget.employeeName,
-      designation: widget.designation,
-      departmentName: widget.departmentName,
-      cabinNumber: widget.cabinNumber,
-      deskNumber: widget.deskNumber,
-      isActive: _isCheckedIn,
+    return Container(
+      key: _heroCardKey,
+      child: AsmitaEmployeeCard(
+        name: widget.employeeName,
+        designation: widget.designation,
+        departmentName: widget.departmentName,
+        cabinNumber: widget.cabinNumber,
+        deskNumber: widget.deskNumber,
+        isActive: _isCheckedIn,
+      ),
     );
   }
 
@@ -741,21 +819,25 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   Widget _buildQuickActionsGrid(BuildContext context) {
     final actions = <_QuickActionItemData>[
       _QuickActionItemData(
+        key: _qaPreApproveKey,
         label: 'Pre-Approve',
         icon: Icons.person_add_alt_1_rounded,
         onTap: () => _showPreApproveModal(context),
       ),
       _QuickActionItemData(
+        key: _qaMeetingsKey,
         label: 'Meetings',
         icon: Icons.meeting_room_rounded,
         onTap: () => _openMeetingRoomReservation(context),
       ),
       _QuickActionItemData(
+        key: _qaScannerKey,
         label: 'QR Scanner',
         icon: Icons.qr_code_scanner_rounded,
         onTap: () => _openQrScanner(context),
       ),
       _QuickActionItemData(
+        key: _qaPayBillsKey,
         label: 'Pay Bills',
         icon: Icons.receipt_long_rounded,
         onTap: () => _openBillPayments(context),
@@ -778,6 +860,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: actions.map((item) {
               return Expanded(
+                key: item.key,
                 child: _buildSquareActionBox(
                   context,
                   icon: item.icon,
@@ -947,6 +1030,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
     required int totalCount,
   }) {
     return Column(
+      key: _kpiRowKey,
       children: [
         Row(
           children: [
@@ -1391,11 +1475,13 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
 }
 
 class _QuickActionItemData {
+  final Key? key;
   final String label;
   final IconData icon;
   final VoidCallback onTap;
 
   const _QuickActionItemData({
+    this.key,
     required this.label,
     required this.icon,
     required this.onTap,

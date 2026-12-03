@@ -35,9 +35,17 @@ class _OtpScreenState extends State<OtpScreen> {
     super.initState();
     _startTimer();
     _listenForSmsOtp();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusScope.of(context).requestFocus(_focusNode);
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      _openKeyboard();
     });
+  }
+
+  void _openKeyboard() {
+    if (!_focusNode.hasFocus) {
+      FocusScope.of(context).requestFocus(_focusNode);
+    }
+    SystemChannels.textInput.invokeMethod<void>('TextInput.show');
   }
 
   void _startTimer() {
@@ -246,8 +254,11 @@ class _OtpScreenState extends State<OtpScreen> {
                                     final boxHeight = (boxWidth * 1.15).clamp(44.0, 60.0);
                                     final fontSize = (boxWidth * 0.44).clamp(17.0, 24.0);
 
-                                    return Stack(
-                                      children: [
+                                    return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: _openKeyboard,
+                                      child: Stack(
+                                        children: [
                                         Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: List.generate(6, (index) {
@@ -293,11 +304,13 @@ class _OtpScreenState extends State<OtpScreen> {
                                             opacity: 0.0,
                                             child: TextField(
                                               focusNode: _focusNode,
+                                              autofocus: true,
                                               keyboardType: TextInputType.number,
                                               autofillHints: const [AutofillHints.oneTimeCode],
                                               scrollPadding: const EdgeInsets.only(bottom: 120),
                                               maxLength: 6,
                                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                              onTap: _openKeyboard,
                                               onChanged: (value) {
                                                 setState(() => _otp = value);
                                                 if (value.length == 6) _verifyOtp();
@@ -307,7 +320,8 @@ class _OtpScreenState extends State<OtpScreen> {
                                           ),
                                         ),
                                       ],
-                                    );
+                                    ),
+                                  );
                                   },
                                 ),
                               ),

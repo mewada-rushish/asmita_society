@@ -224,26 +224,36 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    
-    // 1. Tell backend to nullify FCM token and record logout
-    try {
-      await authRepository.updateFcmToken(null);
-    } catch (_) {}
 
-    final userId = await secureStorage.getUserId();
-    final role = await secureStorage.getUserRole();
-    await authRepository.logout(userId, null, role);
-    
-    // 2. Invalidate local Firebase token so pending/in-flight pushes are dropped
     try {
-      await FirebaseMessaging.instance.deleteToken();
-    } catch (_) {}
+      // 1. Tell backend to nullify FCM token and record logout (bounded timeout so logout never hangs)
+      try {
+        await authRepository
+            .updateFcmToken(null)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
 
-    // 3. Clear stored credentials and cached token
-    await secureStorage.clearSession();
-    await secureStorage.delete(key: 'fcm_token');
-    PermissionManagerService.resetSession();
-    emit(AuthUnauthenticated());
+      try {
+        final userId = await secureStorage.getUserId();
+        final role = await secureStorage.getUserRole();
+        await authRepository
+            .logout(userId, null, role)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+
+      // 2. Invalidate local Firebase token so pending/in-flight pushes are dropped
+      try {
+        await FirebaseMessaging.instance
+            .deleteToken()
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    } finally {
+      // 3. Clear stored credentials and cached token
+      await secureStorage.clearSession();
+      await secureStorage.delete(key: 'fcm_token');
+      PermissionManagerService.resetSession();
+      emit(AuthUnauthenticated());
+    }
   }
 
   Future<void> _emitAuthenticated(AuthResponse response, Emitter<AuthState> emit) async {
