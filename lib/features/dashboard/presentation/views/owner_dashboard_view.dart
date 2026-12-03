@@ -30,6 +30,7 @@ import 'package:asmita_society/features/community/presentation/widgets/community
 import 'package:asmita_society/features/community/bloc/community_post_bloc.dart';
 import 'package:asmita_society/features/community/bloc/community_post_state.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
+import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/features/dashboard/bloc/quick_actions/quick_actions_bloc.dart';
 import 'package:asmita_society/features/dashboard/bloc/quick_actions/quick_actions_state.dart';
 import 'package:asmita_society/features/dashboard/data/models/quick_action_registry.dart';
@@ -66,12 +67,65 @@ class OwnerDashboardView extends StatefulWidget {
 class _OwnerDashboardViewState extends State<OwnerDashboardView> {
   final ScrollController _scrollController = ScrollController();
   int _currentPostSliderIndex = 0;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _customiseKey = GlobalKey();
+  final GlobalKey _gateSyncKey = GlobalKey();
+  final GlobalKey _postsKey = GlobalKey();
+  final GlobalKey _servicesKey = GlobalKey();
+
+  Future<void> _showOwnerCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    if (_quickActionsKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_owner_dashboard',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _quickActionsKey,
+          title: 'Quick Actions',
+          description:
+              'Access Pre-Approve, Notices, BillPay, and your pinned daily shortcuts.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _customiseKey,
+          title: 'Customise Shortcuts',
+          description:
+              'Tap Customise to select and reorder up to 7 actions on your home screen.',
+        ),
+        if (_gateSyncKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _gateSyncKey,
+            title: 'Gate Sync & Visitors',
+            description:
+                'Track expected visitors, live arrivals, and pending gate approvals.',
+          ),
+        if (_postsKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _postsKey,
+            title: 'Community Updates',
+            description: 'Stay updated with society notices, polls, and posts.',
+          ),
+        if (_servicesKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _servicesKey,
+            title: 'Frequent Services',
+            description:
+                'Book amenities, raise support tickets, and manage property services.',
+          ),
+      ],
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _showOwnerCoachMark();
       try {
         final authState = context.read<AuthBloc>().state;
         int residentId = 1;
@@ -191,7 +245,10 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                         margin: const EdgeInsets.symmetric(horizontal: 16),
                       ),
                       const SizedBox(height: 16),
-                      _buildQuickActionsMatrix(context),
+                      KeyedSubtree(
+                        key: _quickActionsKey,
+                        child: _buildQuickActionsMatrix(context),
+                      ),
                       const SizedBox(height: 20),
                       _buildAdPlaceholder(
                         context,
@@ -237,7 +294,10 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                         const SizedBox(height: 24),
                         PermissionGate(
                           permissionKey: 'visitor_management',
-                          child: _buildGateSyncModule(context),
+                          child: KeyedSubtree(
+                            key: _gateSyncKey,
+                            child: _buildGateSyncModule(context),
+                          ),
                         ),
                         const SizedBox(height: 24),
                         _buildAdPlaceholder(
@@ -250,6 +310,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                         PermissionGate(
                           permissionKey: 'community',
                           child: Column(
+                            key: _postsKey,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildCommunityPostsHeader(context),
@@ -262,6 +323,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                         PermissionGate(
                           permissionKey: 'services',
                           child: Column(
+                            key: _servicesKey,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildServicesFooter(context),
@@ -361,6 +423,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                 ),
               ),
               InkWell(
+                key: _customiseKey,
                 onTap: () {
                   showAsmitaBottomSheet(
                     context: context,

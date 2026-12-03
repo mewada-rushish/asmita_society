@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_select_field.dart';
 import '../../../../core/widgets/asmita_text_field.dart';
@@ -89,6 +90,62 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   bool _loadingQrJobs = false;
   bool _qrJobsExpanded = true;
   bool _selfTasksExpanded = true;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _shiftBannerKey = GlobalKey();
+  final GlobalKey _qaPreApproveKey = GlobalKey();
+  final GlobalKey _qaScanJobKey = GlobalKey();
+  final GlobalKey _qaNewTaskKey = GlobalKey();
+  final GlobalKey _qaBillPayKey = GlobalKey();
+  final GlobalKey _jobsAccordionKey = GlobalKey();
+
+  Future<void> _showFacilityCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    if (_shiftBannerKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_facility_dashboard',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _shiftBannerKey,
+          title: 'Shift Check-In / Check-Out',
+          description:
+              'Tap Check In or Check Out to scan the gate QR and record your daily shift attendance.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaPreApproveKey,
+          title: 'Pre-Approve Visitor',
+          description:
+              'Pre-approve expected guests or vendors and generate an entry pass.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaScanJobKey,
+          title: 'Scan Job QR',
+          description:
+              'Scan a floor or area QR code to open its mandatory cleaning checklist and upload live photos.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaNewTaskKey,
+          title: 'New Task',
+          description:
+              'Log an extra housekeeping task you spot during your shift.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaBillPayKey,
+          title: 'BillPay',
+          description: 'Access utility and society bill payments in one tap.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _jobsAccordionKey,
+          title: 'Jobs & Tasks',
+          description:
+              'Switch between Mandatory Cleaning Jobs and My Tasks. Tap any task to attach photo proof and notes.',
+        ),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -136,6 +193,11 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         try {
           context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
         } catch (_) {}
+        _showFacilityCoachMark();
+      });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showFacilityCoachMark();
       });
     }
   }
@@ -245,24 +307,70 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
     String selectedCategory = 'Floor & Sweeping';
     String selectedPriority = 'High Priority';
     Color selectedColor = AsmitaPalette.actionRed;
+    final descKey = GlobalKey();
+    final catKey = GlobalKey();
+    final priorityKey = GlobalKey();
+    final submitKey = GlobalKey();
+    bool coachScheduled = false;
 
     showAsmitaBottomSheet<void>(
       context: context,
       title: 'New Housekeeping Task',
       child: StatefulBuilder(
-        builder: (ctx, setSheetState) => Column(
+        builder: (ctx, setSheetState) {
+          if (!coachScheduled) {
+            coachScheduled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!ctx.mounted) return;
+              AsmitaCoachMark.showIfFirstTime(
+                ctx,
+                storageKey: 'has_seen_coach_mark_facility_new_task',
+                steps: [
+                  AsmitaCoachMarkStep(
+                    targetKey: descKey,
+                    title: 'Task Description',
+                    description:
+                        'Describe what needs to be cleaned and the floor or area.',
+                  ),
+                  AsmitaCoachMarkStep(
+                    targetKey: catKey,
+                    title: 'Category',
+                    description:
+                        'Pick the matching cleaning category so it is easy to track.',
+                  ),
+                  AsmitaCoachMarkStep(
+                    targetKey: priorityKey,
+                    title: 'Priority',
+                    description:
+                        'Set urgency: High Priority for spills/urgent fixes, Normal or Scheduled for routine work.',
+                  ),
+                  AsmitaCoachMarkStep(
+                    targetKey: submitKey,
+                    title: 'Add Task',
+                    description: 'Tap Add Task to save it to your My Tasks list.',
+                  ),
+                ],
+              );
+            });
+          }
+          return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AsmitaTextField(
-              label: 'Task Description',
-              hint: 'e.g. Mop 2nd floor lobby',
-              icon: Icons.cleaning_services_outlined,
-              controller: titleController,
-              textCapitalization: TextCapitalization.sentences,
+            KeyedSubtree(
+              key: descKey,
+              child: AsmitaTextField(
+                label: 'Task Description',
+                hint: 'e.g. Mop 2nd floor lobby',
+                icon: Icons.cleaning_services_outlined,
+                controller: titleController,
+                textCapitalization: TextCapitalization.sentences,
+              ),
             ),
             const SizedBox(height: 14),
-            AsmitaSelectField<String>(
+            KeyedSubtree(
+              key: catKey,
+              child: AsmitaSelectField<String>(
               label: 'Category',
               hint: 'Select Category',
               value: selectedCategory,
@@ -318,8 +426,11 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                 }
               },
             ),
+            ),
             const SizedBox(height: 14),
-            AsmitaSelectField<String>(
+            KeyedSubtree(
+              key: priorityKey,
+              child: AsmitaSelectField<String>(
               label: 'Priority',
               hint: 'Select Priority',
               value: selectedPriority,
@@ -363,6 +474,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                 }
               },
             ),
+            ),
             const SizedBox(height: 20),
             Row(
               children: [
@@ -381,47 +493,51 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      final text = titleController.text.trim();
-                      if (text.isEmpty) return;
-                      Navigator.pop(ctx);
-                      setState(() {
-                        _tasks.insert(
-                          0,
-                          FacilityTaskItem(
-                            id: 'TASK-${DateTime.now().millisecondsSinceEpoch}',
-                            title: text,
-                            category: selectedCategory,
-                            priority: selectedPriority,
-                            priorityColor: selectedColor,
-                          ),
+                  child: KeyedSubtree(
+                    key: submitKey,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final text = titleController.text.trim();
+                        if (text.isEmpty) return;
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _tasks.insert(
+                            0,
+                            FacilityTaskItem(
+                              id: 'TASK-${DateTime.now().millisecondsSinceEpoch}',
+                              title: text,
+                              category: selectedCategory,
+                              priority: selectedPriority,
+                              priorityColor: selectedColor,
+                            ),
+                          );
+                        });
+                        AsmitaToast.show(
+                          context,
+                          message: 'Task added to your list',
+                          type: AsmitaToastType.success,
                         );
-                      });
-                      AsmitaToast.show(
-                        context,
-                        message: 'Task added to your list',
-                        type: AsmitaToastType.success,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor:
-                          Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF2563EB)
-                              : AsmitaPalette.deepNavy,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        backgroundColor:
+                            Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF2563EB)
+                                : AsmitaPalette.deepNavy,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
+                      child: const Text('Add Task'),
                     ),
-                    child: const Text('Add Task'),
                   ),
                 ),
               ],
             ),
           ],
-        ),
+        );
+        },
       ),
     );
   }
@@ -487,7 +603,10 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Check-In / Check-Out Shift Status Bar
-                      _buildDutyStatusBanner(context, isDark),
+                      KeyedSubtree(
+                        key: _shiftBannerKey,
+                        child: _buildDutyStatusBanner(context, isDark),
+                      ),
 
                       // 4-Tile Quick Actions Bar
                       _buildQuickActionBar(context),
@@ -524,6 +643,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
 
                       // Single Accordion Container for QR Area Cleaning Jobs & Self-Created Tasks
                       Container(
+                        key: _jobsAccordionKey,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
@@ -862,40 +982,52 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: _buildSquareActionBox(
-              context,
-              icon: Icons.person_add_alt_1_rounded,
-              label: 'Pre-Approve',
-              onTap: () {
-                AsmitaPreApproveWizard.showAsModalSheet(
-                  context,
-                  title: 'Pre-Approve Visitor',
-                );
-              },
+            child: KeyedSubtree(
+              key: _qaPreApproveKey,
+              child: _buildSquareActionBox(
+                context,
+                icon: Icons.person_add_alt_1_rounded,
+                label: 'Pre-Approve',
+                onTap: () {
+                  AsmitaPreApproveWizard.showAsModalSheet(
+                    context,
+                    title: 'Pre-Approve Visitor',
+                  );
+                },
+              ),
             ),
           ),
           Expanded(
-            child: _buildSquareActionBox(
-              context,
-              icon: Icons.qr_code_scanner_rounded,
-              label: 'Scan Job',
-              onTap: _openScanJob,
+            child: KeyedSubtree(
+              key: _qaScanJobKey,
+              child: _buildSquareActionBox(
+                context,
+                icon: Icons.qr_code_scanner_rounded,
+                label: 'Scan Job',
+                onTap: _openScanJob,
+              ),
             ),
           ),
           Expanded(
-            child: _buildSquareActionBox(
-              context,
-              icon: Icons.assignment_add,
-              label: 'New Task',
-              onTap: () => _showAddTaskDialog(context),
+            child: KeyedSubtree(
+              key: _qaNewTaskKey,
+              child: _buildSquareActionBox(
+                context,
+                icon: Icons.assignment_add,
+                label: 'New Task',
+                onTap: () => _showAddTaskDialog(context),
+              ),
             ),
           ),
           Expanded(
-            child: _buildSquareActionBox(
-              context,
-              icon: Icons.receipt_long_rounded,
-              label: 'BillPay',
-              onTap: () => BbpsBillPaymentsSheet.show(context),
+            child: KeyedSubtree(
+              key: _qaBillPayKey,
+              child: _buildSquareActionBox(
+                context,
+                icon: Icons.receipt_long_rounded,
+                label: 'BillPay',
+                onTap: () => BbpsBillPaymentsSheet.show(context),
+              ),
             ),
           ),
         ],
@@ -1455,6 +1587,11 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
   Timer? _recordingTimer;
   StreamSubscription<PlayerState>? _playerSub;
 
+  final GlobalKey _photoProofKey = GlobalKey();
+  final GlobalKey _noteTabsKey = GlobalKey();
+  final GlobalKey _noteInputKey = GlobalKey();
+  final GlobalKey _submitKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -1463,6 +1600,40 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
         TextEditingController(text: widget.task.completionComment ?? '');
     _audioPath = widget.task.completionAudioPath;
     _audioSeconds = widget.task.completionAudioSeconds ?? 0;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_facility_complete_task',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _photoProofKey,
+            title: 'Live Photo Proof',
+            description:
+                'Tap here to capture a live photo of the completed cleaning task.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _noteTabsKey,
+            title: 'Comment or Audio Note',
+            description:
+                'Optionally type a short comment or switch to Audio to record a voice note.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _noteInputKey,
+            title: 'Task Notes',
+            description:
+                'Write any remarks or tap the mic to attach a voice update.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _submitKey,
+            title: 'Complete Task',
+            description:
+                'Tap here to upload your photo proof and mark the task done.',
+          ),
+        ],
+      );
+    });
 
     _playerSub = _audioPlayer.playerStateStream.listen((state) {
       if (!mounted) return;
@@ -1646,7 +1817,9 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
           ),
         ),
         const SizedBox(height: 8),
-        InkWell(
+        KeyedSubtree(
+          key: _photoProofKey,
+          child: InkWell(
           onTap: _isSubmitting ? null : _capturePhoto,
           borderRadius: BorderRadius.circular(12),
           child: Container(
@@ -1727,6 +1900,7 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
                   ),
           ),
         ),
+        ),
         const SizedBox(height: 16),
 
         // 2. Comment / Audio Tab (Comment primary, 3 lines default height)
@@ -1743,6 +1917,7 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
               ),
             ),
             Container(
+              key: _noteTabsKey,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 color: isDark
@@ -1774,8 +1949,10 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
           ],
         ),
         const SizedBox(height: 8),
-        if (_noteTab == 0)
-          TextFormField(
+        KeyedSubtree(
+          key: _noteInputKey,
+          child: _noteTab == 0
+              ? TextFormField(
             controller: _commentController,
             minLines: 3,
             maxLines: 5,
@@ -1811,8 +1988,7 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
               contentPadding: const EdgeInsets.all(14),
             ),
           )
-        else
-          Container(
+              : Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: fillColor,
@@ -1892,6 +2068,7 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
               ],
             ),
           ),
+        ),
 
         const SizedBox(height: 20),
         Row(
@@ -1933,30 +2110,33 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
             ],
             Expanded(
               flex: 2,
-              child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  backgroundColor: primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              child: KeyedSubtree(
+                key: _submitKey,
+                child: ElevatedButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          widget.task.isCompleted
+                              ? 'Save Update'
+                              : 'Complete Task',
                         ),
-                      )
-                    : Text(
-                        widget.task.isCompleted
-                            ? 'Save Update'
-                            : 'Complete Task',
-                      ),
+                ),
               ),
             ),
           ],

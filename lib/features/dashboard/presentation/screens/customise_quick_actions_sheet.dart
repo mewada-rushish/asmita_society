@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:asmita_society/features/dashboard/data/models/quick_action_registry.dart';
 import 'package:asmita_society/features/dashboard/bloc/quick_actions/quick_actions_bloc.dart';
 import 'package:asmita_society/features/dashboard/bloc/quick_actions/quick_actions_state.dart';
+import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 
 class CustomiseQuickActionsSheet extends StatefulWidget {
@@ -17,6 +18,8 @@ class _CustomiseQuickActionsSheetState extends State<CustomiseQuickActionsSheet>
   List<QuickActionType> _selectedActions = [];
   List<QuickActionType> _unselectedActions = [];
   static const int _maxSelection = 7;
+  final GlobalKey _actionsListKey = GlobalKey();
+  final GlobalKey _saveBtnKey = GlobalKey();
 
   @override
   void initState() {
@@ -30,6 +33,28 @@ class _CustomiseQuickActionsSheetState extends State<CustomiseQuickActionsSheet>
     _unselectedActions = QuickActionRegistry.allActions.keys
         .where((type) => !_selectedActions.contains(type))
         .toList();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_customise_quick_actions',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _actionsListKey,
+            title: 'Select & Reorder Actions',
+            description:
+                'Tap to add or remove shortcuts, and drag selected items to reorder up to 7 actions.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _saveBtnKey,
+            title: 'Save Configuration',
+            description:
+                'Tap Save Configuration to apply your customised shortcuts to the dashboard.',
+          ),
+        ],
+      );
+    });
   }
 
   void _save() {
@@ -66,6 +91,7 @@ class _CustomiseQuickActionsSheetState extends State<CustomiseQuickActionsSheet>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
                   Expanded(
+                    key: _actionsListKey,
                     child: CustomScrollView(
                       slivers: [
                         SliverToBoxAdapter(
@@ -116,6 +142,7 @@ class _CustomiseQuickActionsSheetState extends State<CustomiseQuickActionsSheet>
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
+                    key: _saveBtnKey,
                     onPressed: _save,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,

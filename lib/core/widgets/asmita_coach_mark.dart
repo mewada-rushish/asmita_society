@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../features/auth/bloc/auth_bloc.dart';
+import '../../features/auth/bloc/auth_state.dart';
 
 class AsmitaCoachMarkStep {
   final GlobalKey targetKey;
@@ -23,12 +26,24 @@ class AsmitaCoachMark {
   static Future<void> showIfFirstTime(
     BuildContext context, {
     required String storageKey,
+    Object? userId,
     required List<AsmitaCoachMarkStep> steps,
   }) async {
     if (steps.isEmpty) return;
+    Object? resolvedUserId = userId;
+    if (resolvedUserId == null) {
+      try {
+        final authState = context.read<AuthBloc>().state;
+        if (authState is AuthAuthenticated) {
+          resolvedUserId = authState.user.userId;
+        }
+      } catch (_) {}
+    }
+    final effectiveKey =
+        resolvedUserId != null ? '${storageKey}_u$resolvedUserId' : storageKey;
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(storageKey) == true) return;
-    await prefs.setBool(storageKey, true);
+    if (prefs.getBool(effectiveKey) == true) return;
+    await prefs.setBool(effectiveKey, true);
     if (!context.mounted) return;
     await show(context, steps: steps);
   }

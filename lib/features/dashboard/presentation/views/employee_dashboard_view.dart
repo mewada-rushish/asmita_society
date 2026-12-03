@@ -103,8 +103,10 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
     if (authState is! AuthAuthenticated) return;
     if (_heroCardKey.currentContext == null) return;
     _hasTriggeredTour = true;
-    AsmitaCoachMark.show(
+    AsmitaCoachMark.showIfFirstTime(
       context,
+      storageKey: 'has_seen_coach_mark_employee_dashboard',
+      userId: authState.user.userId,
       steps: [
         AsmitaCoachMarkStep(
           targetKey: _heroCardKey,

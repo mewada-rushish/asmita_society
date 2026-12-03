@@ -15,6 +15,7 @@ import 'package:asmita_society/core/utils/dashboard_scroll_physics.dart';
 import 'package:asmita_society/features/dashboard/widgets/asmita_pre_approve_wizard.dart';
 import 'package:asmita_society/features/dashboard/widgets/asmita_raise_alert_wizard.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
+import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/core/widgets/permission_gate.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -66,12 +67,73 @@ class TenantDashboardView extends StatefulWidget {
 class _TenantDashboardViewState extends State<TenantDashboardView> {
   final ScrollController _scrollController = ScrollController();
   int _currentPostSliderIndex = 0;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _rentCardKey = GlobalKey();
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _customiseKey = GlobalKey();
+  final GlobalKey _gateSyncKey = GlobalKey();
+  final GlobalKey _postsKey = GlobalKey();
+  final GlobalKey _servicesKey = GlobalKey();
+
+  Future<void> _showTenantCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    if (_quickActionsKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_tenant_dashboard',
+      steps: [
+        if (_rentCardKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _rentCardKey,
+            title: 'Rent Summary',
+            description:
+                'View your upcoming rent due date, amount, and payment status.',
+          ),
+        AsmitaCoachMarkStep(
+          targetKey: _quickActionsKey,
+          title: 'Quick Actions',
+          description:
+              'Pre-approve visitors, check notices, pay bills, and access your pinned shortcuts.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _customiseKey,
+          title: 'Customise Shortcuts',
+          description:
+              'Tap Customise to pick and reorder up to 7 actions on your home screen.',
+        ),
+        if (_gateSyncKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _gateSyncKey,
+            title: 'Gate Sync & Visitors',
+            description:
+                'Track expected visitors, live arrivals, and pending gate approvals.',
+          ),
+        if (_postsKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _postsKey,
+            title: 'Community Updates',
+            description: 'Stay updated with society notices, polls, and posts.',
+          ),
+        if (_servicesKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _servicesKey,
+            title: 'Frequent Services',
+            description:
+                'Book amenities, raise support tickets, and manage your unit services.',
+          ),
+      ],
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _showTenantCoachMark();
       try {
         final authState = context.read<AuthBloc>().state;
         int residentId = 1;
@@ -184,9 +246,15 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
                   child: Column(
                     children: [
                       const SizedBox(height: 8),
-                      _buildRentSummaryCard(context),
+                      KeyedSubtree(
+                        key: _rentCardKey,
+                        child: _buildRentSummaryCard(context),
+                      ),
                       const SizedBox(height: 16),
-                      _buildQuickActionsMatrix(context),
+                      KeyedSubtree(
+                        key: _quickActionsKey,
+                        child: _buildQuickActionsMatrix(context),
+                      ),
                       const SizedBox(height: 20),
                       _buildAdPlaceholder(
                         context,
@@ -232,7 +300,10 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
                         const SizedBox(height: 24),
                         PermissionGate(
                           permissionKey: 'visitor_management',
-                          child: _buildGateSyncModule(context),
+                          child: KeyedSubtree(
+                            key: _gateSyncKey,
+                            child: _buildGateSyncModule(context),
+                          ),
                         ),
                         const SizedBox(height: 24),
                         _buildAdPlaceholder(
@@ -245,6 +316,7 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
                         PermissionGate(
                           permissionKey: 'community',
                           child: Column(
+                            key: _postsKey,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildCommunityPostsHeader(context),
@@ -257,6 +329,7 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
                         PermissionGate(
                           permissionKey: 'services',
                           child: Column(
+                            key: _servicesKey,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildServicesFooter(context),
@@ -446,6 +519,7 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
                 ),
               ),
               InkWell(
+                key: _customiseKey,
                 onTap: () {
                   showAsmitaBottomSheet(
                     context: context,

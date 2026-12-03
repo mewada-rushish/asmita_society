@@ -13,6 +13,7 @@ import '../../../../core/security/secure_storage_service.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/utils/property_role_resolver.dart';
 import '../../../services/presentation/widgets/asmita_facility_booking_wizard.dart';
 import '../../../services/data/models/amenity_model.dart';
@@ -85,6 +86,57 @@ class DirectorDashboardView extends StatefulWidget {
 class _DirectorDashboardViewState extends State<DirectorDashboardView> {
   String? _activeDelegateName;
   Timer? _autoSyncTimer;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _heroCardKey = GlobalKey();
+  final GlobalKey _hrHubKey = GlobalKey();
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _kpiRowKey = GlobalKey();
+  final GlobalKey _waitingGridKey = GlobalKey();
+
+  Future<void> _showDirectorCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    if (_heroCardKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_director_dashboard',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _heroCardKey,
+          title: 'Director ID & Status',
+          description:
+              'View your department, cabin, desk location, and live gate check-in status.',
+        ),
+        if (_hrHubKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _hrHubKey,
+            title: 'HR Hub',
+            description:
+                'Manage attendance logs, employee invites, seating, and campus notices.',
+          ),
+        AsmitaCoachMarkStep(
+          targetKey: _quickActionsKey,
+          title: 'Quick Actions',
+          description:
+              'Pre-approve visitors, book meeting rooms, scan gate QR codes, or pay bills in one tap.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _kpiRowKey,
+          title: 'Visitor Overview',
+          description:
+              'Tap Total, Pending, Approved, or Inside to filter and manage visitor passes.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _waitingGridKey,
+          title: 'Waiting Queue',
+          description:
+              'Review visitors waiting to meet you and approve, hold, or check them in.',
+        ),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -99,6 +151,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
         try {
           context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
         } catch (_) {}
+        _showDirectorCoachMark();
       });
 
       // Periodic background sync so newly arrived walk-ins & decisions reflect silently without flashes
@@ -602,7 +655,10 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // 1. Executive Hero Card (AsmitaEmployeeCard)
-                        _buildHeroCard(context),
+                        KeyedSubtree(
+                          key: _heroCardKey,
+                          child: _buildHeroCard(context),
+                        ),
                         const SizedBox(height: 18),
 
                         // Active Delegation Status Banner (if active)
@@ -627,6 +683,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                               (widget.directorName ?? '').toLowerCase(),
                             )) ...[
                           InkWell(
+                            key: _hrHubKey,
                             onTap: () => HrHubScreen.open(context),
                             borderRadius: BorderRadius.circular(14),
                             child: Container(
@@ -693,21 +750,30 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                         ],
 
                         // 2. Quick Actions Grid (Square boxes matching employee style)
-                        _buildQuickActionsGrid(context),
+                        KeyedSubtree(
+                          key: _quickActionsKey,
+                          child: _buildQuickActionsGrid(context),
+                        ),
                         const SizedBox(height: 18),
 
                         // 3. Operational KPI Overview Metrics (4 interactive cards: Total, Pending, Approved, Inside)
-                        _buildMetricsOverview(
-                          context,
-                          totalCount: totalCount,
-                          pendingCount: pendingCount,
-                          approvedCount: approvedCount,
-                          insideCount: insideCount,
+                        KeyedSubtree(
+                          key: _kpiRowKey,
+                          child: _buildMetricsOverview(
+                            context,
+                            totalCount: totalCount,
+                            pendingCount: pendingCount,
+                            approvedCount: approvedCount,
+                            insideCount: insideCount,
+                          ),
                         ),
                         const SizedBox(height: 18),
 
                         // 4. Waiting Queue Section (Instead of visitor list)
-                        _buildWaitingGrid(context, visits),
+                        KeyedSubtree(
+                          key: _waitingGridKey,
+                          child: _buildWaitingGrid(context, visits),
+                        ),
                         const SizedBox(height: 40),
                       ],
                     ),

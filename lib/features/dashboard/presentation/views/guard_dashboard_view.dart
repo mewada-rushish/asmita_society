@@ -19,6 +19,7 @@ import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../visitor_management/bloc/guard_gate_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_event.dart';
@@ -51,6 +52,62 @@ class GuardDashboardView extends StatefulWidget {
 class _GuardDashboardViewState extends State<GuardDashboardView> {
   final TextEditingController _codeController = TextEditingController();
   Timer? _autoSyncTimer;
+  bool _hasTriggeredTour = false;
+
+  final GlobalKey _gatePostKey = GlobalKey();
+  final GlobalKey _qaWalkinKey = GlobalKey();
+  final GlobalKey _qaLobbyKey = GlobalKey();
+  final GlobalKey _qaPayBillsKey = GlobalKey();
+  final GlobalKey _kpiRowKey = GlobalKey();
+  final GlobalKey _expectedListKey = GlobalKey();
+
+  Future<void> _showGuardCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _hasTriggeredTour) return;
+    if (_qaWalkinKey.currentContext == null) return;
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_guard_dashboard',
+      steps: [
+        if (_gatePostKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _gatePostKey,
+            title: 'Active Gate Post',
+            description: 'Select or switch the gate post you are manning.',
+          ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaWalkinKey,
+          title: 'New Walk-in',
+          description:
+              'Register an unscheduled walk-in visitor or delivery at the gate.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaLobbyKey,
+          title: 'Lobby Updates',
+          description:
+              'Check visitors waiting in the lobby and their approval status.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaPayBillsKey,
+          title: 'Pay Bills',
+          description: 'Access utility and society bill payments.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _kpiRowKey,
+          title: 'Gate KPI Overview',
+          description:
+              'Tap Total, Pending, Approved, or Inside to filter today\'s visitor passes.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _expectedListKey,
+          title: 'Expected Today',
+          description:
+              'Tap any expected visitor card to verify their photo and check them in.',
+        ),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -67,6 +124,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
         AsmitaPreApproveWizard.loadSocietyEmployees(authState.user.societyId);
         AsmitaPreApproveWizard.loadSocietyDepartments(authState.user.societyId);
       }
+      _showGuardCoachMark();
     });
   }
 
@@ -170,12 +228,19 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildGatePostSelector(),
+                            KeyedSubtree(
+                              key: _gatePostKey,
+                              child: _buildGatePostSelector(),
+                            ),
                             _buildGuardQuickActionsRow(context),
                             const SizedBox(height: 16),
-                            _buildGuardKpiRow(state),
+                            KeyedSubtree(
+                              key: _kpiRowKey,
+                              child: _buildGuardKpiRow(state),
+                            ),
                             const SizedBox(height: 16),
                             Column(
+                                key: _expectedListKey,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
@@ -220,29 +285,38 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     return Row(
       children: [
         Expanded(
-          child: _buildGuardQuickActionTile(
-            context,
-            icon: Icons.person_add_rounded,
-            label: 'New Walk-in',
-            onTap: () => _showNewVisitorModal(context),
+          child: KeyedSubtree(
+            key: _qaWalkinKey,
+            child: _buildGuardQuickActionTile(
+              context,
+              icon: Icons.person_add_rounded,
+              label: 'New Walk-in',
+              onTap: () => _showNewVisitorModal(context),
+            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _buildGuardQuickActionTile(
-            context,
-            icon: Icons.meeting_room_rounded,
-            label: 'Lobby',
-            onTap: () => ReceptionistLobbyUpdatesScreen.open(context),
+          child: KeyedSubtree(
+            key: _qaLobbyKey,
+            child: _buildGuardQuickActionTile(
+              context,
+              icon: Icons.meeting_room_rounded,
+              label: 'Lobby',
+              onTap: () => ReceptionistLobbyUpdatesScreen.open(context),
+            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _buildGuardQuickActionTile(
-            context,
-            icon: Icons.receipt_long_rounded,
-            label: 'Pay Bills',
-            onTap: () => BbpsBillPaymentsSheet.show(context),
+          child: KeyedSubtree(
+            key: _qaPayBillsKey,
+            child: _buildGuardQuickActionTile(
+              context,
+              icon: Icons.receipt_long_rounded,
+              label: 'Pay Bills',
+              onTap: () => BbpsBillPaymentsSheet.show(context),
+            ),
           ),
         ),
       ],
@@ -909,6 +983,48 @@ class _PreApprovedCheckInDialogState extends State<_PreApprovedCheckInDialog> {
   bool _isCapturing = false;
   bool _photoMandatoryAlert = false;
 
+  final GlobalKey _photoKey = GlobalKey();
+  final GlobalKey _detailsKey = GlobalKey();
+  final GlobalKey _reassignPtmKey = GlobalKey();
+  final GlobalKey _confirmKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_guard_verify_visitor',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _photoKey,
+            title: 'Visitor Verification Photo',
+            description:
+                'Verify the visitor\'s existing photo or capture a live gate photo.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _detailsKey,
+            title: 'Visit Details',
+            description:
+                'Check the Person to Meet (PTM), unit/desk, vehicle, and pass validity.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _reassignPtmKey,
+            title: 'Change PTM',
+            description:
+                'Tap here if the visitor needs to be reassigned to a different host.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _confirmKey,
+            title: 'Confirm Check-in',
+            description: 'Tap Confirm Check-in to admit the visitor at the gate.',
+          ),
+        ],
+      );
+    });
+  }
+
   String? get _existingPhotoUrl {
     final raw = widget.invite['photo_url']?.toString().trim();
     if (raw == null || raw.isEmpty) return null;
@@ -1144,11 +1260,15 @@ class _PreApprovedCheckInDialogState extends State<_PreApprovedCheckInDialog> {
           ),
           const SizedBox(height: 14),
 
-          _buildPhotoSection(),
+          KeyedSubtree(
+            key: _photoKey,
+            child: _buildPhotoSection(),
+          ),
 
           const SizedBox(height: 14),
 
           Container(
+            key: _detailsKey,
             clipBehavior: Clip.hardEdge,
             decoration: BoxDecoration(
               border: Border.all(color: Theme.of(context).dividerColor),
@@ -1191,6 +1311,7 @@ class _PreApprovedCheckInDialogState extends State<_PreApprovedCheckInDialog> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
+              key: _reassignPtmKey,
               onPressed: _openReassignFromDialog,
               icon: Icon(Icons.swap_horiz_rounded, size: 15, color: navColor),
               label: Text(
@@ -1248,6 +1369,7 @@ class _PreApprovedCheckInDialogState extends State<_PreApprovedCheckInDialog> {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
+                  key: _confirmKey,
                   onPressed: _handleConfirm,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy,

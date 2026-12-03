@@ -57,8 +57,14 @@ class _HousekeepingChecklistBody extends StatefulWidget {
 class _HousekeepingChecklistBodyState
     extends State<_HousekeepingChecklistBody> {
   final _notesCtrl = TextEditingController();
-  final Map<String, _CapturedProof> _proofs = {};
+  final Map<String, List<_CapturedProof>> _proofs = {};
   bool _submitting = false;
+
+  int _requiredCountFor(Map<String, dynamic> item) {
+    final raw = item['required_photos'] ?? item['count'];
+    final parsed = raw is num ? raw.toInt() : int.tryParse('$raw') ?? 1;
+    return parsed < 1 ? 1 : parsed;
+  }
 
   List<Map<String, dynamic>> get _items {
     final raw = widget.job['checklist_items'];
@@ -71,7 +77,11 @@ class _HousekeepingChecklistBodyState
 
   bool get _allCompleted {
     if (_items.isEmpty) return false;
-    return _items.every((item) => _proofs.containsKey(item['id'].toString()));
+    return _items.every((item) {
+      final id = item['id'].toString();
+      final captured = _proofs[id]?.length ?? 0;
+      return captured >= _requiredCountFor(item);
+    });
   }
 
   @override
@@ -80,25 +90,42 @@ class _HousekeepingChecklistBodyState
     super.dispose();
   }
 
-  Future<void> _captureItemPhoto(Map<String, dynamic> item) async {
+  Future<void> _captureItemPhoto(
+    Map<String, dynamic> item, {
+    int? replaceIndex,
+  }) async {
     final itemId = item['id'].toString();
     final label = (item['label'] ?? 'Checklist Item').toString();
+    final reqCount = _requiredCountFor(item);
+    final currentList = _proofs[itemId] ?? [];
+    final photoIndex = replaceIndex ?? currentList.length;
 
     final File? picked = await AsmitaCameraScreen.open(
       context,
-      title: label,
+      title: reqCount > 1 ? '$label (${photoIndex + 1}/$reqCount)' : label,
       subtitle: 'Take a live photo proof to mark this step complete',
     );
     if (picked == null || !mounted) return;
 
     final bytes = await picked.readAsBytes();
     final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+    final proof = _CapturedProof(
+      file: picked,
+      base64: b64,
+      capturedAt: DateTime.now(),
+    );
     setState(() {
-      _proofs[itemId] = _CapturedProof(
-        file: picked,
-        base64: b64,
-        capturedAt: DateTime.now(),
-      );
+      final list = List<_CapturedProof>.from(_proofs[itemId] ?? []);
+      if (replaceIndex != null && replaceIndex < list.length) {
+        list[replaceIndex] = proof;
+      } else if (reqCount == 1) {
+        list
+          ..clear()
+          ..add(proof);
+      } else {
+        list.add(proof);
+      }
+      _proofs[itemId] = list;
     });
   }
 
@@ -106,7 +133,7 @@ class _HousekeepingChecklistBodyState
     if (!_allCompleted) {
       AsmitaToast.show(
         context,
-        message: 'Capture live photo proof for every checklist item first.',
+        message: 'Capture all required live photo proofs first.',
         type: AsmitaToastType.error,
       );
       return;
@@ -115,16 +142,19 @@ class _HousekeepingChecklistBodyState
     setState(() => _submitting = true);
     try {
       final logId = widget.log['id'].toString();
-      final payload = _items.map((item) {
+      final payload = <Map<String, dynamic>>[];
+      for (final item in _items) {
         final id = item['id'].toString();
-        final proof = _proofs[id]!;
-        return {
-          'item_id': id,
-          'label': item['label'],
-          'photo_base64': proof.base64,
-          'captured_at': proof.capturedAt.toIso8601String(),
-        };
-      }).toList();
+        final list = _proofs[id] ?? const [];
+        for (final proof in list) {
+          payload.add({
+            'item_id': id,
+            'label': item['label'],
+            'photo_base64': proof.base64,
+            'captured_at': proof.capturedAt.toIso8601String(),
+          });
+        }
+      }
 
       await HousekeepingRepository().completeJobLog(
         logId: logId,
@@ -166,8 +196,9 @@ class _HousekeepingChecklistBodyState
             builder: (_) {
               final id = item['id'].toString();
               final label = (item['label'] ?? '').toString();
-              final proof = _proofs[id];
-              final isDone = proof != null;
+              final reqCount = _requiredCountFor(item);
+              final captured = _proofs[id] ?? const <_CapturedProof>[];
+              final isDone = captured.length >= reqCount;
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -185,111 +216,198 @@ class _HousekeepingChecklistBodyState
                         : borderColor,
                   ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      isDone
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: isDone
-                          ? AsmitaPalette.successGreen
-                          : AsmitaPalette.textLight,
-                      size: 22,
+                    Row(
+                      children: [
+                        Icon(
+                          isDone
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: isDone
+                              ? AsmitaPalette.successGreen
+                              : AsmitaPalette.textLight,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? Colors.white
+                                      : AsmitaPalette.textDark,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                reqCount > 1
+                                    ? '${captured.length}/$reqCount photos captured'
+                                    : (isDone
+                                        ? 'Photo captured at ${DateFormat('hh:mm a').format(captured.first.capturedAt)}'
+                                        : 'Live photo required'),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDone
+                                      ? AsmitaPalette.successGreen
+                                      : AsmitaPalette.textLight,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (reqCount == 1)
+                          InkWell(
+                            onTap: _submitting
+                                ? null
+                                : () => _captureItemPhoto(
+                                      item,
+                                      replaceIndex: isDone ? 0 : null,
+                                    ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: isDone
+                                ? Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.file(
+                                          captured.first.file,
+                                          width: 48,
+                                          height: 48,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        right: 2,
+                                        bottom: 2,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.65),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: const Icon(
+                                            Icons.camera_alt_rounded,
+                                            size: 12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AsmitaPalette.deepNavy,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.camera_alt_rounded,
+                                          color: Colors.white,
+                                          size: 14,
+                                        ),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Photo',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                          )
+                        else if (!isDone)
+                          TextButton.icon(
+                            onPressed: _submitting
+                                ? null
+                                : () => _captureItemPhoto(item),
+                            icon: const Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Add Photo',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (reqCount > 1 && captured.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? Colors.white
-                                  : AsmitaPalette.textDark,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isDone
-                                ? 'Photo captured at ${DateFormat('hh:mm a').format(proof.capturedAt)}'
-                                : 'Live photo required',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: isDone
-                                  ? AsmitaPalette.successGreen
-                                  : AsmitaPalette.textLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: _submitting ? null : () => _captureItemPhoto(item),
-                      borderRadius: BorderRadius.circular(10),
-                      child: isDone
-                          ? Stack(
+                          for (int i = 0; i < captured.length; i++)
+                            Stack(
                               children: [
-                                ClipRRect(
+                                InkWell(
+                                  onTap: _submitting
+                                      ? null
+                                      : () => _captureItemPhoto(
+                                            item,
+                                            replaceIndex: i,
+                                          ),
                                   borderRadius: BorderRadius.circular(10),
-                                  child: Image.file(
-                                    proof.file,
-                                    width: 48,
-                                    height: 48,
-                                    fit: BoxFit.cover,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.file(
+                                      captured[i].file,
+                                      width: 56,
+                                      height: 56,
+                                      fit: BoxFit.cover,
+                                    ),
                                   ),
                                 ),
                                 Positioned(
-                                  right: 2,
-                                  bottom: 2,
+                                  left: 4,
+                                  bottom: 4,
                                   child: Container(
-                                    padding: const EdgeInsets.all(2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.65),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.65),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Icon(
-                                      Icons.camera_alt_rounded,
-                                      size: 12,
-                                      color: Colors.white,
+                                    child: Text(
+                                      '#${i + 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ],
-                            )
-                          : Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AsmitaPalette.deepNavy,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.camera_alt_rounded,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Photo',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
                             ),
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               );

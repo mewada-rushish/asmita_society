@@ -108,18 +108,13 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
         ),
     ];
 
-    if (isGate) {
-      AsmitaCoachMark.showIfFirstTime(
-        context,
-        storageKey: 'has_seen_coach_mark_gate_receptionist',
-        steps: steps,
-      );
-    } else {
-      AsmitaCoachMark.show(
-        context,
-        steps: steps,
-      );
-    }
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: isGate
+          ? 'has_seen_coach_mark_gate_receptionist'
+          : 'has_seen_coach_mark_property_receptionist',
+      steps: steps,
+    );
   }
 
   bool get _isPropertyReceptionist {
