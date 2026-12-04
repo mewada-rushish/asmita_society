@@ -44,6 +44,7 @@ class AsmitaFacilityBookingWizard extends StatefulWidget {
 class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizard> {
   late int _currentStep;
   String _selectedFacility = '';
+  int? _selectedAmenityId;
   bool _isClosing = false;
   
   final ScrollController _scrollController = ScrollController();
@@ -123,14 +124,29 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   void initState() {
     super.initState();
     _bookingDate = DateTime.now();
-    _selectedTimeSlot = _formatTime(DateTime.now().add(const Duration(minutes: 30)));
+    final defaultStart = DateTime.now().add(const Duration(minutes: 30));
+    final defaultEnd = defaultStart.add(const Duration(hours: 1));
+    _selectedTimeSlot = '${_formatTime(defaultStart)} - ${_formatTime(defaultEnd)}';
 
     if (widget.initialAmenity != null) {
       _selectedFacility = widget.initialAmenity!.name;
+      _selectedAmenityId = widget.initialAmenity!.amenityId;
       _currentStep = widget.showRoomPicker ? 0 : 1; // Show room selection step if requested
     } else {
       _currentStep = 0;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final amenitiesBloc = context.read<AmenitiesBloc>();
+        if (amenitiesBloc.state.amenities.isEmpty) {
+          final authState = context.read<AuthBloc>().state;
+          final societyId = authState is AuthAuthenticated ? authState.user.societyId : null;
+          amenitiesBloc.add(FetchAmenities(societyId: societyId));
+        }
+      } catch (_) {}
+    });
   }
 
   @override
@@ -201,7 +217,6 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
       // Extract start and end times from _selectedTimeSlot (e.g., "18:00 - 19:00" or "1:28 PM - 2:28 PM")
       final timeParts = _selectedTimeSlot!.split(' - ');
       final startStr = timeParts[0];
-      final endStr = timeParts.length > 1 ? timeParts[1] : startStr;
 
       int parseHour(String t) {
         final isPM = t.toLowerCase().contains('pm');
@@ -221,33 +236,62 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
       final baseDate = _bookingDate!;
       final startHour = parseHour(startStr);
       final startMinute = parseMinute(startStr);
-      final endHour = parseHour(endStr);
-      final endMinute = parseMinute(endStr);
-      
       final startTime = DateTime(baseDate.year, baseDate.month, baseDate.day, startHour, startMinute);
-      final endTime = DateTime(baseDate.year, baseDate.month, baseDate.day, endHour, endMinute);
-
-      // Resolve correct amenityId from bloc if not passed initially
-      int resolvedAmenityId = widget.initialAmenity?.amenityId ?? 0;
-      if (resolvedAmenityId == 0) {
-        final amenitiesState = context.read<AmenitiesBloc>().state;
-        if (amenitiesState.status == AmenitiesStatus.loaded && amenitiesState.amenities.isNotEmpty) {
-          final matched = amenitiesState.amenities.firstWhere(
-            (a) => a.name == _selectedFacility,
-            orElse: () => amenitiesState.amenities.first,
-          );
-          resolvedAmenityId = matched.amenityId;
-        } else {
-          resolvedAmenityId = 1; // Fallback so API doesn't crash on !amenity_id
-        }
+      final DateTime endTime;
+      if (timeParts.length > 1) {
+        final endStr = timeParts[1];
+        endTime = DateTime(
+          baseDate.year,
+          baseDate.month,
+          baseDate.day,
+          parseHour(endStr),
+          parseMinute(endStr),
+        );
+      } else {
+        endTime = startTime.add(const Duration(hours: 1));
       }
 
-      final safeFlatId = flatId == 0 ? 1 : flatId; // Bypass JS falsy check !flat_id
+      if (!endTime.isAfter(startTime)) {
+        AsmitaToast.show(
+          context,
+          message: 'End time must be after start time.',
+          type: AsmitaToastType.error,
+        );
+        return;
+      }
+
+      // Resolve correct amenityId from selected room or AmenitiesBloc before falling back to initialAmenity
+      int resolvedAmenityId = _selectedAmenityId ?? 0;
+      final amenitiesState = context.read<AmenitiesBloc>().state;
+      if (amenitiesState.amenities.isNotEmpty) {
+        try {
+          final matched = amenitiesState.amenities.firstWhere(
+            (a) => a.name.toLowerCase() == _selectedFacility.toLowerCase(),
+          );
+          resolvedAmenityId = matched.amenityId;
+        } catch (_) {
+          if (resolvedAmenityId == 0) {
+            resolvedAmenityId =
+                widget.initialAmenity?.amenityId ?? amenitiesState.amenities.first.amenityId;
+          }
+        }
+      } else if (resolvedAmenityId == 0) {
+        resolvedAmenityId = widget.initialAmenity?.amenityId ?? 0;
+      }
+
+      if (resolvedAmenityId <= 0) {
+        AsmitaToast.show(
+          context,
+          message: 'No meeting room or facility found for this property.',
+          type: AsmitaToastType.error,
+        );
+        return;
+      }
 
       context.read<AmenitiesBloc>().add(SubmitBookingRequest(
         amenityId: resolvedAmenityId,
         societyId: societyId,
-        flatId: safeFlatId,
+        flatId: flatId > 0 ? flatId : null,
         bookingDate: baseDate,
         startTime: startTime,
         endTime: endTime,
@@ -355,6 +399,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                 onTap: () {
                   setState(() {
                     _selectedFacility = amenity.name;
+                    _selectedAmenityId = amenity.amenityId;
                   });
                   _nextStep();
                 },

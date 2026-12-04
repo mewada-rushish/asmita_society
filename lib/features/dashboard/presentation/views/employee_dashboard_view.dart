@@ -962,6 +962,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       title: 'Meeting Room Reservation',
       maxHeightFactor: 0.88,
       child: const AsmitaFacilityBookingWizard(
+        showRoomPicker: true,
         initialAmenity: AmenityModel(
           amenityId: 5,
           name: 'Conference & Meeting Room',

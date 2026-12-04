@@ -26,7 +26,7 @@ class FetchMyBookings extends AmenitiesEvent {
 class SubmitBookingRequest extends AmenitiesEvent {
   final int amenityId;
   final int societyId;
-  final int flatId;
+  final int? flatId;
   final DateTime bookingDate;
   final DateTime startTime;
   final DateTime endTime;
@@ -37,7 +37,7 @@ class SubmitBookingRequest extends AmenitiesEvent {
   const SubmitBookingRequest({
     required this.amenityId,
     required this.societyId,
-    required this.flatId,
+    this.flatId,
     required this.bookingDate,
     required this.startTime,
     required this.endTime,

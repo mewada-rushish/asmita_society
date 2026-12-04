@@ -286,6 +286,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       title: 'Meeting Room Reservation',
       maxHeightFactor: 0.88,
       child: const AsmitaFacilityBookingWizard(
+        showRoomPicker: true,
         initialAmenity: AmenityModel(
           amenityId: 4,
           name: 'Executive Boardroom (Floor 1)',
