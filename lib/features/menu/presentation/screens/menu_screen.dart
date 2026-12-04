@@ -105,6 +105,7 @@ class MenuScreen extends StatelessWidget {
             slivers: [
               AsmitaAnimatedRefresh(
                 onRefresh: () async {
+                  context.read<AuthBloc>().add(const AuthRefreshProfileRequested());
                   await Future.delayed(const Duration(milliseconds: 600));
                 },
               ),
@@ -259,9 +260,9 @@ class MenuScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, authState) {
-            String name = 'Loading...';
-            String initials = '--';
-            String roleText = userRole.toUpperCase();
+            String name = isGuard ? 'Security Guard' : 'User';
+            String initials = isGuard ? 'SG' : 'U';
+            String roleText = isGuard ? 'SECURITY CONTROL' : userRole.toUpperCase();
 
             if (authState is AuthAuthenticated) {
               final user = authState.user;

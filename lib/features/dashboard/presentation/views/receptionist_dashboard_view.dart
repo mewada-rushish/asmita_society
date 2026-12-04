@@ -8,6 +8,7 @@ import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_visitor_card.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_coach_mark.dart';
+import '../../../../core/widgets/asmita_duty_checkin_card.dart';
 import '../../widgets/asmita_pre_approve_wizard.dart';
 import '../../../auth/bloc/auth_bloc.dart';
 import '../../../auth/bloc/auth_state.dart';
@@ -761,148 +762,14 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   Widget _buildDutyStatusBanner(BuildContext context, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Container(
+      child: AsmitaDutyCheckinCard(
         key: _dutyBannerKey,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color:
-                    (_isOnDuty
-                            ? AsmitaPalette.successGreen
-                            : AsmitaPalette.amberWarning)
-                        .withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _isOnDuty
-                    ? Icons.support_agent_rounded
-                    : Icons.pause_circle_outline_rounded,
-                color: _isOnDuty
-                    ? AsmitaPalette.successGreen
-                    : AsmitaPalette.amberWarning,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: _isOnDuty
-                              ? AsmitaPalette.successGreen
-                              : AsmitaPalette.amberWarning,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          _isOnDuty ? 'Reception Open' : 'Desk On Break',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                            color: _isOnDuty
-                                ? AsmitaPalette.successGreen
-                                : AsmitaPalette.amberWarning,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _isOnDuty
-                        ? 'Ready for visitors & passes'
-                        : 'Forwarding guests to security',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: _openGateAttendanceScanner,
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _isOnDuty
-                      ? AsmitaPalette.successGreen.withValues(alpha: 0.12)
-                      : Theme.of(context).dividerColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _isOnDuty
-                        ? AsmitaPalette.successGreen
-                        : AsmitaPalette.textLight.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 14,
-                      color: _isOnDuty
-                          ? AsmitaPalette.successGreen
-                          : AsmitaPalette.textLight,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _isOnDuty ? 'Check Out' : 'Check In',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: _isOnDuty
-                            ? AsmitaPalette.successGreen
-                            : AsmitaPalette.textLight,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+        title: _isOnDuty ? 'Desk On Duty' : 'Desk Duty Check-In',
+        subtitle: _isOnDuty
+            ? 'Scan gate QR to check out'
+            : 'Scan gate QR to check in',
+        isOnDuty: _isOnDuty,
+        onPressed: _openGateAttendanceScanner,
       ),
     );
   }

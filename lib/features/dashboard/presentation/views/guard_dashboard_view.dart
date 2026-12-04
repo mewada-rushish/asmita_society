@@ -20,6 +20,7 @@ import '../../../../core/widgets/asmita_toast.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
 import '../../../../core/widgets/asmita_coach_mark.dart';
+import '../../../../core/widgets/asmita_duty_checkin_card.dart';
 import '../../../visitor_management/bloc/guard_gate_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_bloc.dart';
 import '../../../visitor_management/bloc/industrial_visit_event.dart';
@@ -64,6 +65,15 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   Future<void> _showGuardCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final gateState = context.read<GuardGateBloc>().state;
+    if ((gateState.status == GuardGateStatus.initial ||
+            gateState.isLoadingExpected) &&
+        gateState.expectedInvites.isEmpty) {
+      return;
+    }
     if (_qaWalkinKey.currentContext == null) return;
     _hasTriggeredTour = true;
     AsmitaCoachMark.showIfFirstTime(
@@ -73,8 +83,9 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
         if (_gatePostKey.currentContext != null)
           AsmitaCoachMarkStep(
             targetKey: _gatePostKey,
-            title: 'Active Gate Post',
-            description: 'Select or switch the gate post you are manning.',
+            title: 'Gate Duty Check-In',
+            description:
+                'Tap Check In to scan the gate QR code and log your duty shift.',
           ),
         AsmitaCoachMarkStep(
           targetKey: _qaWalkinKey,
@@ -171,6 +182,13 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             color: Theme.of(context).scaffoldBackgroundColor,
             child: BlocConsumer<GuardGateBloc, GuardGateState>(
               listener: (context, state) {
+                if (!state.isLoadingExpected &&
+                    state.status != GuardGateStatus.initial &&
+                    !_hasTriggeredTour) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _showGuardCoachMark();
+                  });
+                }
                 if (state.status == GuardGateStatus.error &&
                     state.errorMessage != null) {
                   AsmitaToast.show(
@@ -232,6 +250,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                               key: _gatePostKey,
                               child: _buildGatePostSelector(),
                             ),
+                            const SizedBox(height: 16),
                             _buildGuardQuickActionsRow(context),
                             const SizedBox(height: 16),
                             KeyedSubtree(
@@ -240,19 +259,18 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
                             ),
                             const SizedBox(height: 16),
                             Column(
-                                key: _expectedListKey,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Expected Today',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _buildExpectedList(state),
-                                ],
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Expected Today',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 12),
+                                _buildExpectedList(state),
+                              ],
                             ),
                             const SizedBox(height: 160),
                           ],
@@ -620,96 +638,21 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   }
 
   Widget _buildGatePostSelector() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : const Color(0xFFE2E8F0),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AsmitaPalette.deepNavy.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.qr_code_scanner_rounded,
-              color: AsmitaPalette.deepNavy,
-              size: 22,
+    return AsmitaDutyCheckinCard(
+      title: 'Gate Duty Check-In',
+      subtitle: 'Scan gate QR to check in',
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EmployeeGateAttendanceScannerScreen(
+              onAttendanceRecorded: () {
+                if (mounted) setState(() {});
+              },
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Gate Duty Check-In',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Scan gate QR to check in',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 11.5,
-                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EmployeeGateAttendanceScannerScreen(
-                    onAttendanceRecorded: () {
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AsmitaPalette.deepNavy,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text(
-              'Check In',
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -747,6 +690,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
     if (validInvites.isEmpty) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       return Container(
+        key: _expectedListKey,
         padding: const EdgeInsets.all(24),
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -785,9 +729,12 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
         final visit = IndustrialVisitModel.fromJson(invite);
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: AsmitaVisitorCard.fromIndustrialVisit(
-            visit: visit,
-            onTap: () => AsmitaVisitorCard.showVisitDetailsSheet(context, visit),
+          child: KeyedSubtree(
+            key: index == 0 ? _expectedListKey : null,
+            child: AsmitaVisitorCard.fromIndustrialVisit(
+              visit: visit,
+              onTap: () => AsmitaVisitorCard.showVisitDetailsSheet(context, visit),
+            ),
           ),
         );
       },

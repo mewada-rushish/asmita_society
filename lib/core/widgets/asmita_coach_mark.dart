@@ -21,8 +21,8 @@ class AsmitaCoachMarkStep {
 }
 
 class AsmitaCoachMark {
-  /// Temporary testing flag: when true, all tours always show even if already seen.
-  static const bool forceShowAllForTesting = true;
+  /// When false, each tour is shown once per user via SharedPreferences.
+  static const bool forceShowAllForTesting = false;
   static bool _isShowing = false;
 
   static bool get isShowing => _isShowing;

@@ -141,6 +141,7 @@ class _HousekeepingChecklistBodyState
       context,
       title: reqCount > 1 ? '$label (${photoIndex + 1}/$reqCount)' : label,
       subtitle: 'Take a live photo proof to mark this step complete',
+      frameHint: 'Align cleaning area inside the frame',
     );
     if (picked == null || !mounted) return;
 

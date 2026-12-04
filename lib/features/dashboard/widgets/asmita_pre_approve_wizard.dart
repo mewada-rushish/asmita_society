@@ -451,6 +451,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         context,
         title: 'Vehicle Photo',
         subtitle: 'Position vehicle or number plate inside frame and tap to save',
+        frameHint: 'Align vehicle / plate inside the frame',
       );
       if (picked != null) {
         final bytes = await picked.readAsBytes();
@@ -845,13 +846,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Delivery Partner / App*',
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AsmitaPalette.textDark,
+                color: AsmitaPalette.textPrimary(context),
               ),
             ),
             GestureDetector(
@@ -911,13 +912,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Cab / Vehicle Provider',
           style: TextStyle(
             fontFamily: 'Montserrat',
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AsmitaPalette.textDark,
+            color: AsmitaPalette.textPrimary(context),
           ),
         ),
         const SizedBox(height: 10),
@@ -2837,9 +2838,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AsmitaPalette.surface(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AsmitaPalette.borderGrey),
+              border: Border.all(color: AsmitaPalette.border(context)),
             ),
             child: _buildGuestCountSelector(),
           ),
@@ -2923,14 +2924,14 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
                 'Person to Meet / Host Employee*',
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AsmitaPalette.textDark,
+                  color: AsmitaPalette.textPrimary(context),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -2942,26 +2943,26 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AsmitaPalette.deepNavy.withValues(alpha: 0.08),
+                    color: AsmitaPalette.primary(context).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.apartment_rounded, size: 12, color: AsmitaPalette.deepNavy),
+                      Icon(Icons.apartment_rounded, size: 12, color: AsmitaPalette.primary(context)),
                       const SizedBox(width: 4),
                       Text(
                         currentTowerName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AsmitaPalette.deepNavy,
+                          color: AsmitaPalette.primary(context),
                         ),
                       ),
                       if (towers.length > 1) ...[
                         const SizedBox(width: 2),
-                        const Icon(Icons.arrow_drop_down, size: 14, color: AsmitaPalette.deepNavy),
+                        Icon(Icons.arrow_drop_down, size: 14, color: AsmitaPalette.primary(context)),
                       ],
                     ],
                   ),
@@ -2974,9 +2975,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AsmitaPalette.surface(context),
               border: Border.all(
-                color: AsmitaPalette.deepNavy,
+                color: AsmitaPalette.primary(context),
                 width: 1.4,
               ),
               borderRadius: BorderRadius.circular(12),
@@ -2992,16 +2993,16 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AsmitaPalette.deepNavy.withValues(alpha: 0.08),
+                  backgroundColor: AsmitaPalette.primary(context).withValues(alpha: 0.1),
                   backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                   child: photoUrl.isEmpty
                       ? Text(
                           initials.isNotEmpty ? initials : 'E',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Montserrat',
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AsmitaPalette.deepNavy,
+                            color: AsmitaPalette.primary(context),
                           ),
                         )
                       : null,
@@ -3014,11 +3015,11 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                     children: [
                       Text(
                         name.isNotEmpty ? name : 'Employee',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AsmitaPalette.textDark,
+                          color: AsmitaPalette.textPrimary(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3064,21 +3065,21 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AsmitaPalette.borderGrey, width: 1.0),
+              color: AsmitaPalette.surface(context),
+              border: Border.all(color: AsmitaPalette.border(context), width: 1.0),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
-              children: const [
+              children: [
                 SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AsmitaPalette.deepNavy,
+                    color: AsmitaPalette.primary(context),
                   ),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Text(
                   'Loading host directory...',
                   style: TextStyle(
@@ -3348,13 +3349,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Live Security Photo*',
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AsmitaPalette.textDark,
+                color: AsmitaPalette.textPrimary(context),
               ),
             ),
             const SizedBox(width: 6),
@@ -3390,7 +3391,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AsmitaPalette.surface(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.green.shade400, width: 1.2),
               boxShadow: [
@@ -6513,15 +6514,17 @@ class _EmployeePickerModalState extends State<_EmployeePickerModal> {
             child: _isLoading && filteredEmployees.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      children: List.generate(
-                        4,
-                        (index) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: AsmitaSkeleton.bone(
-                            width: double.infinity,
-                            height: 60,
-                            borderRadius: 12,
+                    child: AsmitaSkeleton(
+                      child: Column(
+                        children: List.generate(
+                          4,
+                          (index) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: AsmitaSkeleton.bone(
+                              width: double.infinity,
+                              height: 60,
+                              borderRadius: 12,
+                            ),
                           ),
                         ),
                       ),

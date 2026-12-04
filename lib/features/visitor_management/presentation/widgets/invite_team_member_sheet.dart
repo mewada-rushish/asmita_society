@@ -818,11 +818,11 @@ class _InviteTeamMemberSheetState extends State<InviteTeamMemberSheet> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Theme.of(context).dividerColor),
         ),
-        child: Center(
-          child: AsmitaSkeleton.bone(
+        child: const Center(
+          child: SizedBox(
             width: 18,
             height: 18,
-            borderRadius: 9,
+            child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ),
       );

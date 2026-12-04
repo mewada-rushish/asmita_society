@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../constants/design_system.dart';
 
 /// Shows a modal bottom sheet that blurs everything behind the active sheet.
 Future<T?> showBlurredModalBottomSheet<T>({
@@ -114,7 +115,7 @@ Future<T?> showAsmitaBottomSheet<T>({
   return showBlurredModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    backgroundColor: AsmitaPalette.elevatedSurface(context),
     useRootNavigator: useRootNavigator,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
@@ -196,7 +197,7 @@ class AsmitaBottomSheet extends StatelessWidget {
               14,
             ),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: AsmitaPalette.elevatedSurface(context),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
               ),

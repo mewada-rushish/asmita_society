@@ -90,12 +90,15 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
 
   final GlobalKey _heroCardKey = GlobalKey();
   final GlobalKey _hrHubKey = GlobalKey();
-  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _qaPreApproveKey = GlobalKey();
+  final GlobalKey _qaMeetingsKey = GlobalKey();
+  final GlobalKey _qaScannerKey = GlobalKey();
+  final GlobalKey _qaPayBillsKey = GlobalKey();
   final GlobalKey _kpiRowKey = GlobalKey();
   final GlobalKey _waitingGridKey = GlobalKey();
 
   Future<void> _showDirectorCoachMark() async {
-    await Future.delayed(const Duration(milliseconds: 350));
+    await Future.delayed(const Duration(milliseconds: 450));
     if (!mounted || _hasTriggeredTour) return;
     if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
       return;
@@ -117,7 +120,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
       steps: [
         AsmitaCoachMarkStep(
           targetKey: _heroCardKey,
-          title: 'Director ID & Status',
+          title: 'Your ID & Status',
           description:
               'View your department, cabin, desk location, and live gate check-in status.',
         ),
@@ -129,10 +132,33 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                 'Manage attendance logs, employee invites, seating, and campus notices.',
           ),
         AsmitaCoachMarkStep(
-          targetKey: _quickActionsKey,
-          title: 'Quick Actions',
+          targetKey: _qaPreApproveKey,
+          title: 'Pre-Approve',
           description:
-              'Pre-approve visitors, book meeting rooms, scan gate QR codes, or pay bills in one tap.',
+              'Pre-approve expected visitors and generate instant entry passes.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaMeetingsKey,
+          title: 'Meetings',
+          description:
+              'Book conference and meeting rooms across the campus.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaScannerKey,
+          title: 'QR Scanner',
+          description:
+              'Scan gate QR codes for fast employee attendance check-in and check-out.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _qaPayBillsKey,
+          title: 'Pay Bills',
+          description: 'Access utility and society bill payments in one tap.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _kpiRowKey,
+          title: 'Visitor Overview',
+          description:
+              'Tap Total, Pending, Approved, or Inside to view matching visitor logs for today.',
         ),
         AsmitaCoachMarkStep(
           targetKey: _waitingGridKey,
@@ -158,7 +184,8 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
           final bloc = context.read<IndustrialVisitBloc>();
           bloc.add(const LoadIndustrialVisits());
           if (bloc.state.status != IndustrialVisitBlocStatus.initial &&
-              bloc.state.status != IndustrialVisitBlocStatus.loading) {
+              bloc.state.status != IndustrialVisitBlocStatus.loading &&
+              bloc.state.visits.isNotEmpty) {
             _showDirectorCoachMark();
           }
         } catch (_) {}
@@ -768,10 +795,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
                         ],
 
                         // 2. Quick Actions Grid (Square boxes matching employee style)
-                        KeyedSubtree(
-                          key: _quickActionsKey,
-                          child: _buildQuickActionsGrid(context),
-                        ),
+                        _buildQuickActionsGrid(context),
                         const SizedBox(height: 18),
 
                         // 3. Operational KPI Overview Metrics (4 interactive cards: Total, Pending, Approved, Inside)
@@ -1099,16 +1123,19 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
         label: 'Pre-Approve',
         icon: Icons.person_add_alt_1_rounded,
         onTap: () => _showPreApproveModal(context),
+        tourKey: _qaPreApproveKey,
       ),
       _QuickActionItemData(
         label: 'Meetings',
         icon: Icons.meeting_room_rounded,
         onTap: () => _openMeetingRoomReservation(context),
+        tourKey: _qaMeetingsKey,
       ),
       _QuickActionItemData(
         label: 'QR Scanner',
         icon: Icons.qr_code_scanner_rounded,
         onTap: () => _openQrScanner(context),
+        tourKey: _qaScannerKey,
       ),
       _QuickActionItemData(
         label: 'Pay Bills',
@@ -1117,6 +1144,7 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
           context,
           onNavigateToTab: widget.onNavigateToTab,
         ),
+        tourKey: _qaPayBillsKey,
       ),
     ];
 
@@ -1162,14 +1190,17 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: actions.map((item) {
               return Expanded(
-                child: _buildSquareActionBox(
-                  context,
-                  icon: item.icon,
-                  label: item.label,
-                  onTap: item.onTap,
-                  boxSize: boxSize,
-                  iconSize: iconSize,
-                  fontSize: fontSize,
+                child: KeyedSubtree(
+                  key: item.tourKey,
+                  child: _buildSquareActionBox(
+                    context,
+                    icon: item.icon,
+                    label: item.label,
+                    onTap: item.onTap,
+                    boxSize: boxSize,
+                    iconSize: iconSize,
+                    fontSize: fontSize,
+                  ),
                 ),
               );
             }).toList(),
@@ -2537,10 +2568,12 @@ class _QuickActionItemData {
   final String label;
   final IconData icon;
   final VoidCallback onTap;
+  final GlobalKey? tourKey;
 
   const _QuickActionItemData({
     required this.label,
     required this.icon,
     required this.onTap,
+    this.tourKey,
   });
 }

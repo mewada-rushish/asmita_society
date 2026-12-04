@@ -192,6 +192,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         await _emitAuthenticated(updatedResponse, emit);
       } else {
         emit(const AuthError(message: 'Invalid update payload.'));
+        emit(currentState);
       }
     } catch (e) {
       // Revert to old state

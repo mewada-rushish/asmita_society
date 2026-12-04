@@ -94,7 +94,7 @@ class PermissionManagerService {
               return Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: AsmitaPalette.elevatedSurface(ctx),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(24),
                   ),
@@ -103,10 +103,10 @@ class PermissionManagerService {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.layers_rounded,
                       size: 40,
-                      color: AsmitaPalette.deepNavy,
+                      color: AsmitaPalette.primary(ctx),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -116,7 +116,7 @@ class PermissionManagerService {
                         fontFamily: 'Montserrat',
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : AsmitaPalette.deepNavy,
+                        color: AsmitaPalette.textPrimary(ctx),
                       ),
                     ),
                     const SizedBox(height: 8),

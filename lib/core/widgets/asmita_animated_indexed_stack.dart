@@ -124,9 +124,12 @@ class _AsmitaAnimatedIndexedStackState extends State<AsmitaAnimatedIndexedStack>
 
             return Offstage(
               offstage: currentOffstage,
-              child: SlideTransition(
-                position: position,
-                child: FadeTransition(opacity: opacity, child: child),
+              child: TickerMode(
+                enabled: isCurrent,
+                child: SlideTransition(
+                  position: position,
+                  child: FadeTransition(opacity: opacity, child: child),
+                ),
               ),
             );
           },

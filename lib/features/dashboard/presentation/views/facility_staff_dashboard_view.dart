@@ -15,6 +15,7 @@ import '../../../../core/widgets/app_refresh.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
 import '../../../../core/widgets/asmita_coach_mark.dart';
+import '../../../../core/widgets/asmita_duty_checkin_card.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_select_field.dart';
 import '../../../../core/widgets/asmita_text_field.dart';
@@ -45,6 +46,9 @@ class FacilityTaskItem {
   String? completionComment;
   String? completionAudioPath;
   int? completionAudioSeconds;
+  List<double>? completionVolumeSamples;
+  final DateTime? createdAt;
+  DateTime? completedAt;
 
   FacilityTaskItem({
     required this.id,
@@ -58,6 +62,9 @@ class FacilityTaskItem {
     this.completionComment,
     this.completionAudioPath,
     this.completionAudioSeconds,
+    this.completionVolumeSamples,
+    this.createdAt,
+    this.completedAt,
   });
 }
 
@@ -87,6 +94,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   List<Map<String, dynamic>> _qrJobs = [];
   List<String> _floors = [];
   String _selectedFloor = 'ALL';
+  String _selectedJobType = 'ALL';
   bool _loadingQrJobs = false;
   bool _qrJobsExpanded = true;
   bool _selfTasksExpanded = true;
@@ -97,7 +105,9 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   final GlobalKey _qaScanJobKey = GlobalKey();
   final GlobalKey _qaNewTaskKey = GlobalKey();
   final GlobalKey _qaBillPayKey = GlobalKey();
-  final GlobalKey _jobsAccordionKey = GlobalKey();
+  final GlobalKey _mandatoryJobsHeaderKey = GlobalKey();
+  final GlobalKey _floorFilterKey = GlobalKey();
+  final GlobalKey _myTasksHeaderKey = GlobalKey();
 
   Future<void> _showFacilityCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
@@ -151,10 +161,23 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
           description: 'Access utility and society bill payments in one tap.',
         ),
         AsmitaCoachMarkStep(
-          targetKey: _jobsAccordionKey,
-          title: 'Jobs & Tasks',
+          targetKey: _mandatoryJobsHeaderKey,
+          title: 'Mandatory Cleaning Jobs',
           description:
-              'Switch between Mandatory Cleaning Jobs and My Tasks. Tap any task to attach photo proof and notes.',
+              'Expand Mandatory Cleaning Jobs to view QR-verified cleaning checklists for each floor.',
+        ),
+        if (_floorFilterKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _floorFilterKey,
+            title: 'Jobs & Floor Filter',
+            description:
+                'Tap Filter to filter by job type or select a floor from the grid.',
+          ),
+        AsmitaCoachMarkStep(
+          targetKey: _myTasksHeaderKey,
+          title: 'My Tasks',
+          description:
+              'Track self-logged housekeeping tasks and tap any item to attach photo proof and notes.',
         ),
       ],
     );
@@ -165,6 +188,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
     super.initState();
     _loadInitialDutyStatus();
     _loadQrJobs();
+    final now = DateTime.now();
     _tasks = [
       FacilityTaskItem(
         id: 'TASK-1',
@@ -173,6 +197,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         priority: 'High Priority',
         priorityColor: AsmitaPalette.actionRed,
         isCompleted: false,
+        createdAt: now.subtract(const Duration(minutes: 45)),
       ),
       FacilityTaskItem(
         id: 'TASK-2',
@@ -181,6 +206,8 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         priority: 'Normal',
         priorityColor: AsmitaPalette.deepNavy,
         isCompleted: true,
+        createdAt: now.subtract(const Duration(hours: 2)),
+        completedAt: now.subtract(const Duration(minutes: 25)),
       ),
       FacilityTaskItem(
         id: 'TASK-3',
@@ -189,6 +216,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         priority: 'Scheduled',
         priorityColor: AsmitaPalette.successGreen,
         isCompleted: false,
+        createdAt: now.subtract(const Duration(hours: 1, minutes: 15)),
       ),
       FacilityTaskItem(
         id: 'TASK-4',
@@ -197,6 +225,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         priority: 'Scheduled',
         priorityColor: AsmitaPalette.deepNavy,
         isCompleted: false,
+        createdAt: now.subtract(const Duration(minutes: 15)),
       ),
     ];
 
@@ -278,15 +307,17 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
       child: _CompleteTaskSheetContent(
         task: task,
         onCompleted: (File photo, String? uploadedUrl, String? comment,
-            String? audioPath, int? audioSeconds) {
+            String? audioPath, int? audioSeconds, List<double>? volumeSamples) {
           if (!mounted) return;
           setState(() {
             task.isCompleted = true;
+            task.completedAt = DateTime.now();
             task.proofLocalFile = photo;
             task.proofPhotoUrl = uploadedUrl ?? task.proofPhotoUrl;
             task.completionComment = comment;
             task.completionAudioPath = audioPath;
             task.completionAudioSeconds = audioSeconds;
+            task.completionVolumeSamples = volumeSamples;
           });
           if (widget.onTaskToggled != null) {
             widget.onTaskToggled!(task);
@@ -303,6 +334,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                 if (!mounted) return;
                 setState(() {
                   task.isCompleted = false;
+                  task.completedAt = null;
                 });
                 if (widget.onTaskToggled != null) {
                   widget.onTaskToggled!(task);
@@ -337,7 +369,8 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         builder: (ctx, setSheetState) {
           if (!coachScheduled) {
             coachScheduled = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              await Future.delayed(const Duration(milliseconds: 350));
               if (!ctx.mounted) return;
               AsmitaCoachMark.showIfFirstTime(
                 ctx,
@@ -509,10 +542,9 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  flex: 2,
                   child: KeyedSubtree(
                     key: submitKey,
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
                       onPressed: () {
                         final text = titleController.text.trim();
                         if (text.isEmpty) return;
@@ -526,6 +558,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                               category: selectedCategory,
                               priority: selectedPriority,
                               priorityColor: selectedColor,
+                              createdAt: DateTime.now(),
                             ),
                           );
                         });
@@ -535,6 +568,8 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                           type: AsmitaToastType.success,
                         );
                       },
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Add Task'),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         backgroundColor:
@@ -546,7 +581,6 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('Add Task'),
                     ),
                   ),
                 ),
@@ -622,15 +656,12 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                     onRefresh: () async {
                       _handleRefresh(context);
                     },
-                    padding: const EdgeInsets.only(bottom: 24),
+                    padding: const EdgeInsets.only(bottom: 120),
                     child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Check-In / Check-Out Shift Status Bar
-                      KeyedSubtree(
-                        key: _shiftBannerKey,
-                        child: _buildDutyStatusBanner(context, isDark),
-                      ),
+                      _buildDutyStatusBanner(context, isDark),
 
                       // 4-Tile Quick Actions Bar
                       _buildQuickActionBar(context),
@@ -643,14 +674,15 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
 
                       // Section Header: Jobs & Tasks
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Jobs & Tasks',
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                          const Expanded(
+                            child: Text(
+                              'Jobs & Tasks',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           Text(
@@ -661,13 +693,14 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const SizedBox(width: 10),
+                          _buildJobsFilterButton(context),
                         ],
                       ),
                       const SizedBox(height: 12),
 
                       // Single Accordion Container for QR Area Cleaning Jobs & Self-Created Tasks
                       Material(
-                        key: _jobsAccordionKey,
                         color: Theme.of(context).colorScheme.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -681,82 +714,82 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _buildAccordionItem(
-                              context,
-                              icon: Icons.qr_code_scanner_rounded,
-                              title: 'Mandatory Cleaning Jobs',
-                              count: _qrJobs.length,
-                              isExpanded: _qrJobsExpanded,
-                              onTap: () => setState(() {
-                                _qrJobsExpanded = !_qrJobsExpanded;
-                                if (_qrJobsExpanded) _selfTasksExpanded = false;
-                              }),
-                              body: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (_floors.isNotEmpty) ...[
-                                    SizedBox(
-                                      height: 34,
-                                      child: ListView(
-                                        scrollDirection: Axis.horizontal,
-                                        children: [
-                                          _buildFloorChip('ALL', 'All Floors'),
-                                          ..._floors.map(
-                                            (fl) => _buildFloorChip(fl, fl),
+                            if (_selectedJobType == 'ALL' ||
+                                _selectedJobType == 'MANDATORY')
+                              _buildAccordionItem(
+                                context,
+                                headerKey: _mandatoryJobsHeaderKey,
+                                icon: Icons.qr_code_scanner_rounded,
+                                title: 'Mandatory Cleaning Jobs',
+                                count: _filteredQrJobs.length,
+                                isExpanded: _selectedJobType == 'MANDATORY'
+                                    ? true
+                                    : _qrJobsExpanded,
+                                onTap: () => setState(() {
+                                  _qrJobsExpanded = !_qrJobsExpanded;
+                                  if (_qrJobsExpanded) {
+                                    _selfTasksExpanded = false;
+                                  }
+                                }),
+                                body: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (_loadingQrJobs && _qrJobs.isEmpty)
+                                      const Padding(
+                                        padding:
+                                            EdgeInsets.symmetric(vertical: 20),
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
                                           ),
-                                        ],
+                                        ),
+                                      )
+                                    else if (_filteredQrJobs.isEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 20,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: const Text(
+                                          'No QR cleaning jobs assigned for this floor.',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AsmitaPalette.textLight,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      ..._filteredQrJobs.map(
+                                        (job) => _buildQrJobCard(context, job),
                                       ),
-                                    ),
-                                    const SizedBox(height: 10),
                                   ],
-                                  if (_loadingQrJobs && _qrJobs.isEmpty)
-                                    const Padding(
-                                      padding:
-                                          EdgeInsets.symmetric(vertical: 20),
-                                      child: Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                    )
-                                  else if (_filteredQrJobs.isEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 20,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: const Text(
-                                        'No QR cleaning jobs assigned for this floor.',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: AsmitaPalette.textLight,
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    ..._filteredQrJobs.map(
-                                      (job) => _buildQrJobCard(context, job),
-                                    ),
-                                ],
+                                ),
                               ),
-                            ),
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: Theme.of(context)
-                                  .dividerColor
-                                  .withValues(alpha: 0.5),
-                            ),
-                            _buildAccordionItem(
-                              context,
-                              icon: Icons.assignment_add,
-                              title: 'My Tasks',
-                              count: _tasks.length,
-                              isExpanded: _selfTasksExpanded,
-                              onTap: () => setState(() {
-                                _selfTasksExpanded = !_selfTasksExpanded;
-                                if (_selfTasksExpanded) _qrJobsExpanded = false;
-                              }),
+                            if (_selectedJobType == 'ALL')
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: Theme.of(context)
+                                    .dividerColor
+                                    .withValues(alpha: 0.5),
+                              ),
+                            if (_selectedJobType == 'ALL' ||
+                                _selectedJobType == 'MY_TASKS')
+                              _buildAccordionItem(
+                                context,
+                                headerKey: _myTasksHeaderKey,
+                                icon: Icons.assignment_add,
+                                title: 'My Tasks',
+                                count: _tasks.length,
+                                isExpanded: _selectedJobType == 'MY_TASKS'
+                                    ? true
+                                    : _selfTasksExpanded,
+                                onTap: () => setState(() {
+                                  _selfTasksExpanded = !_selfTasksExpanded;
+                                  if (_selfTasksExpanded) {
+                                    _qrJobsExpanded = false;
+                                  }
+                                }),
                               body: _tasks.isEmpty
                                   ? Container(
                                       padding: const EdgeInsets.symmetric(
@@ -855,146 +888,14 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   Widget _buildDutyStatusBanner(BuildContext context, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: (_isOnDuty
-                        ? AsmitaPalette.successGreen
-                        : AsmitaPalette.amberWarning)
-                    .withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _isOnDuty
-                    ? Icons.cleaning_services_rounded
-                    : Icons.pause_circle_outline_rounded,
-                color: _isOnDuty
-                    ? AsmitaPalette.successGreen
-                    : AsmitaPalette.amberWarning,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: _isOnDuty
-                              ? AsmitaPalette.successGreen
-                              : AsmitaPalette.amberWarning,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          _isOnDuty ? 'On Duty' : 'Off Duty',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.3,
-                            color: _isOnDuty
-                                ? AsmitaPalette.successGreen
-                                : AsmitaPalette.amberWarning,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _isOnDuty ? 'Shift active' : 'Scan QR to start',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.color
-                          ?.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: _openGateAttendanceScanner,
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: _isOnDuty
-                      ? AsmitaPalette.actionRed.withValues(alpha: 0.1)
-                      : AsmitaPalette.successGreen.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _isOnDuty
-                        ? AsmitaPalette.actionRed
-                        : AsmitaPalette.successGreen,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 14,
-                      color: _isOnDuty
-                          ? AsmitaPalette.actionRed
-                          : AsmitaPalette.successGreen,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _isOnDuty ? 'Check Out' : 'Check In',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: _isOnDuty
-                            ? AsmitaPalette.actionRed
-                            : AsmitaPalette.successGreen,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      child: AsmitaDutyCheckinCard(
+        key: _shiftBannerKey,
+        title: _isOnDuty ? 'Shift On Duty' : 'Shift Duty Check-In',
+        subtitle: _isOnDuty
+            ? 'Scan gate QR to check out'
+            : 'Scan gate QR to check in',
+        isOnDuty: _isOnDuty,
+        onPressed: _openGateAttendanceScanner,
       ),
     );
   }
@@ -1250,6 +1151,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
 
   Widget _buildAccordionItem(
     BuildContext context, {
+    GlobalKey? headerKey,
     required IconData icon,
     required String title,
     required int count,
@@ -1262,6 +1164,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkWell(
+          key: headerKey,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1326,7 +1229,7 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
         AnimatedCrossFade(
           firstChild: const SizedBox(width: double.infinity),
           secondChild: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: body,
           ),
           crossFadeState: isExpanded
@@ -1341,31 +1244,253 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
     );
   }
 
-  Widget _buildFloorChip(String value, String label) {
-    final isSelected = _selectedFloor == value;
+  String _formatFloorLabel(String value) {
+    if (value == 'ALL') return 'All';
+    if (value.toLowerCase().startsWith('floor')) return value;
+    return 'Floor $value';
+  }
+
+  Widget _buildJobsFilterButton(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        showCheckmark: false,
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (_) => setState(() => _selectedFloor = value),
-        labelStyle: TextStyle(
-          fontSize: 11.5,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected
-              ? Colors.white
-              : (isDark ? Colors.white70 : AsmitaPalette.textDark),
-        ),
-        selectedColor: AsmitaPalette.deepNavy,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        side: BorderSide(
-          color: isSelected
+    final activeCount =
+        (_selectedFloor != 'ALL' ? 1 : 0) + (_selectedJobType != 'ALL' ? 1 : 0);
+    final hasFilter = activeCount > 0;
+
+    return InkWell(
+      key: _floorFilterKey,
+      onTap: () => _showJobsFilterSheet(context),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: hasFilter
               ? AsmitaPalette.deepNavy
-              : Theme.of(context).dividerColor,
+              : Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: hasFilter
+                ? AsmitaPalette.deepNavy
+                : Theme.of(context).dividerColor,
+          ),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.tune_rounded,
+              size: 14,
+              color: hasFilter
+                  ? Colors.white
+                  : (isDark ? Colors.white70 : AsmitaPalette.textDark),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              hasFilter ? 'Filter ($activeCount)' : 'Filter',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: hasFilter
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : AsmitaPalette.textDark),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showJobsFilterSheet(BuildContext context) {
+    final floorOptions = <String>['ALL', ..._floors];
+    const jobTypeOptions = <(String, String)>[
+      ('ALL', 'All Jobs'),
+      ('MANDATORY', 'Mandatory Cleaning'),
+      ('MY_TASKS', 'My Tasks'),
+    ];
+    String tempFloor = _selectedFloor;
+    String tempJobType = _selectedJobType;
+
+    showAsmitaBottomSheet(
+      context: context,
+      title: 'Filter Jobs & Tasks',
+      subtitle: 'Choose job type and floor',
+      isScrollControlled: true,
+      maxHeightFactor: 0.72,
+      child: StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Job Type',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AsmitaPalette.textDark,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: jobTypeOptions.map((opt) {
+                    final isSelected = tempJobType == opt.$1;
+                    return InkWell(
+                      onTap: () => setSheetState(() => tempJobType = opt.$1),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AsmitaPalette.deepNavy
+                              : Theme.of(ctx).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected
+                                ? AsmitaPalette.deepNavy
+                                : Theme.of(ctx).dividerColor,
+                          ),
+                        ),
+                        child: Text(
+                          opt.$2,
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 12,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? Colors.white
+                                : (isDark
+                                    ? Colors.white70
+                                    : AsmitaPalette.textDark),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                if (_floors.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    'Floor',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : AsmitaPalette.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: floorOptions.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 2.2,
+                    ),
+                    itemBuilder: (_, idx) {
+                      final val = floorOptions[idx];
+                      final isSelected = tempFloor == val;
+                      return InkWell(
+                        onTap: () => setSheetState(() => tempFloor = val),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AsmitaPalette.deepNavy
+                                : Theme.of(ctx).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AsmitaPalette.deepNavy
+                                  : Theme.of(ctx).dividerColor,
+                            ),
+                          ),
+                          child: Text(
+                            _formatFloorLabel(val),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 11.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark
+                                      ? Colors.white70
+                                      : AsmitaPalette.textDark),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedFloor = 'ALL';
+                            _selectedJobType = 'ALL';
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Reset'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedFloor = tempFloor;
+                            _selectedJobType = tempJobType;
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AsmitaPalette.deepNavy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Apply'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -1466,9 +1591,19 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                     if (log != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        status == 'COMPLETED'
-                            ? 'Cleaned by ${log['staff_name'] ?? 'Staff'}'
-                            : 'In progress by ${log['staff_name'] ?? 'Staff'}',
+                        () {
+                          final rawTime = status == 'COMPLETED'
+                              ? (log['completed_at'] ?? log['updated_at'])
+                              : (log['started_at'] ?? log['created_at']);
+                          final dt = rawTime != null
+                              ? DateTime.tryParse(rawTime.toString())?.toLocal()
+                              : null;
+                          final timeSuffix =
+                              dt != null ? ' • ${_formatTime(dt)}' : '';
+                          return status == 'COMPLETED'
+                              ? 'Cleaned by ${log['staff_name'] ?? 'Staff'}$timeSuffix'
+                              : 'In progress by ${log['staff_name'] ?? 'Staff'}$timeSuffix';
+                        }(),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1508,11 +1643,19 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
     );
   }
 
+  String _formatTime(DateTime dt) {
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour12:$min $period';
+  }
+
   Widget _taskTile(BuildContext context, FacilityTaskItem task) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final displayColor = (task.priorityColor == AsmitaPalette.deepNavy)
+    final pendingColor = (task.priorityColor == AsmitaPalette.deepNavy)
         ? (isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy)
         : task.priorityColor;
+    final badgeColor = task.isCompleted ? AsmitaPalette.successGreen : pendingColor;
 
     final IconData priorityIcon = switch (task.priority) {
       'High Priority' => Icons.priority_high_rounded,
@@ -1520,53 +1663,111 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
       _ => Icons.schedule_rounded,
     };
 
+    final timeDt = task.isCompleted
+        ? (task.completedAt ?? task.createdAt ?? DateTime.now())
+        : (task.createdAt ?? DateTime.now());
+    final timeLabel = task.isCompleted
+        ? 'Completed at ${_formatTime(timeDt)}'
+        : 'Pending • ${_formatTime(timeDt)}';
+    final statusLabel = task.isCompleted
+        ? 'Done'
+        : (task.priority == 'High Priority'
+            ? 'Urgent'
+            : task.priority == 'Scheduled'
+                ? 'Scheduled'
+                : 'Pending');
+
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: Theme.of(context).dividerColor),
       ),
-      child: ListTile(
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: () => _showCompleteTaskSheet(task),
-        leading: task.isCompleted && task.proofLocalFile != null
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  task.proofLocalFile!,
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.cover,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              task.isCompleted && task.proofLocalFile != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.file(
+                        task.proofLocalFile!,
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: isDark ? 0.2 : 0.1),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        task.isCompleted
+                            ? Icons.verified_rounded
+                            : priorityIcon,
+                        color: badgeColor,
+                        size: 20,
+                      ),
+                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: task.isCompleted
+                            ? (isDark ? Colors.white70 : const Color(0xFF475569))
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${task.category} • ${task.priority}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AsmitaPalette.textLight,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      timeLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: badgeColor,
+                      ),
+                    ),
+                  ],
                 ),
-              )
-            : Icon(
-                task.isCompleted
-                    ? Icons.check_circle
-                    : Icons.camera_alt_outlined,
-                color: task.isCompleted
-                    ? AsmitaPalette.successGreen
-                    : AsmitaPalette.textLight,
               ),
-        title: Text(
-          task.title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-          ),
-        ),
-        trailing: Tooltip(
-          message: task.priority,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: displayColor.withValues(alpha: isDark ? 0.2 : 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(priorityIcon, size: 16, color: displayColor),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1582,6 +1783,7 @@ class _CompleteTaskSheetContent extends StatefulWidget {
     String? comment,
     String? audioPath,
     int? audioSeconds,
+    List<double>? volumeSamples,
   ) onCompleted;
   final VoidCallback? onMarkIncomplete;
 
@@ -1603,13 +1805,20 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
 
   File? _photoFile;
   String? _audioPath;
+  String? _loadedAudioPath;
   int _audioSeconds = 0;
+  Duration _playbackPosition = Duration.zero;
+  Duration _playbackDuration = Duration.zero;
+  List<double> _volumeSamples = [];
   int _noteTab = 0; // 0 = Comment (primary), 1 = Audio
   bool _isRecording = false;
   bool _isPlaying = false;
   bool _isSubmitting = false;
   Timer? _recordingTimer;
+  StreamSubscription<Amplitude>? _ampSub;
   StreamSubscription<PlayerState>? _playerSub;
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Duration?>? _durSub;
 
   final GlobalKey _photoProofKey = GlobalKey();
   final GlobalKey _noteTabsKey = GlobalKey();
@@ -1624,8 +1833,16 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
         TextEditingController(text: widget.task.completionComment ?? '');
     _audioPath = widget.task.completionAudioPath;
     _audioSeconds = widget.task.completionAudioSeconds ?? 0;
+    if (widget.task.completionVolumeSamples != null &&
+        widget.task.completionVolumeSamples!.isNotEmpty) {
+      _volumeSamples = List<double>.from(widget.task.completionVolumeSamples!);
+    }
+    if (_audioPath != null && File(_audioPath!).existsSync()) {
+      _preloadAudioDuration(_audioPath!);
+    }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 350));
       if (!mounted) return;
       AsmitaCoachMark.showIfFirstTime(
         context,
@@ -1669,14 +1886,39 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
       if (state.processingState == ProcessingState.completed) {
         _audioPlayer.seek(Duration.zero);
         _audioPlayer.pause();
+        setState(() {
+          _isPlaying = false;
+          _playbackPosition = Duration.zero;
+        });
       }
     });
+    _posSub = _audioPlayer.positionStream.listen((pos) {
+      if (!mounted) return;
+      setState(() => _playbackPosition = pos);
+    });
+    _durSub = _audioPlayer.durationStream.listen((dur) {
+      if (!mounted || dur == null) return;
+      setState(() => _playbackDuration = dur);
+    });
+  }
+
+  Future<void> _preloadAudioDuration(String path) async {
+    try {
+      final dur = await _audioPlayer.setFilePath(path);
+      _loadedAudioPath = path;
+      if (mounted && dur != null) {
+        setState(() => _playbackDuration = dur);
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _recordingTimer?.cancel();
+    _ampSub?.cancel();
     _playerSub?.cancel();
+    _posSub?.cancel();
+    _durSub?.cancel();
     _commentController.dispose();
     _audioRecorder.dispose();
     _audioPlayer.dispose();
@@ -1688,6 +1930,7 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
       context,
       title: widget.task.title,
       subtitle: 'Live photo proof is required to complete this task',
+      frameHint: 'Align work area inside the frame',
     );
     if (picked != null && mounted) {
       setState(() => _photoFile = picked);
@@ -1697,14 +1940,23 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
   Future<void> _toggleRecording() async {
     if (_isRecording) {
       _recordingTimer?.cancel();
+      await _ampSub?.cancel();
+      _ampSub = null;
       final path = await _audioRecorder.stop();
       if (!mounted) return;
       setState(() {
         _isRecording = false;
         if (path != null && path.isNotEmpty) {
           _audioPath = path;
+          _loadedAudioPath = null;
+        }
+        if (_volumeSamples.isEmpty) {
+          _volumeSamples = [0.15, 0.25, 0.18, 0.22, 0.15];
         }
       });
+      if (_audioPath != null && File(_audioPath!).existsSync()) {
+        await _preloadAudioDuration(_audioPath!);
+      }
       return;
     }
 
@@ -1736,6 +1988,20 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
         _isRecording = true;
         _audioSeconds = 0;
         _audioPath = null;
+        _loadedAudioPath = null;
+        _playbackPosition = Duration.zero;
+        _playbackDuration = Duration.zero;
+        _volumeSamples = [];
+      });
+      _ampSub = _audioRecorder
+          .onAmplitudeChanged(const Duration(milliseconds: 75))
+          .listen((amp) {
+        if (!mounted || !_isRecording) return;
+        // Normalize dBFS (-55..0) into 0.06..1.0 for a responsive volume line
+        final level = ((amp.current + 55.0) / 55.0).clamp(0.06, 1.0);
+        setState(() {
+          _volumeSamples.add(level);
+        });
       });
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted) {
@@ -1754,12 +2020,32 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
 
   Future<void> _togglePlayback() async {
     if (_audioPath == null) return;
+    final file = File(_audioPath!);
+    if (!file.existsSync() || file.lengthSync() == 0) {
+      if (!mounted) return;
+      AsmitaToast.show(
+        context,
+        message: 'Recorded audio file is missing or empty.',
+        type: AsmitaToastType.error,
+      );
+      return;
+    }
     if (_isPlaying) {
       await _audioPlayer.pause();
       return;
     }
     try {
-      await _audioPlayer.setFilePath(_audioPath!);
+      if (_loadedAudioPath != _audioPath ||
+          _audioPlayer.processingState == ProcessingState.idle) {
+        final dur = await _audioPlayer.setFilePath(_audioPath!);
+        _loadedAudioPath = _audioPath;
+        if (mounted && dur != null) {
+          setState(() => _playbackDuration = dur);
+        }
+      }
+      if (_audioPlayer.processingState == ProcessingState.completed) {
+        await _audioPlayer.seek(Duration.zero);
+      }
       await _audioPlayer.play();
     } catch (_) {
       if (!mounted) return;
@@ -1788,6 +2074,8 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
     }
     if (_isRecording) {
       _recordingTimer?.cancel();
+      await _ampSub?.cancel();
+      _ampSub = null;
       final path = await _audioRecorder.stop();
       if (path != null && path.isNotEmpty) {
         _audioPath = path;
@@ -1813,6 +2101,9 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
       trimmedComment.isEmpty ? null : trimmedComment,
       _audioPath,
       _audioPath != null ? _audioSeconds : null,
+      _audioPath != null && _volumeSamples.isNotEmpty
+          ? List<double>.from(_volumeSamples)
+          : null,
     );
   }
 
@@ -2048,27 +2339,96 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _isRecording
-                            ? 'Recording voice note...'
-                            : _audioPath != null
-                                ? 'Voice note attached'
-                                : 'Tap mic to record voice note',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _isRecording
+                                ? 'Recording voice note...'
+                                : _audioPath != null
+                                    ? (_isPlaying
+                                        ? 'Playing voice note'
+                                        : 'Voice note attached')
+                                    : 'Tap mic to record voice note',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (_isRecording || _audioPath != null)
+                            Text(
+                              _isPlaying && _playbackDuration > Duration.zero
+                                  ? '${_formatDuration(_playbackPosition.inSeconds)} / ${_formatDuration(_playbackDuration.inSeconds)}'
+                                  : _formatDuration(_playbackDuration > Duration.zero
+                                      ? _playbackDuration.inSeconds
+                                      : _audioSeconds),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: _isRecording
+                                    ? AsmitaPalette.actionRed
+                                    : primaryColor,
+                              ),
+                            ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _isRecording || _audioPath != null
-                            ? _formatDuration(_audioSeconds)
-                            : 'Optional audio update instead of typing',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AsmitaPalette.textLight,
+                      const SizedBox(height: 6),
+                      if (_isRecording || _audioPath != null)
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final totalMs = _playbackDuration.inMilliseconds;
+                            final posMs = _playbackPosition.inMilliseconds;
+                            final progress = _isRecording
+                                ? 1.0
+                                : (totalMs > 0
+                                    ? (posMs / totalMs).clamp(0.0, 1.0)
+                                    : 0.0);
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (!_isRecording && totalMs > 0)
+                                  ? (details) {
+                                      final frac = (details.localPosition.dx /
+                                              constraints.maxWidth)
+                                          .clamp(0.0, 1.0);
+                                      _audioPlayer.seek(
+                                        Duration(
+                                          milliseconds: (totalMs * frac).round(),
+                                        ),
+                                      );
+                                    }
+                                  : null,
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 28,
+                                child: CustomPaint(
+                                  painter: _VolumeLineGraphPainter(
+                                    samples: _volumeSamples.isEmpty
+                                        ? const [0.15, 0.2, 0.15]
+                                        : _volumeSamples,
+                                    progress: progress,
+                                    activeColor: _isRecording
+                                        ? AsmitaPalette.actionRed
+                                        : primaryColor,
+                                    inactiveColor: (_isRecording
+                                            ? AsmitaPalette.actionRed
+                                            : primaryColor)
+                                        .withValues(alpha: 0.25),
+                                    showPlayhead: !_isRecording &&
+                                        (_isPlaying || posMs > 0),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                      else
+                        const Text(
+                          'Optional audio update instead of typing',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AsmitaPalette.textLight,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -2080,7 +2440,11 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
                       if (mounted) {
                         setState(() {
                           _audioPath = null;
+                          _loadedAudioPath = null;
                           _audioSeconds = 0;
+                          _playbackPosition = Duration.zero;
+                          _playbackDuration = Duration.zero;
+                          _volumeSamples = [];
                         });
                       }
                     },
@@ -2099,41 +2463,42 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
           children: [
             if (widget.onMarkIncomplete != null) ...[
               Expanded(
-                child: OutlinedButton(
+                child: OutlinedButton.icon(
                   onPressed: _isSubmitting
                       ? null
                       : () {
                           Navigator.pop(context);
                           widget.onMarkIncomplete!();
                         },
+                  icon: const Icon(Icons.undo_rounded, size: 18),
+                  label: const Text('Mark Pending'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('Mark Pending'),
                 ),
               ),
               const SizedBox(width: 12),
             ] else ...[
               Expanded(
-                child: OutlinedButton(
+                child: OutlinedButton.icon(
                   onPressed:
                       _isSubmitting ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: const Text('Cancel'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('Cancel'),
                 ),
               ),
               const SizedBox(width: 12),
             ],
             Expanded(
-              flex: 2,
               child: KeyedSubtree(
                 key: _submitKey,
                 child: ElevatedButton(
@@ -2155,10 +2520,21 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
                             color: Colors.white,
                           ),
                         )
-                      : Text(
-                          widget.task.isCompleted
-                              ? 'Save Update'
-                              : 'Complete Task',
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.check_rounded, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                widget.task.isCompleted
+                                    ? 'Save Update'
+                                    : 'Complete Task',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                 ),
               ),
@@ -2220,5 +2596,104 @@ class _CompleteTaskSheetContentState extends State<_CompleteTaskSheetContent> {
         ),
       ),
     );
+  }
+}
+
+class _VolumeLineGraphPainter extends CustomPainter {
+  final List<double> samples;
+  final double progress;
+  final Color activeColor;
+  final Color inactiveColor;
+  final bool showPlayhead;
+
+  const _VolumeLineGraphPainter({
+    required this.samples,
+    required this.progress,
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.showPlayhead,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (samples.isEmpty || size.width <= 0 || size.height <= 0) return;
+
+    final int count = samples.length;
+    final double bottomY = size.height - 2;
+    final double usableHeight = size.height - 4;
+    final double stepX = count > 1 ? size.width / (count - 1) : size.width;
+
+    final Path fullPath = Path();
+    for (int i = 0; i < count; i++) {
+      final double x = count > 1 ? i * stepX : size.width / 2;
+      final double amp = samples[i].clamp(0.05, 1.0);
+      final double y = bottomY - (amp * usableHeight);
+      if (i == 0) {
+        fullPath.moveTo(x, y);
+      } else {
+        final double prevX = (i - 1) * stepX;
+        final double prevY =
+            bottomY - (samples[i - 1].clamp(0.05, 1.0) * usableHeight);
+        final double midX = (prevX + x) / 2;
+        fullPath.cubicTo(midX, prevY, midX, y, x, y);
+      }
+    }
+
+    final Paint inactivePaint = Paint()
+      ..color = inactiveColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(fullPath, inactivePaint);
+
+    final double playX = (size.width * progress.clamp(0.0, 1.0));
+    if (playX > 0) {
+      canvas.save();
+      canvas.clipRect(Rect.fromLTWH(0, 0, playX, size.height));
+
+      final Path fillPath = Path.from(fullPath)
+        ..lineTo(size.width, bottomY)
+        ..lineTo(0, bottomY)
+        ..close();
+      final Paint fillPaint = Paint()
+        ..color = activeColor.withValues(alpha: 0.14)
+        ..style = PaintingStyle.fill;
+      canvas.drawPath(fillPath, fillPaint);
+
+      final Paint activePaint = Paint()
+        ..color = activeColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(fullPath, activePaint);
+      canvas.restore();
+    }
+
+    if (showPlayhead) {
+      final Paint headPaint = Paint()
+        ..color = activeColor
+        ..strokeWidth = 1.8;
+      canvas.drawLine(
+        Offset(playX, 1),
+        Offset(playX, size.height - 1),
+        headPaint,
+      );
+      canvas.drawCircle(
+        Offset(playX, size.height / 2),
+        3.2,
+        Paint()..color = activeColor,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VolumeLineGraphPainter oldDelegate) {
+    return oldDelegate.samples != samples ||
+        oldDelegate.progress != progress ||
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.inactiveColor != inactiveColor ||
+        oldDelegate.showPlayhead != showPlayhead;
   }
 }

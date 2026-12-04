@@ -8,7 +8,6 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:asmita_society/core/constants/design_system.dart';
-import 'package:asmita_society/core/widgets/app_skeleton.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 
 /// Categories of camera failure for user-friendly error recovery.
@@ -24,6 +23,7 @@ enum CameraErrorKind {
 class AsmitaCameraScreen extends StatefulWidget {
   final String title;
   final String subtitle;
+  final String frameHint;
   final CameraLensDirection preferredLensDirection;
   final bool defaultMirrored;
 
@@ -31,6 +31,7 @@ class AsmitaCameraScreen extends StatefulWidget {
     super.key,
     this.title = 'Live Security Photo',
     this.subtitle = 'Position visitor inside the frame and take photo',
+    this.frameHint = 'Align visitor face here',
     this.preferredLensDirection = CameraLensDirection.back,
     this.defaultMirrored = true,
   });
@@ -40,6 +41,7 @@ class AsmitaCameraScreen extends StatefulWidget {
     BuildContext context, {
     String title = 'Live Security Photo',
     String subtitle = 'Position visitor inside the frame and take photo',
+    String frameHint = 'Align visitor face here',
     CameraLensDirection preferredLensDirection = CameraLensDirection.back,
     bool defaultMirrored = true,
   }) {
@@ -49,6 +51,7 @@ class AsmitaCameraScreen extends StatefulWidget {
         builder: (_) => AsmitaCameraScreen(
           title: title,
           subtitle: subtitle,
+          frameHint: frameHint,
           preferredLensDirection: preferredLensDirection,
           defaultMirrored: defaultMirrored,
         ),
@@ -615,9 +618,9 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
                         color: Colors.black.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Text(
-                        'Align visitor face here',
-                        style: TextStyle(
+                      child: Text(
+                        widget.frameHint,
+                        style: const TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 11,
                           color: Colors.white,
@@ -726,7 +729,16 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
                 color: Colors.white,
               ),
               child: _isTakingPicture
-                  ? Center(child: AsmitaSkeleton.circle(size: 24))
+                  ? const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AsmitaPalette.deepNavy,
+                        ),
+                      ),
+                    )
                   : Center(
                       child: Icon(
                         Icons.camera_alt_rounded,
@@ -811,16 +823,24 @@ class _AsmitaCameraScreenState extends State<AsmitaCameraScreen>
   }
 
   Widget _buildLoadingView() {
-    return Center(
-      child: AsmitaSkeleton(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AsmitaSkeleton.circle(size: 40),
-            const SizedBox(height: 16),
-            AsmitaSkeleton.text(width: 140, height: 14),
-          ],
-        ),
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+          SizedBox(height: 16),
+          Text(
+            'Initializing camera...',
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13,
+              color: Colors.white70,
+            ),
+          ),
+        ],
       ),
     );
   }

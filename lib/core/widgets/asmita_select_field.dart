@@ -128,18 +128,33 @@ class AsmitaSelectField<T> extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (prefixIcon != null) ...[
+                  if (selected?.icon != null) ...[
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: ((selected!.iconColor == null || selected.iconColor == AsmitaPalette.deepNavy)
+                                ? AsmitaPalette.primary(context)
+                                : selected.iconColor!)
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        selected.icon,
+                        size: 16,
+                        color: enabled
+                            ? ((selected.iconColor == null || selected.iconColor == AsmitaPalette.deepNavy)
+                                ? AsmitaPalette.primary(context)
+                                : selected.iconColor!)
+                            : AsmitaPalette.textSecondary(context),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ] else if (prefixIcon != null) ...[
                     Icon(
                       prefixIcon,
                       size: 20,
-                      color: enabled ? AsmitaPalette.deepNavy : AsmitaPalette.textLight,
-                    ),
-                    const SizedBox(width: 10),
-                  ] else if (selected?.icon != null) ...[
-                    Icon(
-                      selected!.icon,
-                      size: 20,
-                      color: selected.iconColor ?? AsmitaPalette.deepNavy,
+                      color: enabled ? AsmitaPalette.primary(context) : AsmitaPalette.textSecondary(context),
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -164,14 +179,14 @@ class AsmitaSelectField<T> extends StatelessWidget {
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       color: enabled
-                          ? AsmitaPalette.deepNavy.withValues(alpha: 0.08)
+                          ? AsmitaPalette.primary(context).withValues(alpha: 0.12)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: enabled ? AsmitaPalette.deepNavy : AsmitaPalette.textLight,
+                      color: enabled ? AsmitaPalette.primary(context) : AsmitaPalette.textSecondary(context),
                     ),
                   ),
                 ],
@@ -338,14 +353,14 @@ class _SelectSheetContentState<T> extends State<_SelectSheetContent<T>> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AsmitaPalette.deepNavy.withValues(alpha: isDark ? 0.2 : 0.08)
+                                ? AsmitaPalette.primary(context).withValues(alpha: isDark ? 0.18 : 0.08)
                                 : (isDark
                                     ? AsmitaPalette.surfaceDark
                                     : Theme.of(context).colorScheme.surface),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSelected
-                                  ? AsmitaPalette.deepNavy
+                                  ? AsmitaPalette.primary(context)
                                   : (isDark ? AsmitaPalette.borderGreyDark : AsmitaPalette.borderGrey.withValues(alpha: 0.8)),
                               width: isSelected ? 1.5 : 1.0,
                             ),
@@ -357,14 +372,18 @@ class _SelectSheetContentState<T> extends State<_SelectSheetContent<T>> {
                                   width: 38,
                                   height: 38,
                                   decoration: BoxDecoration(
-                                    color: (item.iconColor ?? AsmitaPalette.deepNavy)
-                                        .withValues(alpha: 0.12),
+                                    color: ((item.iconColor == null || item.iconColor == AsmitaPalette.deepNavy)
+                                            ? AsmitaPalette.primary(context)
+                                            : item.iconColor!)
+                                        .withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(
                                     item.icon,
                                     size: 20,
-                                    color: item.iconColor ?? AsmitaPalette.deepNavy,
+                                    color: (item.iconColor == null || item.iconColor == AsmitaPalette.deepNavy)
+                                        ? AsmitaPalette.primary(context)
+                                        : item.iconColor!,
                                   ),
                                 ),
                                 const SizedBox(width: 12),

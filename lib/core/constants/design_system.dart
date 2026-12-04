@@ -96,12 +96,87 @@ class AsmitaTheme {
       dividerColor: AsmitaPalette.borderGrey,
       colorScheme: const ColorScheme.light(
         primary: AsmitaPalette.deepNavy,
+        onPrimary: Colors.white,
         secondary: Color(0xFF3B4D9B),
         secondaryContainer: Color(0xFFE8ECF8),
         onSecondaryContainer: AsmitaPalette.deepNavy,
         error: AsmitaPalette.actionRed,
         surface: AsmitaPalette.surfaceLight,
+        onSurface: AsmitaPalette.textDark,
+        onSurfaceVariant: AsmitaPalette.textLight,
         outline: AsmitaPalette.borderGrey,
+      ),
+      cardTheme: CardThemeData(
+        color: AsmitaPalette.surfaceLight,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AsmitaPalette.borderGrey),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AsmitaPalette.borderGrey,
+        thickness: 1,
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: AsmitaPalette.textLight,
+        textColor: AsmitaPalette.textDark,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AsmitaPalette.surfaceLight,
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 13.5,
+          color: AsmitaPalette.textLight,
+        ),
+        labelStyle: GoogleFonts.montserrat(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: AsmitaPalette.textDark,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.borderGrey),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.borderGrey),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.deepNavy, width: 1.5),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AsmitaPalette.deepNavy,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AsmitaPalette.deepNavy,
+          side: const BorderSide(color: AsmitaPalette.borderGrey),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AsmitaPalette.deepNavy,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AsmitaPalette.surfaceLight,
+        modalBackgroundColor: AsmitaPalette.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
       chipTheme: ChipThemeData(
         checkmarkColor: Colors.white,
@@ -202,12 +277,80 @@ class AsmitaTheme {
       ),
       colorScheme: const ColorScheme.dark(
         primary: AsmitaPalette.deepNavyDark,
+        onPrimary: Colors.white,
         secondary: Color(0xFF5A75CD),
         secondaryContainer: Color(0xFF1E284A),
         onSecondaryContainer: Colors.white,
         error: AsmitaPalette.actionRedDark,
         surface: AsmitaPalette.surfaceDark,
+        onSurface: AsmitaPalette.textDarkModeMain,
+        onSurfaceVariant: AsmitaPalette.textDarkModeMuted,
         outline: AsmitaPalette.borderGreyDark,
+      ),
+      cardTheme: CardThemeData(
+        color: AsmitaPalette.surfaceDark,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AsmitaPalette.borderGreyDark),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AsmitaPalette.borderGreyDark,
+        thickness: 1,
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: AsmitaPalette.textDarkModeMuted,
+        textColor: AsmitaPalette.textDarkModeMain,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AsmitaPalette.surfaceDark,
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 13.5,
+          color: AsmitaPalette.textDarkModeMuted,
+        ),
+        labelStyle: GoogleFonts.montserrat(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: AsmitaPalette.textDarkModeMain,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.borderGreyDark),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.borderGreyDark),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AsmitaPalette.deepNavyDark, width: 1.5),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF2563EB),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AsmitaPalette.textDarkModeMain,
+          side: const BorderSide(color: AsmitaPalette.borderGreyDark),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AsmitaPalette.deepNavyDark,
+        ),
       ),
       chipTheme: ChipThemeData(
         checkmarkColor: Colors.white,
