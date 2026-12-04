@@ -48,9 +48,14 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
   final Map<int, String> _processingActions = {};
   Timer? _tickerTimer;
   final GlobalKey _kpiRowKey = GlobalKey();
+  final GlobalKey _totalCardKey = GlobalKey();
   final GlobalKey _pendingCardKey = GlobalKey();
+  final GlobalKey _approvedCardKey = GlobalKey();
+  final GlobalKey _insideCardKey = GlobalKey();
   final GlobalKey _firstVisitorCardKey = GlobalKey();
   final GlobalKey _updatePtmKey = GlobalKey();
+  final GlobalKey _searchBarKey = GlobalKey();
+  final GlobalKey _fabKey = GlobalKey();
   final GlobalKey _checkInKey = GlobalKey();
 
   @override
@@ -75,15 +80,25 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
   Future<void> _maybeShowTour() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || !widget.isActive) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     AsmitaCoachMark.showIfFirstTime(
       context,
       storageKey: 'has_seen_coach_mark_visits_passes',
       steps: [
+        if (_searchBarKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _searchBarKey,
+            title: 'Search Visits & Passes',
+            description:
+                'Quickly find any visitor by name, company, pass code, or vehicle number.',
+          ),
         AsmitaCoachMarkStep(
-          targetKey: _kpiRowKey,
-          title: 'Visits & Passes Overview',
+          targetKey: _totalCardKey,
+          title: 'Total Visits',
           description:
-              'Filter visits by Total, Pending approval, Approved, or currently Inside.',
+              'View all scheduled, pending, approved, and active visitor passes in one place.',
         ),
         AsmitaCoachMarkStep(
           targetKey: _pendingCardKey,
@@ -92,11 +107,24 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
               'Tap Pending to review and approve or decline incoming visitor requests.',
         ),
         AsmitaCoachMarkStep(
-          targetKey: _firstVisitorCardKey,
-          title: 'Visitor Pass Card',
+          targetKey: _approvedCardKey,
+          title: 'Approved Passes',
           description:
-              'View visitor details, tap QR to open the digital pass, or copy the Security Key.',
+              'Filter passes that are approved and awaiting visitor arrival at the gate.',
         ),
+        AsmitaCoachMarkStep(
+          targetKey: _insideCardKey,
+          title: 'Currently Inside',
+          description:
+              'Track visitors who have checked in and are currently on campus.',
+        ),
+        if (_firstVisitorCardKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _firstVisitorCardKey,
+            title: 'Visitor Pass Card',
+            description:
+                'View visitor details, tap QR to open the digital pass, or copy the Security Key.',
+          ),
         if (_updatePtmKey.currentContext != null)
           AsmitaCoachMarkStep(
             targetKey: _updatePtmKey,
@@ -110,6 +138,14 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
             title: 'Check In Visitor',
             description:
                 'Tap Check In to mark the visitor as arrived inside the premises.',
+          ),
+        if (_fabKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _fabKey,
+            title: 'Quick Pre-Approve',
+            description:
+                'Tap + anytime to pre-approve a visitor, delivery, cab, or contractor.',
+            isCircle: true,
           ),
       ],
     );
@@ -252,6 +288,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
           bottom: AsmitaBottomNavBar.fabBottomPadding(context),
         ),
         child: FloatingActionButton(
+          key: _fabKey,
           heroTag: null,
           onPressed: () => _showPreApproveModal(context),
           tooltip: isStaff ? 'New Walk-in' : 'Schedule',
@@ -416,6 +453,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                             ],
                           ),
                           child: TextField(
+                            key: _searchBarKey,
                             controller: _searchController,
                             onChanged: (val) =>
                                 setState(() => _searchQuery = val.trim()),
@@ -633,6 +671,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
       key: _kpiRowKey,
       children: [
         Expanded(
+          key: _totalCardKey,
           child: _buildKpiCard(
             context,
             label: 'Total',
@@ -661,6 +700,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
+          key: _approvedCardKey,
           child: _buildKpiCard(
             context,
             label: 'Approved',
@@ -674,6 +714,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
+          key: _insideCardKey,
           child: _buildKpiCard(
             context,
             label: 'Inside',

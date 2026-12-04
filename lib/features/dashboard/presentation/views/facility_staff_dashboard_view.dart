@@ -102,6 +102,9 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   Future<void> _showFacilityCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (widget.visits == null) {
       try {
         final visitState = context.read<IndustrialVisitBloc>().state;

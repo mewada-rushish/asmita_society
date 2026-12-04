@@ -725,19 +725,19 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                       final floor = (dept['floor_number'] ?? dept['floor'] ?? 'General').toString();
                       final deptId = dept['id'] is int ? dept['id'] as int : int.tryParse(dept['id']?.toString() ?? '');
                       final floorLabel = floor.toLowerCase().contains('floor') ? floor : 'Floor $floor';
-                      final card = Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _buildDeptCard(
-                          title: name,
-                          floor: floorLabel,
-                          cabins: 'Explore Staff',
-                          icon: _iconForDept(name),
-                          departmentId: deptId,
-                        ),
+                      final card = _buildDeptCard(
+                        title: name,
+                        floor: floorLabel,
+                        cabins: 'Explore Staff',
+                        icon: _iconForDept(name),
+                        departmentId: deptId,
                       );
-                      return idx == 0
-                          ? KeyedSubtree(key: _firstDeptCardKey, child: card)
-                          : card;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: idx == 0
+                            ? KeyedSubtree(key: _firstDeptCardKey, child: card)
+                            : card,
+                      );
                     })
                   else ...[
                     KeyedSubtree(

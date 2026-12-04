@@ -30,12 +30,14 @@ class EmployeeRegistryScreen extends StatefulWidget {
   final int? societyId;
   final ValueChanged<int>? onNavigateToTab;
   final bool isEmbedded;
+  final VoidCallback? onDataLoaded;
 
   const EmployeeRegistryScreen({
     super.key,
     this.societyId,
     this.onNavigateToTab,
     this.isEmbedded = false,
+    this.onDataLoaded,
   });
 
   static Future<int?> open(
@@ -72,6 +74,90 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
   String _selectedFloor = 'All Floors';
   String _selectedDepartment = 'All Departments';
   String _selectedMovementFilter = 'PENDING'; // 'PENDING' | 'OUT' | 'IN' | 'ALL'
+  bool _hasTriggeredTour = false;
+  final GlobalKey _searchBarKey = GlobalKey();
+  final GlobalKey _pendingKpiKey = GlobalKey();
+  final GlobalKey _inKpiKey = GlobalKey();
+  final GlobalKey _outKpiKey = GlobalKey();
+  final GlobalKey _allKpiKey = GlobalKey();
+  final GlobalKey _firstStaffCardKey = GlobalKey();
+  final GlobalKey _firstCheckInBtnKey = GlobalKey();
+
+  bool get isRegistryLoaded => !_isLoading;
+  GlobalKey get searchBarKey => _searchBarKey;
+  GlobalKey get pendingKpiKey => _pendingKpiKey;
+  GlobalKey get inKpiKey => _inKpiKey;
+  GlobalKey get outKpiKey => _outKpiKey;
+  GlobalKey get allKpiKey => _allKpiKey;
+  GlobalKey get firstStaffCardKey => _firstStaffCardKey;
+  GlobalKey get firstCheckInBtnKey => _firstCheckInBtnKey;
+
+  Future<void> _maybeShowTour() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _isLoading || _hasTriggeredTour || widget.isEmbedded) {
+      return;
+    }
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (AsmitaCoachMark.isShowing) return;
+    final steps = <AsmitaCoachMarkStep>[
+      if (_searchBarKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _searchBarKey,
+          title: 'Search Staff',
+          description:
+              'Quickly find any employee by name, department, or role.',
+        ),
+      if (_pendingKpiKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _pendingKpiKey,
+          title: 'Pending Check-In',
+          description:
+              'View staff members who have not checked in yet today.',
+        ),
+      if (_inKpiKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _inKpiKey,
+          title: 'Inside Campus',
+          description: 'Filter staff members currently inside the property.',
+        ),
+      if (_outKpiKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _outKpiKey,
+          title: 'Checked Out',
+          description: 'Filter staff members who have checked out today.',
+        ),
+      if (_allKpiKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _allKpiKey,
+          title: 'All Staff',
+          description:
+              'View the complete staff directory regardless of movement status.',
+        ),
+      if (_firstStaffCardKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _firstStaffCardKey,
+          title: 'Staff Card',
+          description:
+              'View role, floor, and live attendance status for each employee.',
+        ),
+      if (_firstCheckInBtnKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _firstCheckInBtnKey,
+          title: 'Check In / Check Out',
+          description:
+              'Tap Check In or Check Out to open the confirmation form, choose Real-Time or Custom Time, and record gate movement.',
+        ),
+    ];
+    if (steps.isEmpty) return;
+    _hasTriggeredTour = true;
+    await AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_employee_registry',
+      steps: steps,
+    );
+  }
 
   // In-memory session log for movement: employee_id -> {status: 'IN' | 'OUT', time: DateTime}
   static final Map<int, Map<String, dynamic>> _sessionMovementLog = {};
@@ -455,27 +541,43 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
     DateTime selectedDateTime = DateTime.now();
     bool useCurrentTime = true;
     bool isSubmitting = false;
+    final realTimeKey = GlobalKey();
+    final customTimeKey = GlobalKey();
     final confirmBtnKey = GlobalKey();
     bool coachScheduled = false;
 
     showAsmitaBottomSheet(
       context: context,
       title: isCheckIn ? 'Check In Employee' : 'Check Out Employee',
+      subtitle: empName,
       child: StatefulBuilder(
         builder: (dialogCtx, setDialogState) {
             if (!coachScheduled) {
               coachScheduled = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                await Future.delayed(const Duration(milliseconds: 380));
                 if (!dialogCtx.mounted) return;
                 AsmitaCoachMark.showIfFirstTime(
                   dialogCtx,
                   storageKey: 'has_seen_coach_mark_employee_checkin_sheet',
                   steps: [
                     AsmitaCoachMarkStep(
+                      targetKey: realTimeKey,
+                      title: 'Log Current Time (Real-Time)',
+                      description:
+                          'Use the current clock time automatically to log an immediate ${isCheckIn ? "check-in" : "check-out"}.',
+                    ),
+                    AsmitaCoachMarkStep(
+                      targetKey: customTimeKey,
+                      title: 'Select Custom Time',
+                      description:
+                          'Tap here to pick a specific hour and minute when logging an earlier or delayed ${isCheckIn ? "entry" : "exit"}.',
+                    ),
+                    AsmitaCoachMarkStep(
                       targetKey: confirmBtnKey,
                       title: 'Confirm ${isCheckIn ? "Check-in" : "Check-out"}',
                       description:
-                          'Choose Real-Time or Custom Time above, then tap Confirm to verify your gate location and record the movement.',
+                          'Tap Confirm to verify your gate location and record the movement.',
                     ),
                   ],
                 );
@@ -483,7 +585,6 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
             }
             final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
             final actionColor = isCheckIn ? AsmitaPalette.successGreen : const Color(0xFFDC2626);
-            final actionTitle = isCheckIn ? 'Check In Employee' : 'Check Out Employee';
 
             return Padding(
               padding: EdgeInsets.only(
@@ -493,67 +594,9 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: actionColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            isCheckIn ? Icons.login_rounded : Icons.logout_rounded,
-                            color: actionColor,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                actionTitle,
-                                style: const TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              Text(
-                                empName,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(dialogCtx).textTheme.bodySmall?.color,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                          onPressed: () => Navigator.pop(dialogCtx),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          splashRadius: 20,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
                     // Option 1: Real-time
                     InkWell(
+                      key: realTimeKey,
                       onTap: () => setDialogState(() => useCurrentTime = true),
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
@@ -607,6 +650,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
 
                     // Option 2: Custom Picked Time (iPhone Style Cupertino Picker)
                     InkWell(
+                      key: customTimeKey,
                       onTap: () async {
                         setDialogState(() => useCurrentTime = false);
                         final picked = await _showIosTimePicker(dialogCtx, selectedDateTime);
@@ -1254,6 +1298,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                         ),
                       ),
                       child: TextField(
+                        key: _searchBarKey,
                         controller: _searchController,
                         textAlignVertical: TextAlignVertical.center,
                         style: TextStyle(
@@ -1654,7 +1699,18 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                         final showInButton = isPendingFilter || isOutFilter;
                         final showOutButton = isInFilter;
 
+                        if (idx == 0 && !_isLoading) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted) return;
+                            if (widget.isEmbedded) {
+                              widget.onDataLoaded?.call();
+                            } else if (!_hasTriggeredTour) {
+                              _maybeShowTour();
+                            }
+                          });
+                        }
                         return Container(
+                          key: idx == 0 ? _firstStaffCardKey : null,
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(16),
@@ -2076,18 +2132,24 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
 
                                       // Right: Action Button
                                       if (showInButton)
-                                        _buildMovementActionButton(
-                                          emp: emp,
-                                          isCheckIn: true,
-                                          isDark: isDark,
-                                          compact: false,
+                                        KeyedSubtree(
+                                          key: idx == 0 ? _firstCheckInBtnKey : null,
+                                          child: _buildMovementActionButton(
+                                            emp: emp,
+                                            isCheckIn: true,
+                                            isDark: isDark,
+                                            compact: false,
+                                          ),
                                         ),
                                       if (showOutButton)
-                                        _buildMovementActionButton(
-                                          emp: emp,
-                                          isCheckIn: false,
-                                          isDark: isDark,
-                                          compact: false,
+                                        KeyedSubtree(
+                                          key: idx == 0 ? _firstCheckInBtnKey : null,
+                                          child: _buildMovementActionButton(
+                                            emp: emp,
+                                            isCheckIn: false,
+                                            isDark: isDark,
+                                            compact: false,
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -2164,6 +2226,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
     return Row(
       children: [
         Expanded(
+          key: _pendingKpiKey,
           child: _buildKpiCard(
             context,
             label: 'Pending',
@@ -2175,6 +2238,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
         ),
         const SizedBox(width: 6),
         Expanded(
+          key: _inKpiKey,
           child: _buildKpiCard(
             context,
             label: 'In',
@@ -2186,6 +2250,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
         ),
         const SizedBox(width: 6),
         Expanded(
+          key: _outKpiKey,
           child: _buildKpiCard(
             context,
             label: 'Out',
@@ -2197,6 +2262,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
         ),
         const SizedBox(width: 6),
         Expanded(
+          key: _allKpiKey,
           child: _buildKpiCard(
             context,
             label: 'All',

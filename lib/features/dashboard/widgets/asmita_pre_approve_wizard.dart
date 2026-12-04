@@ -1041,6 +1041,36 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
   final GlobalKey _purposeKey = GlobalKey();
   final GlobalKey _visitorCountKey = GlobalKey();
   final GlobalKey _generatePassBtnKey = GlobalKey();
+  final GlobalKey _guestFrequencyKey = GlobalKey();
+  final GlobalKey _scheduleMeetKey = GlobalKey();
+  final GlobalKey _guestVehicleKey = GlobalKey();
+  final GlobalKey _guestPurposeKey = GlobalKey();
+  final GlobalKey _vipPassKey = GlobalKey();
+  final GlobalKey _guestCountKey = GlobalKey();
+  final GlobalKey _guestSubmitBtnKey = GlobalKey();
+  final GlobalKey _deliveryCompanyKey = GlobalKey();
+  final GlobalKey _deliveryOrderIdKey = GlobalKey();
+  final GlobalKey _surpriseDeliveryKey = GlobalKey();
+  final GlobalKey _cabProviderKey = GlobalKey();
+  final GlobalKey _cabPlateKey = GlobalKey();
+  final GlobalKey _cabPurposeKey = GlobalKey();
+  final GlobalKey _safePickupKey = GlobalKey();
+  final GlobalKey _helpNameKey = GlobalKey();
+  final GlobalKey _helpMobileKey = GlobalKey();
+  final GlobalKey _helpPurposeKey = GlobalKey();
+  final GlobalKey _entryValidityKey = GlobalKey();
+  final Set<String> _shownCategoryTours = {};
+  final GlobalKey _freqDaysKey = GlobalKey();
+  final GlobalKey _freqValidityKey = GlobalKey();
+  final GlobalKey _freqTimeSlotKey = GlobalKey();
+  final GlobalKey _freqCompanyKey = GlobalKey();
+  final GlobalKey _freqGuestNameKey = GlobalKey();
+  final GlobalKey _freqGuestMobileKey = GlobalKey();
+  final GlobalKey _freqDatesKey = GlobalKey();
+  final GlobalKey _freqGuestCountKey = GlobalKey();
+  final GlobalKey _freqVipPassKey = GlobalKey();
+  final GlobalKey _freqSubmitBtnKey = GlobalKey();
+  final Set<String> _shownFrequentTours = {};
   final List<GlobalKey> _categoryItemKeys = List.generate(4, (_) => GlobalKey());
   bool _formCoachShown = false;
   bool _categoryCoachShown = false;
@@ -1468,10 +1498,26 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       }
     }
 
-    final startTimeStr =
-        '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00';
-    final endTimeStr =
-        '${_selectedEndTime.hour.toString().padLeft(2, '0')}:${_selectedEndTime.minute.toString().padLeft(2, '0')}:00';
+    final nowLocal = DateTime.now();
+    final onceNonGuestEnd = nowLocal.add(Duration(hours: _selectedDurationHours));
+    final effectiveStartDt = _selectedCategory == 'Guest'
+        ? combinedStartTime
+        : (isOnce ? nowLocal : _selectedDate);
+    final effectiveEndDt = _selectedCategory == 'Guest'
+        ? (isOnce
+            ? combinedStartTime.add(const Duration(hours: 24))
+            : combinedEndTime)
+        : (isOnce
+            ? onceNonGuestEnd
+            : _selectedDate.add(const Duration(days: 180)));
+
+    String fmtTime(DateTime dt) =>
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:00';
+    String fmtDate(DateTime dt) =>
+        '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+    final startTimeStr = isOnce ? fmtTime(effectiveStartDt) : '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00';
+    final endTimeStr = isOnce ? fmtTime(effectiveEndDt) : '${_selectedEndTime.hour.toString().padLeft(2, '0')}:${_selectedEndTime.minute.toString().padLeft(2, '0')}:00';
 
     final flat = selectedFlats.isNotEmpty ? selectedFlats.first : null;
     final fallbackTowerId = flat?.towerId ?? _effectiveTowerId ?? 2;
@@ -1542,26 +1588,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       'delivery_company': isDelivery ? companyName : null,
       'delivery_order_id': isDelivery ? _orderIdController.text.trim() : null,
       'vehicle_number': _cabNoController.text.trim().toUpperCase(),
+      'vehicle_photo_base64': isDelivery ? null : _capturedVehiclePhotoBase64,
       'purpose': invitePurpose,
       'max_guest_count': isDelivery ? 1 : (_selectedCategory == 'Guest' ? _guestCount : 1),
-      'valid_from': _selectedCategory == 'Guest'
-          ? combinedStartTime.toIso8601String()
-          : (isOnce
-                ? DateTime.now().toIso8601String()
-                : _selectedDate.toIso8601String()),
-      'valid_to': _selectedCategory == 'Guest'
-          ? (isOnce
-                ? combinedStartTime
-                      .add(const Duration(hours: 24))
-                      .toIso8601String()
-                : combinedEndTime.toIso8601String())
-          : (isOnce
-                ? DateTime.now()
-                      .add(Duration(hours: _selectedDurationHours))
-                      .toIso8601String()
-                : _selectedDate
-                      .add(const Duration(days: 180))
-                      .toIso8601String()),
+      'valid_from': fmtDate(effectiveStartDt),
+      'valid_to': fmtDate(effectiveEndDt),
+      'start_time': startTimeStr,
+      'end_time': endTimeStr,
       'is_private': isCabOrVehicle
           ? _secureCabMode
           : _surpriseDelivery,
@@ -1676,9 +1709,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               .watch<GuardGateBloc>()
               .state
               .isSubmitting;
-          return Stack(
-            children: [
-              AnimatedSize(
+          final isSubmitting = state is VisitorLoading || isGuardSubmitting;
+          return AbsorbPointer(
+            absorbing: isSubmitting,
+            child: AnimatedOpacity(
+              opacity: isSubmitting ? 0.65 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              child: AnimatedSize(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeInOutCubic,
                 alignment: Alignment.topCenter,
@@ -1687,58 +1724,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   child: _buildCurrentStep(),
                 ),
               ),
-              if (state is VisitorLoading || isGuardSubmitting)
-                Positioned.fill(
-                  child: Container(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Theme.of(context).dividerColor.withValues(alpha: 0.4),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 18,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFF60A5FA)
-                                    : AsmitaPalette.deepNavy,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Text(
-                              isGuardSubmitting ? 'Generating Digital Pass...' : 'Submitting Pass...',
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           );
         },
       ),
@@ -2284,6 +2270,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
         // 2. Segmented Pill TabBar with clear active contrast
         Container(
+          key: _guestFrequencyKey,
           height: 48,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
@@ -2350,81 +2337,195 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     return _buildOnceLayout();
   }
 
+  void _scheduleFrequentlyTour(String category) {
+    if (_shownFrequentTours.contains(category)) return;
+    _shownFrequentTours.add(category);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 280));
+      if (!mounted ||
+          _tabController.index != 1 ||
+          _selectedCategory != category) {
+        return;
+      }
+      if (AsmitaCoachMark.isShowing) return;
+
+      final slug = category.toLowerCase().replaceAll(' ', '_');
+      final steps = <AsmitaCoachMarkStep>[
+        if (_freqDaysKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqDaysKey,
+            title: 'Days of Week',
+            description:
+                'Choose which days of the week this recurring pass is active.',
+          ),
+        if (_freqValidityKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqValidityKey,
+            title: 'Pass Validity',
+            description:
+                'Set how long this recurring schedule remains valid (e.g., 1 month, 6 months).',
+          ),
+        if (_freqTimeSlotKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqTimeSlotKey,
+            title: 'Daily Time Slot',
+            description:
+                'Select the allowed entry start and end time window for each active day.',
+          ),
+        if (_freqCompanyKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqCompanyKey,
+            title: 'Company / Partner',
+            description: 'Select the company or service partner name.',
+          ),
+        if (_freqGuestNameKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqGuestNameKey,
+            title: 'Guest / Visitor Name',
+            description: 'Optional: enter the recurring guest\'s name.',
+          ),
+        if (_freqGuestMobileKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqGuestMobileKey,
+            title: 'Mobile Number',
+            description:
+                'Optional: add a 10-digit mobile number to share their pass.',
+          ),
+        if (_freqDatesKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqDatesKey,
+            title: 'Arrival & Departure Dates',
+            description: 'Set the start and end dates for this recurring visit.',
+          ),
+        if (_freqGuestCountKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqGuestCountKey,
+            title: 'Number of Guests',
+            description:
+                'Adjust the total number of guests covered by this pass.',
+          ),
+        if (_freqVipPassKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqVipPassKey,
+            title: 'VIP Pass',
+            description:
+                'Mark as VIP for priority reception and fast-track gate entry.',
+          ),
+        if (_freqSubmitBtnKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _freqSubmitBtnKey,
+            title: 'Authorize Entry',
+            description:
+                'Tap here once details are filled to create the recurring pass.',
+          ),
+      ];
+      if (steps.isEmpty) return;
+      await AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_preapprove_frequent_$slug',
+        steps: steps,
+      );
+    });
+  }
+
   Widget _buildFrequentlyTabPane() {
+    _scheduleFrequentlyTour(_selectedCategory);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildBottomSheetTrigger(
-          label: 'Select Days of Week',
-          value: _selectedDaysOfWeek,
-          onTap: _showDaysOfWeekPickerSheet,
-        ),
-        const SizedBox(height: 16),
-        _buildBottomSheetTrigger(
-          label: 'Select Validity',
-          value: _frequentValidity,
-          onTap: _showValidityPickerSheet,
-        ),
-        SizedBox(height: 16),
-        Text(
-          'Select time slot',
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurface,
+        KeyedSubtree(
+          key: _freqDaysKey,
+          child: _buildBottomSheetTrigger(
+            label: 'Select Days of Week',
+            value: _selectedDaysOfWeek,
+            onTap: _showDaysOfWeekPickerSheet,
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
+        const SizedBox(height: 16),
+        KeyedSubtree(
+          key: _freqValidityKey,
+          child: _buildBottomSheetTrigger(
+            label: 'Select Validity',
+            value: _frequentValidity,
+            onTap: _showValidityPickerSheet,
+          ),
+        ),
+        SizedBox(height: 16),
+        Column(
+          key: _freqTimeSlotKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _buildBottomSheetTrigger(
-                value: _selectedTime.format(context),
-                onTap: () => _showTimePickerSheet(isEndTime: false),
-                isPill: true,
+            Text(
+              'Select time slot',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildBottomSheetTrigger(
-                value: _selectedEndTime.format(context),
-                onTap: () => _showTimePickerSheet(isEndTime: true),
-                isPill: true,
-              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildBottomSheetTrigger(
+                    value: _selectedTime.format(context),
+                    onTap: () => _showTimePickerSheet(isEndTime: false),
+                    isPill: true,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildBottomSheetTrigger(
+                    value: _selectedEndTime.format(context),
+                    onTap: () => _showTimePickerSheet(isEndTime: true),
+                    isPill: true,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         const SizedBox(height: 16),
         if (_selectedCategory != 'Guest') ...[
-          _buildBottomSheetTrigger(
-            label: 'Company Name',
-            value: _selectedCompany == 'Other' && _customCompanyName.isNotEmpty
-                ? _customCompanyName
-                : _selectedCompany,
-            onTap: _showCompanySelectionSheet,
+          KeyedSubtree(
+            key: _freqCompanyKey,
+            child: _buildBottomSheetTrigger(
+              label: 'Company Name',
+              value: _selectedCompany == 'Other' && _customCompanyName.isNotEmpty
+                  ? _customCompanyName
+                  : _selectedCompany,
+              onTap: _showCompanySelectionSheet,
+            ),
           ),
           const SizedBox(height: 24),
         ],
         if (_selectedCategory == 'Guest') ...[
-          AsmitaTextField(
-            controller: _visitorNameController,
-            label: 'Guest / Visitor Name (Optional)',
-            hint: 'e.g., John Doe / Partner',
-            icon: Icons.person_outline_rounded,
-            textCapitalization: TextCapitalization.words,
+          KeyedSubtree(
+            key: _freqGuestNameKey,
+            child: AsmitaTextField(
+              controller: _visitorNameController,
+              label: 'Guest / Visitor Name (Optional)',
+              hint: 'e.g., John Doe / Partner',
+              icon: Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+            ),
           ),
           const SizedBox(height: 14),
-          AsmitaTextField(
-            controller: _mobileNumberController,
-            label: 'Mobile Number (Optional)',
-            hint: '10-digit number',
-            icon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            maxLength: 10,
+          KeyedSubtree(
+            key: _freqGuestMobileKey,
+            child: AsmitaTextField(
+              controller: _mobileNumberController,
+              label: 'Mobile Number (Optional)',
+              hint: '10-digit number',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+            ),
           ),
           const SizedBox(height: 16),
           Row(
+            key: _freqDatesKey,
             children: [
               Expanded(
                 child: _buildBottomSheetTrigger(
@@ -2445,6 +2546,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           ),
           SizedBox(height: 16),
           Row(
+            key: _freqGuestCountKey,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -2493,10 +2595,16 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             ],
           ),
           const SizedBox(height: 12),
-          _buildVipPassToggle(),
+          KeyedSubtree(
+            key: _freqVipPassKey,
+            child: _buildVipPassToggle(),
+          ),
           const SizedBox(height: 16),
         ],
-        _buildPrimaryButton(label: 'Authorize Entry', onPressed: _submitInvite),
+        KeyedSubtree(
+          key: _freqSubmitBtnKey,
+          child: _buildPrimaryButton(label: 'Authorize Entry', onPressed: _submitInvite),
+        ),
       ],
     );
   }
@@ -2693,10 +2801,9 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         if (isCabOrVehicle) ...[
           _buildCabProviderSelector(),
           const SizedBox(height: 16),
-          AsmitaIndianVehiclePlateField(
-            controller: _cabNoController,
-            label: 'Vehicle Registration Number',
-            isRequired: true,
+          KeyedSubtree(
+            key: _vehicleNumberKey,
+            child: _buildVehicleInputTabsSection(isRequired: true),
           ),
           const SizedBox(height: 16),
         ] else if (!isDelivery) ...[
@@ -3663,6 +3770,169 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     );
   }
 
+  void _scheduleCategoryFormTour(String category) {
+    if (_shownCategoryTours.contains(category)) return;
+    _shownCategoryTours.add(category);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 280));
+      if (!mounted || _selectedCategory != category) return;
+      if (AsmitaCoachMark.isShowing) return;
+
+      late final String storageKey;
+      late final List<AsmitaCoachMarkStep> steps;
+
+      if (category == 'Delivery') {
+        storageKey = 'has_seen_coach_mark_preapprove_delivery_form';
+        steps = [
+          if (_guestFrequencyKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestFrequencyKey,
+              title: 'Invite Frequency',
+              description:
+                  'Choose Once for a single delivery or Frequently for recurring deliveries.',
+            ),
+          if (_deliveryCompanyKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _deliveryCompanyKey,
+              title: 'Delivery Partner',
+              description:
+                  'Select the courier or delivery app (e.g., Amazon, Zomato, Swiggy).',
+            ),
+          if (_deliveryOrderIdKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _deliveryOrderIdKey,
+              title: 'Delivery / Order ID',
+              description:
+                  'Optional: add your order or tracking ID for quick gate verification.',
+            ),
+          if (_surpriseDeliveryKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _surpriseDeliveryKey,
+              title: 'Surprise Delivery',
+              description:
+                  'Enable to keep this delivery discreet without alerting other members.',
+            ),
+          if (_entryValidityKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _entryValidityKey,
+              title: 'Entry Validity Window',
+              description: 'Choose how long this one-time gate pass stays valid.',
+            ),
+          if (_guestSubmitBtnKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestSubmitBtnKey,
+              title: 'Authorize Entry',
+              description:
+                  'Tap here once details are filled to generate the delivery pass.',
+            ),
+        ];
+      } else if (category == 'Cab') {
+        storageKey = 'has_seen_coach_mark_preapprove_cab_form';
+        steps = [
+          if (_guestFrequencyKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestFrequencyKey,
+              title: 'Invite Frequency',
+              description:
+                  'Choose Once for a single cab entry or Frequently for regular rides.',
+            ),
+          if (_cabProviderKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _cabProviderKey,
+              title: 'Cab Provider',
+              description:
+                  'Select the cab or ride service (e.g., Uber, Ola, Private Cab).',
+            ),
+          if (_cabPlateKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _cabPlateKey,
+              title: 'Vehicle Registration',
+              description:
+                  'Enter the cab\'s license plate number for fast gate verification.',
+            ),
+          if (_cabPurposeKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _cabPurposeKey,
+              title: 'Purpose of Visit',
+              description: 'Select or enter the reason for the cab entry.',
+            ),
+          if (_safePickupKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _safePickupKey,
+              title: 'Safe Pickup Mode',
+              description:
+                  'Enable to direct the cab to nearest parking without sharing unit details.',
+            ),
+          if (_entryValidityKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _entryValidityKey,
+              title: 'Entry Validity Window',
+              description: 'Choose how long this one-time gate pass stays valid.',
+            ),
+          if (_guestSubmitBtnKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestSubmitBtnKey,
+              title: 'Authorize Entry',
+              description:
+                  'Tap here once details are filled to authorize cab entry.',
+            ),
+        ];
+      } else if (category == 'Visiting Help') {
+        storageKey = 'has_seen_coach_mark_preapprove_help_form';
+        steps = [
+          if (_guestFrequencyKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestFrequencyKey,
+              title: 'Invite Frequency',
+              description:
+                  'Choose Once for a single visit or Frequently for recurring staff/help.',
+            ),
+          if (_helpNameKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _helpNameKey,
+              title: 'Technician / Contractor Name',
+              description: 'Enter the service provider or technician\'s name.',
+            ),
+          if (_helpMobileKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _helpMobileKey,
+              title: 'Mobile Number',
+              description:
+                  'Optional: add a 10-digit mobile number to send their gate pass.',
+            ),
+          if (_helpPurposeKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _helpPurposeKey,
+              title: 'Purpose of Visit',
+              description: 'Select or enter the maintenance or service purpose.',
+            ),
+          if (_entryValidityKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _entryValidityKey,
+              title: 'Entry Validity Window',
+              description: 'Choose how long this one-time gate pass stays valid.',
+            ),
+          if (_guestSubmitBtnKey.currentContext != null)
+            AsmitaCoachMarkStep(
+              targetKey: _guestSubmitBtnKey,
+              title: 'Authorize Entry',
+              description:
+                  'Tap here once details are filled to generate the entry pass.',
+            ),
+        ];
+      } else {
+        return;
+      }
+
+      if (steps.isEmpty) return;
+      await AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: storageKey,
+        steps: steps,
+      );
+    });
+  }
+
   Widget _buildOnceLayout() {
     final authState = context.read<AuthBloc>().state;
     final user = authState is AuthAuthenticated ? authState.user : null;
@@ -3674,17 +3944,30 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       children: [
         // DYNAMIC FEATURE BLOCK: Surprise Delivery & Delivery App Selector
         if (_selectedCategory == 'Delivery') ...[
-          _buildDeliveryCompanySelector(),
+          Builder(
+            builder: (_) {
+              _scheduleCategoryFormTour('Delivery');
+              return const SizedBox.shrink();
+            },
+          ),
+          KeyedSubtree(
+            key: _deliveryCompanyKey,
+            child: _buildDeliveryCompanySelector(),
+          ),
           const SizedBox(height: 16),
-          AsmitaTextField(
-            controller: _orderIdController,
-            label: 'Delivery / Order ID (Optional)',
-            hint: 'e.g. ZOM-1928, AMZ-982143',
-            icon: Icons.local_shipping_outlined,
-            textCapitalization: TextCapitalization.characters,
+          KeyedSubtree(
+            key: _deliveryOrderIdKey,
+            child: AsmitaTextField(
+              controller: _orderIdController,
+              label: 'Delivery / Order ID (Optional)',
+              hint: 'e.g. ZOM-1928, AMZ-982143',
+              icon: Icons.local_shipping_outlined,
+              textCapitalization: TextCapitalization.characters,
+            ),
           ),
           const SizedBox(height: 16),
           Builder(
+            key: _surpriseDeliveryKey,
             builder: (ctx) {
               final isDark = Theme.of(ctx).brightness == Brightness.dark;
               return GestureDetector(
@@ -3752,17 +4035,29 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
         // DYNAMIC FEATURE BLOCK: Secure Cab Identity
         if (_selectedCategory == 'Cab') ...[
-          _buildCabProviderSelector(),
-          const SizedBox(height: 16),
-          AsmitaIndianVehiclePlateField(
-            controller: _cabNoController,
-            label: 'Cab / Vehicle Registration Number',
-            isRequired: true,
+          Builder(
+            builder: (_) {
+              _scheduleCategoryFormTour('Cab');
+              return const SizedBox.shrink();
+            },
+          ),
+          KeyedSubtree(
+            key: _cabProviderKey,
+            child: _buildCabProviderSelector(),
           ),
           const SizedBox(height: 16),
-          _buildPurposeSection(),
+          KeyedSubtree(
+            key: _cabPlateKey,
+            child: _buildVehicleInputTabsSection(isRequired: true),
+          ),
+          const SizedBox(height: 16),
+          KeyedSubtree(
+            key: _cabPurposeKey,
+            child: _buildPurposeSection(),
+          ),
           const SizedBox(height: 16),
           GestureDetector(
+            key: _safePickupKey,
             onTap: () => setState(() => _secureCabMode = !_secureCabMode),
             behavior: HitTestBehavior.opaque,
             child: Container(
@@ -3822,29 +4117,47 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         ],
 
         if (_selectedCategory == 'Visiting Help') ...[
-          AsmitaTextField(
-            controller: _visitorNameController,
-            label: 'Technician / Contractor Name (Optional)',
-            hint: 'e.g., Raju Plumber / Urban Company',
-            icon: Icons.person_outline_rounded,
-            textCapitalization: TextCapitalization.words,
+          Builder(
+            builder: (_) {
+              _scheduleCategoryFormTour('Visiting Help');
+              return const SizedBox.shrink();
+            },
+          ),
+          KeyedSubtree(
+            key: _helpNameKey,
+            child: AsmitaTextField(
+              controller: _visitorNameController,
+              label: 'Technician / Contractor Name (Optional)',
+              hint: 'e.g., Raju Plumber / Urban Company',
+              icon: Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+            ),
           ),
           const SizedBox(height: 14),
-          AsmitaTextField(
-            controller: _mobileNumberController,
-            label: 'Mobile Number (Optional)',
-            hint: '10-digit number',
-            icon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            maxLength: 10,
+          KeyedSubtree(
+            key: _helpMobileKey,
+            child: AsmitaTextField(
+              controller: _mobileNumberController,
+              label: 'Mobile Number (Optional)',
+              hint: '10-digit number',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+            ),
           ),
           const SizedBox(height: 16),
-          _buildPurposeSection(),
+          KeyedSubtree(
+            key: _helpPurposeKey,
+            child: _buildPurposeSection(),
+          ),
           const SizedBox(height: 16),
         ],
 
         if (_selectedCategory == 'Guest') ...[
-          _buildScheduleMeetToggle(),
+          KeyedSubtree(
+            key: _scheduleMeetKey,
+            child: _buildScheduleMeetToggle(),
+          ),
           const SizedBox(height: 14),
           if (_isScheduleMeet) ...[
             _buildScheduleMeetDateTimeInputs(),
@@ -3861,18 +4174,68 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                     if (!mounted) return;
                     AsmitaCoachMark.showIfFirstTime(
                       context,
-                      storageKey: 'has_seen_coach_mark_walkin_form',
+                      storageKey: 'has_seen_coach_mark_preapprove_guest_form',
                       steps: [
+                        if (_guestFrequencyKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _guestFrequencyKey,
+                            title: 'Invite Frequency',
+                            description:
+                                'Choose Once for a single visit or Frequently for recurring guest access.',
+                          ),
+                        if (_scheduleMeetKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _scheduleMeetKey,
+                            title: 'Schedule a Meet',
+                            description:
+                                'Toggle on to set a specific visit date and arrival time window in advance.',
+                          ),
                         AsmitaCoachMarkStep(
                           targetKey: _visitorNameKey,
                           title: 'Visitor Name',
-                          description: 'Enter the visitor\'s full legal or corporate name.',
+                          description:
+                              'Enter the visitor\'s full legal or corporate name.',
                         ),
                         AsmitaCoachMarkStep(
                           targetKey: _mobileNumberKey,
                           title: 'Mobile Number',
-                          description: 'Add a 10-digit mobile number to send their digital pass.',
+                          description:
+                              'Optional: add a 10-digit mobile number to send their digital pass.',
                         ),
+                        if (_guestVehicleKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _guestVehicleKey,
+                            title: 'Vehicle Number',
+                            description:
+                                'Optional: enter the visitor\'s vehicle plate number for gate entry.',
+                          ),
+                        if (_guestPurposeKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _guestPurposeKey,
+                            title: 'Purpose of Visit',
+                            description: 'Select or enter the reason for the visit.',
+                          ),
+                        if (_vipPassKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _vipPassKey,
+                            title: 'VIP Pass',
+                            description:
+                                'Mark as VIP for priority reception and fast-track gate entry.',
+                          ),
+                        if (_guestCountKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _guestCountKey,
+                            title: 'Number of Guests',
+                            description:
+                                'Adjust the total number of guests arriving together.',
+                          ),
+                        if (_guestSubmitBtnKey.currentContext != null)
+                          AsmitaCoachMarkStep(
+                            targetKey: _guestSubmitBtnKey,
+                            title: 'Authorize Entry',
+                            description:
+                                'Tap here once details are filled to generate the gate pass.',
+                          ),
                       ],
                     );
                   });
@@ -3900,16 +4263,23 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             ),
           ),
           const SizedBox(height: 16),
-          AsmitaIndianVehiclePlateField(
-            controller: _cabNoController,
-            label: 'Vehicle Number (Optional)',
+          KeyedSubtree(
+            key: _guestVehicleKey,
+            child: _buildVehicleInputTabsSection(isRequired: false),
           ),
           const SizedBox(height: 16),
-          _buildPurposeSection(),
+          KeyedSubtree(
+            key: _guestPurposeKey,
+            child: _buildPurposeSection(),
+          ),
           const SizedBox(height: 16),
-          _buildVipPassToggle(),
+          KeyedSubtree(
+            key: _vipPassKey,
+            child: _buildVipPassToggle(),
+          ),
           const SizedBox(height: 16),
           Row(
+            key: _guestCountKey,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -3960,6 +4330,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
           SizedBox(height: 16),
         ] else ...[
           Row(
+            key: _entryValidityKey,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -4086,7 +4457,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
         ],
 
         const SizedBox(height: 24),
-        _buildPrimaryButton(label: 'Authorize Entry', onPressed: _submitInvite),
+        KeyedSubtree(
+          key: _guestSubmitBtnKey,
+          child: _buildPrimaryButton(
+            label: 'Authorize Entry',
+            onPressed: _submitInvite,
+          ),
+        ),
       ],
     );
   }
@@ -5651,28 +6028,66 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     required String label,
     required VoidCallback onPressed,
   }) {
+    final isVisitorLoading = context.watch<VisitorBloc>().state is VisitorLoading;
+    final isGuardSubmitting = context.watch<GuardGateBloc>().state.isSubmitting;
+    final isSubmitting = isVisitorLoading || isGuardSubmitting;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: SizedBox(
         width: double.infinity,
         height: 52,
         child: ElevatedButton(
-          onPressed: onPressed,
+          onPressed: isSubmitting ? null : onPressed,
           style: ElevatedButton.styleFrom(
             backgroundColor: AsmitaPalette.deepNavy,
+            disabledBackgroundColor:
+                AsmitaPalette.deepNavy.withValues(alpha: 0.8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
             elevation: 0,
           ),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'Montserrat',
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-            ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: isSubmitting
+                ? Row(
+                    key: const ValueKey('submitting'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        isGuardSubmitting
+                            ? 'Generating Pass...'
+                            : 'Authorizing...',
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(
+                    label,
+                    key: ValueKey(label),
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
           ),
         ),
       ),

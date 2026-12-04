@@ -97,6 +97,9 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
   Future<void> _showDirectorCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (widget.visits == null) {
       try {
         final visitStatus = context.read<IndustrialVisitBloc>().state.status;

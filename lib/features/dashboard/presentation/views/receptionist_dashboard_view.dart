@@ -19,6 +19,7 @@ import '../../../visitor_management/presentation/widgets/receptionist_reassign_s
 import '../../../visitor_management/presentation/widgets/check_in_verification_sheet.dart';
 import '../../../visitor_management/presentation/widgets/delivery_action_sheet.dart';
 import '../../../visitor_management/presentation/screens/guard_qr_scanner_screen.dart';
+import '../../../visitor_management/presentation/screens/employee_gate_attendance_scanner_screen.dart';
 import '../../../visitor_management/presentation/widgets/employee_registry_sheet.dart';
 import '../../../visitor_management/presentation/screens/receptionist_lobby_updates_screen.dart';
 import 'employee_dashboard_view.dart';
@@ -64,6 +65,9 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   Future<void> _showReceptionistCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (widget.visits == null) {
       try {
         final visitStatus = context.read<IndustrialVisitBloc>().state.status;
@@ -74,17 +78,20 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
       } catch (_) {}
     }
     if (_dutyBannerKey.currentContext == null) return;
+    final isGate = _isPropertyReceptionist;
+    final regState = isGate ? _registryKey.currentState : null;
+    if (isGate && (regState == null || !regState.isRegistryLoaded)) {
+      return;
+    }
     _hasTriggeredTour = true;
     final authState = context.read<AuthBloc>().state;
     if (authState is! AuthAuthenticated) return;
-    final isGate = _isPropertyReceptionist;
     final steps = [
       AsmitaCoachMarkStep(
         targetKey: _dutyBannerKey,
         title: 'Shift & Duty Status',
-        description: isGate
-            ? 'Toggle your gate desk status On Duty or Off Duty so incoming visitors route properly.'
-            : 'Toggle your floor desk status On Duty or Off Duty for floor-level visitor routing.',
+        description:
+            'Tap Check In / Check Out to scan the gate QR code and update your desk shift status.',
       ),
       AsmitaCoachMarkStep(
         targetKey: _qaWalkInKey,
@@ -111,6 +118,55 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
         title: 'BillPay',
         description: 'Access utility and society bill payments in one tap.',
       ),
+      if (isGate && regState != null) ...[
+        if (regState.searchBarKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.searchBarKey,
+            title: 'Search Staff',
+            description:
+                'Quickly find any employee by name, department, or role.',
+          ),
+        if (regState.pendingKpiKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.pendingKpiKey,
+            title: 'Pending Check-In',
+            description:
+                'View staff members who have not checked in yet today.',
+          ),
+        if (regState.inKpiKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.inKpiKey,
+            title: 'Inside Campus',
+            description: 'Filter staff members currently inside the property.',
+          ),
+        if (regState.outKpiKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.outKpiKey,
+            title: 'Checked Out',
+            description: 'Filter staff members who have checked out today.',
+          ),
+        if (regState.allKpiKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.allKpiKey,
+            title: 'All Staff',
+            description:
+                'View the complete staff directory regardless of movement status.',
+          ),
+        if (regState.firstStaffCardKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.firstStaffCardKey,
+            title: 'Staff Card',
+            description:
+                'View role, floor, and live attendance status for each employee.',
+          ),
+        if (regState.firstCheckInBtnKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: regState.firstCheckInBtnKey,
+            title: 'Check In / Check Out',
+            description:
+                'Tap Check In or Check Out to open the confirmation form, choose Real-Time or Custom Time, and record gate movement.',
+          ),
+      ],
       if (!isGate)
         AsmitaCoachMarkStep(
           targetKey: _tabBarKey,
@@ -212,6 +268,21 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   @override
   void dispose() {
     super.dispose();
+  }
+
+  void _openGateAttendanceScanner() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EmployeeGateAttendanceScannerScreen(
+          onAttendanceRecorded: () {
+            if (mounted) {
+              _handleToggleDuty(!_isOnDuty);
+            }
+          },
+        ),
+      ),
+    );
   }
 
   void _handleToggleDuty(bool val) {
@@ -549,7 +620,30 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Today's entries only (resets at 00:00)
-    final visits = rawVisits.where((v) => v.isForToday).toList();
+    var visits = rawVisits.where((v) => v.isForToday).toList();
+
+    // Floor Receptionists only see visitor entries for their assigned floor (or entries hosted by them)
+    if (!_isPropertyReceptionist) {
+      final authState = context.read<AuthBloc>().state;
+      if (authState is AuthAuthenticated) {
+        final rawFloor =
+            authState.user.roleDetails?['floor']?.toString().trim() ?? '';
+        final cleanUserFloor = rawFloor
+            .replaceFirst(RegExp(r'^floor\s*', caseSensitive: false), '')
+            .trim()
+            .toLowerCase();
+        if (cleanUserFloor.isNotEmpty) {
+          visits = visits.where((v) {
+            if (v.hostUserId == authState.user.userId) return true;
+            final vFloor = (v.floor ?? '')
+                .replaceFirst(RegExp(r'^floor\s*', caseSensitive: false), '')
+                .trim()
+                .toLowerCase();
+            return vFloor.isNotEmpty && vFloor == cleanUserFloor;
+          }).toList();
+        }
+      }
+    }
 
     // Tab 1: Ground Waiting List (Awaiting Host or inside lobby)
     final waitingList = visits.where((v) => v.isPending).toList();
@@ -608,6 +702,11 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                     EmployeeRegistryScreen(
                       key: _registryKey,
                       isEmbedded: true,
+                      onDataLoaded: () {
+                        if (mounted && !_hasTriggeredTour) {
+                          _showReceptionistCoachMark();
+                        }
+                      },
                       societyId:
                           (context.read<AuthBloc>().state is AuthAuthenticated)
                           ? (context.read<AuthBloc>().state
@@ -757,7 +856,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
             ),
             const SizedBox(width: 8),
             InkWell(
-              onTap: () => _handleToggleDuty(!_isOnDuty),
+              onTap: _openGateAttendanceScanner,
               borderRadius: BorderRadius.circular(20),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
@@ -780,9 +879,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      _isOnDuty
-                          ? Icons.check_circle_rounded
-                          : Icons.power_settings_new_rounded,
+                      Icons.qr_code_scanner_rounded,
                       size: 14,
                       color: _isOnDuty
                           ? AsmitaPalette.successGreen
@@ -790,7 +887,7 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      _isOnDuty ? 'On Duty' : 'Away',
+                      _isOnDuty ? 'Check Out' : 'Check In',
                       style: TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 11,

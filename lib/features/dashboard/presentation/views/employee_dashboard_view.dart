@@ -96,11 +96,13 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   final GlobalKey _qaPayBillsKey = GlobalKey();
   final GlobalKey _kpiRowKey = GlobalKey();
   final GlobalKey _firstVisitorCardKey = GlobalKey();
-  bool _hasTriggeredVisitorCardTour = false;
 
   Future<void> _showEmployeeCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (widget.visits == null) {
       try {
         final visitStatus = context.read<IndustrialVisitBloc>().state.status;
@@ -155,32 +157,13 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           title: 'Pay Bills',
           description: 'Access utility and society bill payments in one tap.',
         ),
-      ],
-    );
-    if (mounted && _firstVisitorCardKey.currentContext != null) {
-      await _showVisitorCardCoachMark();
-    }
-  }
-
-  Future<void> _showVisitorCardCoachMark() async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted ||
-        _hasTriggeredVisitorCardTour ||
-        AsmitaCoachMark.isShowing ||
-        _firstVisitorCardKey.currentContext == null) {
-      return;
-    }
-    _hasTriggeredVisitorCardTour = true;
-    await AsmitaCoachMark.showIfFirstTime(
-      context,
-      storageKey: 'has_seen_coach_mark_visitor_card',
-      steps: [
-        AsmitaCoachMarkStep(
-          targetKey: _firstVisitorCardKey,
-          title: 'Visitor Card',
-          description:
-              'Tap any visitor card to open the full pass, view details, or approve, deny, and manage entry.',
-        ),
+        if (_firstVisitorCardKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _firstVisitorCardKey,
+            title: 'Visitor Card',
+            description:
+                'Tap any visitor card to open the full pass, view details, or approve, deny, and manage entry.',
+          ),
       ],
     );
   }
@@ -830,15 +813,6 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
               _searchQuery.trim().isNotEmpty,
             )
           else ...[
-            if (!_hasTriggeredVisitorCardTour && !AsmitaCoachMark.isShowing)
-              Builder(
-                builder: (_) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) _showVisitorCardCoachMark();
-                  });
-                  return const SizedBox.shrink();
-                },
-              ),
             ...currentList.asMap().entries.map(
               (entry) => entry.key == 0
                   ? KeyedSubtree(

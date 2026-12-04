@@ -21,6 +21,8 @@ class AsmitaCoachMarkStep {
 }
 
 class AsmitaCoachMark {
+  /// Temporary testing flag: when true, all tours always show even if already seen.
+  static const bool forceShowAllForTesting = true;
   static bool _isShowing = false;
 
   static bool get isShowing => _isShowing;
@@ -43,9 +45,15 @@ class AsmitaCoachMark {
     }
     final effectiveKey =
         resolvedUserId != null ? '${storageKey}_u$resolvedUserId' : storageKey;
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(effectiveKey) == true) return;
-    await prefs.setBool(effectiveKey, true);
+    if (!context.mounted) return;
+    if (!TickerMode.of(context)) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    if (!forceShowAllForTesting) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(effectiveKey) == true) return;
+      await prefs.setBool(effectiveKey, true);
+    }
     if (!context.mounted) return;
     await show(context, steps: steps);
   }
@@ -134,22 +142,98 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.of(context).size;
+    final mq = MediaQuery.of(context);
+    final screen = mq.size;
+    final safeTop = mq.padding.top + 12;
+    final safeBottom = mq.padding.bottom + 12;
     final step = widget.steps[_index];
     final targetRect = _targetRect(step);
     final isLast = _index == widget.steps.length - 1;
 
     // Place the tooltip on whichever side of the target has more vertical room
-    final spaceBelow = targetRect != null ? (screen.height - targetRect.bottom) : 0.0;
-    final spaceAbove = targetRect != null ? targetRect.top : 0.0;
-    final placeBelow = targetRect == null || spaceBelow >= 240 || spaceBelow >= spaceAbove;
+    final spaceBelow =
+        targetRect != null ? (screen.height - safeBottom - targetRect.bottom) : 0.0;
+    final spaceAbove =
+        targetRect != null ? (targetRect.top - safeTop) : 0.0;
+    final placeBelow =
+        targetRect == null || spaceBelow >= 230 || spaceBelow >= spaceAbove;
 
+    const double arrowGap = 38.0;
     final arrowFromY = targetRect == null
         ? 0.0
-        : (placeBelow ? targetRect.bottom + 54 : targetRect.top - 54);
+        : (placeBelow
+            ? (targetRect.bottom + arrowGap - 4).clamp(safeTop, screen.height - safeBottom)
+            : (targetRect.top - arrowGap + 4).clamp(safeTop, screen.height - safeBottom));
     final arrowToY = targetRect == null
         ? 0.0
-        : (placeBelow ? targetRect.bottom + 8 : targetRect.top - 8);
+        : (placeBelow
+            ? (targetRect.bottom + 8).clamp(safeTop, screen.height - safeBottom)
+            : (targetRect.top - 8).clamp(safeTop, screen.height - safeBottom));
+
+    final tooltipContent = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: screen.width - 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            step.title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.montserrat(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            step.description,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              color: Colors.white.withValues(alpha: 0.92),
+              height: 1.38,
+            ),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton(
+            onPressed: _next,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF0F2E22),
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 11),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              isLast ? 'Got It' : 'Next (${_index + 1}/${widget.steps.length})',
+              style: GoogleFonts.montserrat(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (!isLast) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Skip tour',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: Colors.white70,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
 
     return Material(
       color: Colors.transparent,
@@ -181,73 +265,44 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
               ),
             ),
 
-          // Tooltip content
-          Positioned(
-            left: 28,
-            right: 28,
-            top: targetRect == null
-                ? screen.height * 0.35
-                : (placeBelow ? targetRect.bottom + 64 : null),
-            bottom: (targetRect != null && !placeBelow)
-                ? (screen.height - targetRect.top + 64)
-                : null,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  step.title,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    height: 1.2,
-                  ),
+          // Tooltip content constrained strictly within safe bounds and scaled if tight
+          if (targetRect == null)
+            Positioned(
+              left: 24,
+              right: 24,
+              top: safeTop,
+              bottom: safeBottom,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: tooltipContent,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  step.description,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: Colors.white.withValues(alpha: 0.9),
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                ElevatedButton(
-                  onPressed: _next,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF0F2E22),
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    isLast ? 'Got It' : 'Next (${_index + 1}/${widget.steps.length})',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (!isLast) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Skip tour',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              ),
+            )
+          else if (placeBelow)
+            Positioned(
+              left: 24,
+              right: 24,
+              top: (targetRect.bottom + arrowGap).clamp(safeTop, screen.height - safeBottom - 80),
+              bottom: safeBottom,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: tooltipContent,
+              ),
+            )
+          else
+            Positioned(
+              left: 24,
+              right: 24,
+              top: safeTop,
+              bottom: (screen.height - targetRect.top + arrowGap).clamp(safeBottom, screen.height - safeTop - 80),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomCenter,
+                child: tooltipContent,
+              ),
             ),
-          ),
         ],
       ),
     );
