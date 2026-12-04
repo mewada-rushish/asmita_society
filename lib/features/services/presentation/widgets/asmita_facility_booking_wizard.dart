@@ -143,27 +143,14 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
 
   // Removed unused _activitySpecificFields (now dynamically loaded from backend)
 
-  final List<Map<String, dynamic>> _facilitiesData = [
-    {'id': 'banquet_hall', 'label': 'Banquet Hall', 'type': 'event', 'icon': Icons.celebration_rounded, 'available': true, 'maxFamily': 500, 'maxOutside': 500, 'maxTotal': 1000, 'timeSlots': ['10:00 AM - 04:00 PM', '06:00 PM - 12:00 AM'], 'bookingOptions': ['Birthday Party', 'Wedding', 'Reception', 'Get Together']},
-    {'id': 'pool', 'label': 'Swimming Pool', 'type': 'activity', 'icon': Icons.pool_rounded, 'available': false, 'maxFamily': 5, 'maxOutside': 2, 'maxTotal': 7, 'timeSlots': ['06:00 AM - 07:00 AM', '07:00 AM - 08:00 AM']},
-    {'id': 'gym', 'label': 'Community Gym', 'type': 'activity', 'icon': Icons.fitness_center_rounded, 'available': true, 'maxFamily': 2, 'maxOutside': 10, 'maxTotal': 2, 'timeSlots': ['06:00 AM - 08:00 AM', '06:00 PM - 08:00 PM']},
-    {'id': 'yoga_studio', 'label': 'Yoga Studio', 'type': 'activity', 'icon': Icons.self_improvement_rounded, 'available': true, 'maxFamily': 15, 'maxOutside': 5, 'maxTotal': 20, 'timeSlots': ['06:00 AM - 07:00 AM', '07:00 AM - 08:00 AM']},
-  ];
   bool get _isBookingType {
-    if (widget.initialAmenity != null) {
-      final type = widget.initialAmenity!.type.toLowerCase();
-      return type == 'booking' || type == 'event';
-    }
-    final facility = _facilitiesData.firstWhere((f) => f['label'] == _selectedFacility, orElse: () => _facilitiesData.first);
-    return facility['type'] == 'booking' || facility['type'] == 'event';
+    final type = (_resolveSelectedAmenity()?.type ?? 'booking').toLowerCase();
+    return type == 'booking' || type == 'event';
   }
 
   bool get _needsApproval {
-    if (widget.initialAmenity != null) {
-      return widget.initialAmenity!.type.toLowerCase() == 'event';
-    }
-    final facility = _facilitiesData.firstWhere((f) => f['label'] == _selectedFacility, orElse: () => _facilitiesData.first);
-    return facility['type'] == 'event';
+    final type = (_resolveSelectedAmenity()?.type ?? '').toLowerCase();
+    return type == 'event';
   }
 
   bool get _isCorporateOrMeetingRoom {
@@ -248,7 +235,11 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   }
 
   bool _validateForm() {
-    return _formKey.currentState?.validate() ?? true;
+    final valid = _formKey.currentState?.validate() ?? true;
+    if (valid) {
+      _formKey.currentState?.save();
+    }
+    return valid;
   }
 
   void _reviewBooking() {
@@ -257,7 +248,21 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
       AsmitaToast.show(context, message: 'Please accept the Terms & Conditions.', type: AsmitaToastType.error);
       return;
     }
-    
+
+    if (_isBookingType) {
+      final purposeText = _bookingPurpose == 'Other'
+          ? (_customBookingPurpose ?? '').trim()
+          : (_bookingPurpose ?? '').trim();
+      if (purposeText.isEmpty) {
+        AsmitaToast.show(
+          context,
+          message: 'Please enter or select the purpose of booking.',
+          type: AsmitaToastType.error,
+        );
+        return;
+      }
+    }
+
     if (_bookingDate == null || _selectedTimeSlot == null) {
       AsmitaToast.show(context, message: 'Please select an available date and time slot.', type: AsmitaToastType.error);
       return;
@@ -436,7 +441,16 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AmenitiesBloc, AmenitiesState>(
+    final canPopWizard =
+        _currentStep == 0 || _currentStep == 3 || !widget.showRoomPicker;
+    return PopScope(
+      canPop: canPopWizard,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentStep > 0 && _currentStep < 3) {
+          _prevStep();
+        }
+      },
+      child: BlocConsumer<AmenitiesBloc, AmenitiesState>(
       listenWhen: (previous, current) => previous.isSubmittingBooking != current.isSubmittingBooking,
       listener: (context, state) {
         if (!state.isSubmittingBooking) {
@@ -469,6 +483,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           ),
         );
       },
+    ),
     );
   }
 
@@ -567,9 +582,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   Widget _buildFacilitySelection() {
     final amenitiesState = context.watch<AmenitiesBloc>().state;
     final availableAmenities = amenitiesState.amenities;
-
-    // Use dynamic amenities from backend if available, otherwise fallback to _facilitiesData
-    final hasBackendAmenities = availableAmenities.isNotEmpty;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -585,13 +598,18 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           style: TextStyle(fontFamily: 'Poppins', fontSize: 13, color: Theme.of(context).textTheme.bodyMedium?.color),
         ),
         const SizedBox(height: 20),
-        if (hasBackendAmenities)
-          ListView.separated(
+        if (availableAmenities.isNotEmpty)
+          GridView.builder(
             key: _roomListKey,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.2,
+            ),
             itemCount: availableAmenities.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final amenity = availableAmenities[index];
               final isSelected = _selectedFacility == amenity.name;
@@ -607,141 +625,35 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                 },
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.08)
                         : Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
-                      width: isSelected ? 2.0 : 1.2,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).dividerColor,
+                      width: isSelected ? 2.0 : 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.03),
                         blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      )
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _facilityIconForName(amenity.name),
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              amenity.name,
-                              style: TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: availability.color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    availability.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: availability.color,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 14,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AsmitaPalette.textDarkModeMuted
-                            : AsmitaPalette.textLight,
+                        offset: const Offset(0, 4),
                       ),
                     ],
-                  ),
-                ),
-              );
-            },
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, 
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
-            ),
-            itemCount: _facilitiesData.length,
-            itemBuilder: (context, index) {
-              final facility = _facilitiesData[index];
-              final isAvailable = facility['available'] as bool;
-              return InkWell(
-                onTap: () {
-                  if (isAvailable) {
-                    setState(() {
-                      _selectedFacility = facility['label'] as String;
-                    });
-                    _nextStep();
-                  } else {
-                    AsmitaToast.show(context, message: '${facility['label']} is currently unavailable.', type: AsmitaToastType.info);
-                  }
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Theme.of(context).dividerColor, width: 1.5),
-                    boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 4))],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Icon(
-                        facility['icon'] as IconData,
-                        color: isAvailable
+                        _facilityIconForName(amenity.name),
+                        color: availability.isAvailable
                             ? Theme.of(context).colorScheme.primary
-                            : (Theme.of(context).brightness == Brightness.dark
+                            : (isDark
                                 ? AsmitaPalette.textDarkModeMuted
                                 : AsmitaPalette.textLight),
                         size: 28,
@@ -750,22 +662,46 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            facility['label'] as String,
+                            amenity.name,
                             style: TextStyle(
                               fontFamily: 'Montserrat',
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: isAvailable
+                              color: availability.isAvailable
                                   ? Theme.of(context).colorScheme.primary
-                                  : (Theme.of(context).brightness == Brightness.dark
+                                  : (isDark
                                       ? AsmitaPalette.textDarkModeMuted
                                       : AsmitaPalette.textLight),
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            isAvailable ? 'Available' : 'Unavailable',
-                            style: TextStyle(fontFamily: 'Poppins', fontSize: 11, fontWeight: FontWeight.w600, color: isAvailable ? Theme.of(context).colorScheme.primary : Theme.of(context).textTheme.bodyMedium?.color),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: availability.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  availability.label,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: availability.color,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -774,6 +710,26 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                 ),
               );
             },
+          )
+        else if (amenitiesState.status == AmenitiesStatus.loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 36),
+            child: Center(
+              child: Text(
+                'No rooms or facilities configured yet.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),
+              ),
+            ),
           ),
       ],
     );
@@ -1003,6 +959,35 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.showRoomPicker) ...[
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: _prevStep,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12.0, top: 4.0, bottom: 4.0),
+                    child: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    'Booking Details',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           if (_isBookingType) 
             _buildHallBookingCard() 
           else ...[
@@ -1135,6 +1120,18 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
               validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
             ),
           ],
+          const SizedBox(height: 16),
+        ] else ...[
+          _buildTextField(
+            'Purpose of Meeting / Booking',
+            hintText: 'E.g., Client Meeting, Team Sync',
+            isRequired: true,
+            initialValue: _bookingPurpose == 'Other'
+                ? _customBookingPurpose
+                : _bookingPurpose,
+            onChanged: (v) => _bookingPurpose = v.trim(),
+            onSaved: (v) => _bookingPurpose = v?.trim(),
+          ),
           const SizedBox(height: 16),
         ],
         Row(
@@ -1353,7 +1350,12 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           child: _buildIOSList([
               _buildReviewRow('Facility', _selectedFacility),
               if (_isBookingType) ...[
-                _buildReviewRow('Purpose', _bookingPurpose == 'Other' ? _customBookingPurpose ?? 'Other' : _bookingPurpose ?? ''),
+                _buildReviewRow(
+                  'Purpose',
+                  _bookingPurpose == 'Other'
+                      ? (_customBookingPurpose ?? 'Other').trim()
+                      : (_bookingPurpose ?? '').trim(),
+                ),
                 _buildReviewRow('Expected Guests', _expectedGuests.toString()),
               ],
               _buildReviewRow('Date', _bookingDate != null ? _formatDate(_bookingDate!) : ''),
@@ -1881,26 +1883,12 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   void _showPurposePickerSheet() {
     String? tempPurpose = _bookingPurpose;
     String? tempCustom = _customBookingPurpose;
-    
-    final facility = _facilitiesData.firstWhere((f) => f['label'] == _selectedFacility, orElse: () => _facilitiesData.first);
-    List<Map<String, dynamic>> options = [];
-    
-    // Look up the actual amenity model from the state based on the current selection
-    AmenityModel? currentAmenity = widget.initialAmenity;
-    if (currentAmenity == null || currentAmenity.name != _selectedFacility) {
-      final state = context.read<AmenitiesBloc>().state;
-      try {
-        currentAmenity = state.amenities.firstWhere((a) => a.name.toLowerCase() == _selectedFacility.toLowerCase());
-      } catch (_) {}
-    }
-    
-    if (currentAmenity != null && currentAmenity.bookingOptions.isNotEmpty) {
-      options = List<Map<String, dynamic>>.from(currentAmenity.bookingOptions);
-    } else {
-      // Fallback for mock data (hardcoded strings)
-      final fallbackStrings = List<String>.from(facility['bookingOptions'] ?? []);
-      options = fallbackStrings.map<Map<String, dynamic>>((s) => <String, dynamic>{'label': s, 'icon': ''}).toList();
-    }
+
+    final currentAmenity = _resolveSelectedAmenity();
+    final List<Map<String, dynamic>> options =
+        (currentAmenity != null && currentAmenity.bookingOptions.isNotEmpty)
+            ? List<Map<String, dynamic>>.from(currentAmenity.bookingOptions)
+            : <Map<String, dynamic>>[];
     
     if (!options.any((opt) => opt['label'] == 'Other')) {
       options.add(<String, dynamic>{'label': 'Other', 'icon': 'ellipsis'});
@@ -2088,43 +2076,52 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
             final amenity = amenities[index];
             final isSelected = selectedName == amenity.name;
 
-            // Extract floor from customFields or name
+            // Extract floor from amenity.floor, customFields, or name
             String? floorText;
-            try {
-              final cf = amenity.customFields;
-              if (cf.isNotEmpty) {
-                final flEntry = cf.firstWhere(
-                  (c) => c['key'] == 'floor' || c['label']?.toString().toLowerCase() == 'floor',
-                  orElse: () => <String, dynamic>{},
-                );
-                if (flEntry['value'] != null) {
-                  floorText = 'Floor ${flEntry['value']}';
-                }
+            final rawFloor = (amenity.floor ?? '').trim();
+            if (rawFloor.isNotEmpty) {
+              if (rawFloor.toUpperCase() == 'G' || rawFloor == '0') {
+                floorText = 'Ground Floor';
+              } else if (rawFloor.toLowerCase().contains('floor')) {
+                floorText = rawFloor;
+              } else {
+                floorText = 'Floor $rawFloor';
               }
-            } catch (_) {}
+            }
+            if (floorText == null) {
+              try {
+                final cf = amenity.customFields;
+                if (cf.isNotEmpty) {
+                  final flEntry = cf.firstWhere(
+                    (c) =>
+                        c['key'] == 'floor' ||
+                        c['label']?.toString().toLowerCase() == 'floor',
+                    orElse: () => <String, dynamic>{},
+                  );
+                  if (flEntry['value'] != null &&
+                      flEntry['value'].toString().trim().isNotEmpty) {
+                    floorText = 'Floor ${flEntry['value']}';
+                  }
+                }
+              } catch (_) {}
+            }
 
             if (floorText == null) {
-              final nameMatch = RegExp(r'Floor\s*(\d+|G)', caseSensitive: false).firstMatch(amenity.name);
+              final nameMatch = RegExp(
+                r'Floor\s*(\d+|G)',
+                caseSensitive: false,
+              ).firstMatch(amenity.name);
               if (nameMatch != null) {
                 final fNum = nameMatch.group(1);
-                floorText = fNum?.toUpperCase() == 'G' ? 'Ground Floor' : 'Floor $fNum';
-              } else if (amenity.name.contains('Boardroom')) {
-                floorText = 'Floor 1';
-              } else if (amenity.name.contains('Conference')) {
-                floorText = 'Floor 2';
+                floorText =
+                    fNum?.toUpperCase() == 'G' ? 'Ground Floor' : 'Floor $fNum';
               }
             }
 
             // Clean display name by trimming any redundant trailing "(Floor X)"
             final displayName = amenity.name.replaceAll(RegExp(r'\s*\(Floor\s*\d+\)', caseSensitive: false), '').trim();
 
-            IconData icon = Icons.meeting_room_rounded;
-            final lower = amenity.name.toLowerCase();
-            if (lower.contains('conference') || lower.contains('meeting')) {
-              icon = Icons.groups_rounded;
-            } else if (lower.contains('desk') || lower.contains('pod')) {
-              icon = Icons.desk_rounded;
-            }
+            final icon = _facilityIconForName(amenity.name);
 
             return Material(
               color: Colors.transparent,
@@ -2432,9 +2429,8 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
     );
     final openMins = openTod.hour * 60 + openTod.minute;
     final closeMins = closeTod.hour * 60 + closeTod.minute;
-    final slotMins = amenity.slotDurationMinutes < 60
-        ? 60
-        : amenity.slotDurationMinutes;
+    final rawSlotMins = amenity.slotDurationMinutes ?? 60;
+    final slotMins = rawSlotMins < 60 ? 60 : rawSlotMins;
     final now = DateTime.now().add(const Duration(minutes: 30));
     final roundedNowMins = ((now.hour * 60 + now.minute + 29) ~/ 30) * 30;
     int startMins = roundedNowMins < openMins ? openMins : roundedNowMins;
@@ -2582,15 +2578,6 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
 
     int durationMinutes = durationOptions.first['minutes'] as int;
 
-    List<TimeOfDay> buildSlotBatches(int durMinutes) {
-      final List<TimeOfDay> list = [];
-      final stepMins = minSlotMins > 60 ? minSlotMins : 30;
-      for (int m = openMins; m + durMinutes <= closeMins; m += stepMins) {
-        list.add(TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60));
-      }
-      return list;
-    }
-
     bool isSlotBooked(TimeOfDay start, int durMinutes) {
       if (activeAmenity == null || activeAmenity.bookedSlots.isEmpty) {
         return false;
@@ -2617,6 +2604,25 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
         }
       }
       return false;
+    }
+
+    List<TimeOfDay> buildSlotBatches(int durMinutes) {
+      final List<TimeOfDay> list = [];
+      final stepMins = minSlotMins > 60 ? minSlotMins : 30;
+      final targetDate = _bookingDate ?? DateTime.now();
+      final now = DateTime.now();
+      final isToday = targetDate.year == now.year &&
+          targetDate.month == now.month &&
+          targetDate.day == now.day;
+      final nowMins = now.hour * 60 + now.minute;
+
+      for (int m = openMins; m + durMinutes <= closeMins; m += stepMins) {
+        if (isToday && m <= nowMins) continue;
+        final tod = TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60);
+        if (isSlotBooked(tod, durMinutes)) continue;
+        list.add(tod);
+      }
+      return list;
     }
 
     String formatSlot(TimeOfDay start, int durMinutes) {
@@ -2714,93 +2720,113 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                     crossAxisCount: 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
-                    childAspectRatio: 2.8,
+                    childAspectRatio: 2.25,
                   ),
                   itemCount: slotBatches.length,
                   itemBuilder: (ctx, index) {
                     final slotTime = slotBatches[index];
                     final slotString = formatSlot(slotTime, durationMinutes);
-                    final singleStart = slotString.split(' - ').first;
-                    final booked = isSlotBooked(slotTime, durationMinutes);
+                    final parts = slotString.split(' - ');
+                    final startText = parts.first;
+                    final endText = parts.length > 1 ? parts.last : '';
 
-                    final isSelected = !booked &&
-                        (_selectedTimeSlot == slotString ||
-                            _selectedTimeSlot == singleStart);
+                    final isSelected = _selectedTimeSlot == slotString ||
+                        _selectedTimeSlot == startText;
 
             return InkWell(
-              onTap: booked
-                  ? null
-                  : () {
-                      setState(() {
-                        _selectedTimeSlot = slotString;
-                      });
-                      Navigator.pop(ctx);
-                    },
-              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                setState(() {
+                  _selectedTimeSlot = slotString;
+                });
+                Navigator.pop(ctx);
+              },
+              borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: booked
-                      ? (isDark
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFFF1F5F9))
-                      : isSelected
-                          ? Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
-                          : (isDark ? const Color(0xFF1E293B) : Colors.white),
-                  borderRadius: BorderRadius.circular(12),
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.08)
+                      : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: booked
-                        ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))
-                        : isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
                     width: isSelected ? 1.8 : 1.0,
                   ),
-                  boxShadow: booked
-                      ? []
-                      : [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
-                            blurRadius: 3,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      booked ? Icons.block_rounded : Icons.schedule_rounded,
-                      size: 15,
-                      color: booked
-                          ? (isDark ? Colors.white24 : Colors.black26)
-                          : isSelected
-                              ? Theme.of(context).colorScheme.primary
-                              : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.14)
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                      ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        slotString,
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          decoration: booked ? TextDecoration.lineThrough : null,
-                          fontSize: 11,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.primary
-                              : (isDark ? Colors.white : const Color(0xFF1E293B)),
-                          letterSpacing: -0.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            startText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'to $endText',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.85)
+                                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (isSelected) ...[
                       const SizedBox(width: 4),
-                      Icon(Icons.check_circle_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 17,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ],
                   ],
                 ),

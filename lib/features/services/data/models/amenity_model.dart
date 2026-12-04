@@ -18,10 +18,10 @@ class AmenityModel extends Equatable {
   final double outsiderFee;
   final String? openingTime;
   final String? closingTime;
-  final int slotDurationMinutes;
+  final int? slotDurationMinutes;
   final int? maxBookingHours;
   final int? advanceBookingDays;
-  final double bookingFee;
+  final double? bookingFee;
   final String? towerName;
   final String? floor;
 
