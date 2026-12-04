@@ -97,6 +97,15 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
   Future<void> _showDirectorCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (widget.visits == null) {
+      try {
+        final visitStatus = context.read<IndustrialVisitBloc>().state.status;
+        if (visitStatus == IndustrialVisitBlocStatus.initial ||
+            visitStatus == IndustrialVisitBlocStatus.loading) {
+          return;
+        }
+      } catch (_) {}
+    }
     if (_heroCardKey.currentContext == null) return;
     _hasTriggeredTour = true;
     AsmitaCoachMark.showIfFirstTime(
@@ -123,12 +132,6 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
               'Pre-approve visitors, book meeting rooms, scan gate QR codes, or pay bills in one tap.',
         ),
         AsmitaCoachMarkStep(
-          targetKey: _kpiRowKey,
-          title: 'Visitor Overview',
-          description:
-              'Tap Total, Pending, Approved, or Inside to filter and manage visitor passes.',
-        ),
-        AsmitaCoachMarkStep(
           targetKey: _waitingGridKey,
           title: 'Waiting Queue',
           description:
@@ -149,9 +152,13 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
           context.read<AuthBloc?>()?.add(const AuthRefreshProfileRequested());
         } catch (_) {}
         try {
-          context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
+          final bloc = context.read<IndustrialVisitBloc>();
+          bloc.add(const LoadIndustrialVisits());
+          if (bloc.state.status != IndustrialVisitBlocStatus.initial &&
+              bloc.state.status != IndustrialVisitBlocStatus.loading) {
+            _showDirectorCoachMark();
+          }
         } catch (_) {}
-        _showDirectorCoachMark();
       });
 
       // Periodic background sync so newly arrived walk-ins & decisions reflect silently without flashes
@@ -572,6 +579,13 @@ class _DirectorDashboardViewState extends State<DirectorDashboardView> {
 
     return BlocConsumer<IndustrialVisitBloc, IndustrialVisitState>(
       listener: (context, state) {
+        if (state.status != IndustrialVisitBlocStatus.loading &&
+            state.status != IndustrialVisitBlocStatus.initial &&
+            !_hasTriggeredTour) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _showDirectorCoachMark();
+          });
+        }
         if (state.status == IndustrialVisitBlocStatus.actionSuccess &&
             state.successMessage != null) {
           AsmitaToast.show(

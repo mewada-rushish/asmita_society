@@ -16,13 +16,13 @@ import '../constants/design_system.dart';
 import '../../features/auth/bloc/auth_bloc.dart';
 import '../../features/auth/bloc/auth_state.dart';
 import '../../features/visitor_management/data/models/industrial_visit_model.dart';
+import 'asmita_coach_mark.dart';
 import 'asmita_toast.dart';
 
 class VisitorPassDetailsBody extends StatelessWidget {
   final IndustrialVisitModel visit;
-  final GlobalKey _ticketCardKey = GlobalKey();
 
-  VisitorPassDetailsBody({super.key, required this.visit});
+  const VisitorPassDetailsBody({super.key, required this.visit});
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -230,43 +230,52 @@ class VisitorPassDetailsBody extends StatelessWidget {
       visit.createdAt ?? visit.createdAt ?? visit.checkInAt,
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. Dark Navy Boarding Pass Card
-                RepaintBoundary(
-                  key: _ticketCardKey,
-                  child: _buildBoardingPassCard(
-                    context,
-                    passCode: passCode,
-                    qrPayload: qrPayload,
-                    destinationTitle: destinationTitle,
-                    destinationSub: destinationSub,
-                  ),
+    return _PassSheetTourHost(
+      builder: (context, ticketKey, infoKey, activityKey, shareKey) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                physics: const ClampingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Dark Navy Boarding Pass Card
+                    RepaintBoundary(
+                      key: ticketKey,
+                      child: _buildBoardingPassCard(
+                        context,
+                        passCode: passCode,
+                        qrPayload: qrPayload,
+                        destinationTitle: destinationTitle,
+                        destinationSub: destinationSub,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 2. PASS INFORMATION Card
+                    KeyedSubtree(
+                      key: infoKey,
+                      child: _buildInfoCard(context, isDark, passCode),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 3. ACTIVITY & TIMESTAMPS Card
+                    KeyedSubtree(
+                      key: activityKey,
+                      child: _buildActivityCard(context, isDark, activityDate),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-
-                // 2. PASS INFORMATION Card
-                _buildInfoCard(context, isDark, passCode),
-                const SizedBox(height: 16),
-
-                // 3. ACTIVITY & TIMESTAMPS Card
-                _buildActivityCard(context, isDark, activityDate),
-              ],
+              ),
             ),
-          ),
-        ),
 
-        // 4. Pinned Bottom CTA (only for the pass creator/host)
-        if (_canSharePass(context))
-          Container(
+            // 4. Pinned Bottom CTA (only for the pass creator/host)
+            if (_canSharePass(context))
+              Container(
+                key: shareKey,
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
@@ -303,7 +312,7 @@ class VisitorPassDetailsBody extends StatelessWidget {
                   ..writeln('Map: $mapUrl');
 
                 try {
-                  final boundary = _ticketCardKey.currentContext
+                  final boundary = ticketKey.currentContext
                       ?.findRenderObject() as RenderRepaintBoundary?;
                   if (boundary != null) {
                     final image = await boundary.toImage(pixelRatio: 3.0);
@@ -346,6 +355,8 @@ class VisitorPassDetailsBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 
@@ -1139,4 +1150,89 @@ class _TicketCardClipper extends CustomClipper<Path> {
       oldClipper.borderRadius != borderRadius ||
       oldClipper.notchRadius != notchRadius ||
       oldClipper.bottomSectionHeight != bottomSectionHeight;
+}
+
+class _PassSheetTourHost extends StatefulWidget {
+  final Widget Function(
+    BuildContext context,
+    GlobalKey ticketKey,
+    GlobalKey infoKey,
+    GlobalKey activityKey,
+    GlobalKey shareKey,
+  ) builder;
+
+  const _PassSheetTourHost({required this.builder});
+
+  @override
+  State<_PassSheetTourHost> createState() => _PassSheetTourHostState();
+}
+
+class _PassSheetTourHostState extends State<_PassSheetTourHost> {
+  final GlobalKey _ticketKey = GlobalKey();
+  final GlobalKey _infoKey = GlobalKey();
+  final GlobalKey _activityKey = GlobalKey();
+  final GlobalKey _shareKey = GlobalKey();
+  bool _hasTriggeredTour = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showTour();
+    });
+  }
+
+  Future<void> _showTour() async {
+    await Future.delayed(const Duration(milliseconds: 380));
+    if (!mounted || _hasTriggeredTour || AsmitaCoachMark.isShowing) return;
+    if (_ticketKey.currentContext == null && _infoKey.currentContext == null) {
+      return;
+    }
+    _hasTriggeredTour = true;
+    await AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_visitor_pass_sheet',
+      steps: [
+        if (_ticketKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _ticketKey,
+            title: 'Visitor Pass & QR',
+            description:
+                'View the digital pass, verification status, and scannable gate QR code.',
+          ),
+        if (_infoKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _infoKey,
+            title: 'Pass Information',
+            description:
+                'Review visitor contact details, company, purpose of visit, host, and vehicle number.',
+          ),
+        if (_activityKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _activityKey,
+            title: 'Activity & Timestamps',
+            description:
+                'Track gate check-in, check-out, approval, and schedule timestamps.',
+          ),
+        if (_shareKey.currentContext != null)
+          AsmitaCoachMarkStep(
+            targetKey: _shareKey,
+            title: 'Share Pass',
+            description:
+                'Share the digital pass card and campus directions directly with your visitor.',
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(
+      context,
+      _ticketKey,
+      _infoKey,
+      _activityKey,
+      _shareKey,
+    );
+  }
 }

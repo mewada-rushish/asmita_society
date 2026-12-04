@@ -23,6 +23,8 @@ class AsmitaCoachMarkStep {
 class AsmitaCoachMark {
   static bool _isShowing = false;
 
+  static bool get isShowing => _isShowing;
+
   static Future<void> showIfFirstTime(
     BuildContext context, {
     required String storageKey,

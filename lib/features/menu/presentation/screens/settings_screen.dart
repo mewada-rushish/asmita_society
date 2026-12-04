@@ -271,7 +271,6 @@ class SettingsScreen extends ConsumerWidget {
             child: Switch(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: Theme.of(context).colorScheme.primary,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),

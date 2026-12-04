@@ -42,6 +42,8 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
   List<Map<String, dynamic>> _dynamicHotlines = [];
   final GlobalKey _delegationCardKey = GlobalKey();
   final GlobalKey _hotlinesKey = GlobalKey();
+  final GlobalKey _firstDeptCardKey = GlobalKey();
+  bool _hasTriggeredTour = false;
 
   @override
   void initState() {
@@ -69,7 +71,13 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
 
   Future<void> _maybeShowTour() async {
     await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted || !widget.isActive) return;
+    if (!mounted ||
+        !widget.isActive ||
+        _isLoadingDepartments ||
+        _hasTriggeredTour ||
+        AsmitaCoachMark.isShowing) {
+      return;
+    }
     final steps = <AsmitaCoachMarkStep>[
       if (_delegationCardKey.currentContext != null)
         AsmitaCoachMarkStep(
@@ -78,15 +86,16 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
           description:
               'Delegate your visitor approvals to another team member when you are away.',
         ),
-      if (_hotlinesKey.currentContext != null)
+      if (_firstDeptCardKey.currentContext != null)
         AsmitaCoachMarkStep(
-          targetKey: _hotlinesKey,
-          title: 'Campus Hotlines',
+          targetKey: _firstDeptCardKey,
+          title: 'Campus Departments',
           description:
-              'Quickly call security, reception, or emergency campus extensions.',
+              'Tap any department to browse staff members, view extension and desk details, and call directly.',
         ),
     ];
     if (steps.isEmpty) return;
+    _hasTriggeredTour = true;
     AsmitaCoachMark.showIfFirstTime(
       context,
       storageKey: 'has_seen_coach_mark_campus_directory',
@@ -179,7 +188,14 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
   Future<void> _loadDepartments({bool forceRefresh = false}) async {
     final societyId = _resolveSocietyId();
     if (societyId == null) {
-      if (mounted) setState(() => _isLoadingDepartments = false);
+      if (mounted) {
+        setState(() => _isLoadingDepartments = false);
+        if (widget.isActive) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _maybeShowTour();
+          });
+        }
+      }
       return;
     }
 
@@ -193,9 +209,21 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
           _dynamicDepartments = depts;
           _isLoadingDepartments = false;
         });
+        if (widget.isActive) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _maybeShowTour();
+          });
+        }
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoadingDepartments = false);
+      if (mounted) {
+        setState(() => _isLoadingDepartments = false);
+        if (widget.isActive) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _maybeShowTour();
+          });
+        }
+      }
     }
   }
 
@@ -690,12 +718,14 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                   if (_isLoadingDepartments)
                     _buildDepartmentListSkeleton()
                   else if (_dynamicDepartments.isNotEmpty)
-                    ..._dynamicDepartments.map((dept) {
+                    ..._dynamicDepartments.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final dept = entry.value;
                       final name = (dept['department_name'] ?? dept['name'] ?? 'Department').toString();
                       final floor = (dept['floor_number'] ?? dept['floor'] ?? 'General').toString();
                       final deptId = dept['id'] is int ? dept['id'] as int : int.tryParse(dept['id']?.toString() ?? '');
                       final floorLabel = floor.toLowerCase().contains('floor') ? floor : 'Floor $floor';
-                      return Padding(
+                      final card = Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _buildDeptCard(
                           title: name,
@@ -705,13 +735,19 @@ class _IndustrialDirectoryScreenState extends State<IndustrialDirectoryScreen> {
                           departmentId: deptId,
                         ),
                       );
+                      return idx == 0
+                          ? KeyedSubtree(key: _firstDeptCardKey, child: card)
+                          : card;
                     })
                   else ...[
-                    _buildDeptCard(
-                      title: 'Executive Suite & Boardroom',
-                      floor: 'Floor 4 • Executive Wing',
-                      cabins: 'Cabins 401 - 406',
-                      icon: Icons.workspace_premium_rounded,
+                    KeyedSubtree(
+                      key: _firstDeptCardKey,
+                      child: _buildDeptCard(
+                        title: 'Executive Suite & Boardroom',
+                        floor: 'Floor 4 • Executive Wing',
+                        cabins: 'Cabins 401 - 406',
+                        icon: Icons.workspace_premium_rounded,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     _buildDeptCard(
@@ -1081,6 +1117,9 @@ class _DepartmentEmployeesSheet extends StatefulWidget {
 
 class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
   final TextEditingController _searchCtrl = TextEditingController();
+  final GlobalKey _searchBarKey = GlobalKey();
+  final GlobalKey _firstEmployeeCardKey = GlobalKey();
+  bool _hasTriggeredSheetTour = false;
   List<Map<String, dynamic>> _employees = [];
   bool _isLoading = true;
   String _query = '';
@@ -1089,6 +1128,39 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
   void initState() {
     super.initState();
     _loadEmployees();
+  }
+
+  Future<void> _maybeShowSheetTour() async {
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted ||
+        _isLoading ||
+        _hasTriggeredSheetTour ||
+        AsmitaCoachMark.isShowing) {
+      return;
+    }
+    final steps = <AsmitaCoachMarkStep>[
+      if (_searchBarKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _searchBarKey,
+          title: 'Search Staff',
+          description:
+              'Search employees in this department by name, phone number, or extension.',
+        ),
+      if (_firstEmployeeCardKey.currentContext != null)
+        AsmitaCoachMarkStep(
+          targetKey: _firstEmployeeCardKey,
+          title: 'Staff Contact Card',
+          description:
+              'View extension and desk details, or tap the call button to dial directly.',
+        ),
+    ];
+    if (steps.isEmpty) return;
+    _hasTriggeredSheetTour = true;
+    await AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_dept_employees_sheet',
+      steps: steps,
+    );
   }
 
   @override
@@ -1156,8 +1228,16 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
         _employees = filtered;
         _isLoading = false;
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeShowSheetTour();
+      });
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _maybeShowSheetTour();
+        });
+      }
     }
   }
 
@@ -1185,6 +1265,7 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
         children: [
           // Search within Department
           Container(
+            key: _searchBarKey,
             height: 42,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
@@ -1263,6 +1344,7 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
                           final desk = emp['desk_number'] ?? emp['desk_code'] ?? 'D-${201 + index}';
 
                           return Container(
+                            key: index == 0 ? _firstEmployeeCardKey : null,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: isDark ? const Color(0xFF1E293B) : Colors.white,

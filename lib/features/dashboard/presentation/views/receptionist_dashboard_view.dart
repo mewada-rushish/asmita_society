@@ -59,10 +59,22 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
   int _selectedTabIndex = 0;
   late bool _isOnDuty;
   final Map<int, String> _processingActions = {};
+  bool _hasTriggeredTour = false;
 
   Future<void> _showReceptionistCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
+    if (!mounted || _hasTriggeredTour) return;
+    if (widget.visits == null) {
+      try {
+        final visitStatus = context.read<IndustrialVisitBloc>().state.status;
+        if (visitStatus == IndustrialVisitBlocStatus.initial ||
+            visitStatus == IndustrialVisitBlocStatus.loading) {
+          return;
+        }
+      } catch (_) {}
+    }
+    if (_dutyBannerKey.currentContext == null) return;
+    _hasTriggeredTour = true;
     final authState = context.read<AuthBloc>().state;
     if (authState is! AuthAuthenticated) return;
     final isGate = _isPropertyReceptionist;
@@ -157,7 +169,12 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         try {
-          context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
+          final bloc = context.read<IndustrialVisitBloc>();
+          bloc.add(const LoadIndustrialVisits());
+          if (bloc.state.status != IndustrialVisitBlocStatus.initial &&
+              bloc.state.status != IndustrialVisitBlocStatus.loading) {
+            _showReceptionistCoachMark();
+          }
         } catch (_) {}
         try {
           final authState = context.read<AuthBloc>().state;
@@ -171,7 +188,6 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
             );
           }
         } catch (_) {}
-        _showReceptionistCoachMark();
       });
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -485,6 +501,13 @@ class _ReceptionistDashboardViewState extends State<ReceptionistDashboardView> {
 
     return BlocConsumer<IndustrialVisitBloc, IndustrialVisitState>(
       listener: (context, state) {
+        if (state.status != IndustrialVisitBlocStatus.loading &&
+            state.status != IndustrialVisitBlocStatus.initial &&
+            !_hasTriggeredTour) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _showReceptionistCoachMark();
+          });
+        }
         if (state.status == IndustrialVisitBlocStatus.actionSuccess ||
             state.status == IndustrialVisitBlocStatus.error ||
             state.status == IndustrialVisitBlocStatus.loaded) {

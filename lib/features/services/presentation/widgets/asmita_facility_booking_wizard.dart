@@ -1,8 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:asmita_society/core/constants/design_system.dart';
 import 'dart:developer' as developer;
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:asmita_society/core/constants/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
 import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
@@ -54,6 +60,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   final GlobalKey _roomListKey = GlobalKey();
   final GlobalKey _detailsFormKey = GlobalKey();
   final GlobalKey _confirmBookingBtnKey = GlobalKey();
+  final GlobalKey _ticketCardKey = GlobalKey();
   bool _hasTriggeredRoomTour = false;
   bool _hasTriggeredDetailsTour = false;
   bool _hasTriggeredReviewTour = false;
@@ -187,6 +194,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
     if (widget.initialAmenity != null) {
       _selectedFacility = widget.initialAmenity!.name;
       _selectedAmenityId = widget.initialAmenity!.amenityId;
+      _applyDefaultSlotForAmenity(widget.initialAmenity);
       _currentStep = widget.showRoomPicker ? 0 : 1; // Show room selection step if requested
     } else {
       _currentStep = 0;
@@ -320,6 +328,62 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
         return;
       }
 
+      if (endTime.difference(startTime).inMinutes < 60) {
+        AsmitaToast.show(
+          context,
+          message: 'Meeting rooms must be booked for at least 1 hour.',
+          type: AsmitaToastType.error,
+        );
+        return;
+      }
+
+      final activeAmenity = _resolveSelectedAmenity();
+      if (activeAmenity != null) {
+        final maxHrs = activeAmenity.maxBookingHours;
+        if (maxHrs != null &&
+            maxHrs > 0 &&
+            endTime.difference(startTime).inMinutes > maxHrs * 60) {
+          AsmitaToast.show(
+            context,
+            message:
+                'Maximum booking duration for ${activeAmenity.name} is $maxHrs hour${maxHrs == 1 ? '' : 's'}.',
+            type: AsmitaToastType.error,
+          );
+          return;
+        }
+        final openTod = _parseTimeOfDay(
+          activeAmenity.openingTime,
+          const TimeOfDay(hour: 9, minute: 0),
+        );
+        final closeTod = _parseTimeOfDay(
+          activeAmenity.closingTime,
+          const TimeOfDay(hour: 19, minute: 0),
+        );
+        final openDt = DateTime(
+          baseDate.year,
+          baseDate.month,
+          baseDate.day,
+          openTod.hour,
+          openTod.minute,
+        );
+        final closeDt = DateTime(
+          baseDate.year,
+          baseDate.month,
+          baseDate.day,
+          closeTod.hour,
+          closeTod.minute,
+        );
+        if (startTime.isBefore(openDt) || endTime.isAfter(closeDt)) {
+          AsmitaToast.show(
+            context,
+            message:
+                '${activeAmenity.name} is only available between ${_formatTod(openTod)} and ${_formatTod(closeTod)}.',
+            type: AsmitaToastType.error,
+          );
+          return;
+        }
+      }
+
       // Resolve correct amenityId from selected room or AmenitiesBloc before falling back to initialAmenity
       int resolvedAmenityId = _selectedAmenityId ?? 0;
       final amenitiesState = context.read<AmenitiesBloc>().state;
@@ -421,6 +485,85 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   // =========================================================================
   // STEP 0: Facility Selection Grid
   // =========================================================================
+  IconData _facilityIconForName(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('conference')) return Icons.groups_rounded;
+    if (lower.contains('boardroom') || lower.contains('executive')) {
+      return Icons.corporate_fare_rounded;
+    }
+    if (lower.contains('huddle') || lower.contains('pod')) {
+      return Icons.forum_rounded;
+    }
+    if (lower.contains('desk') ||
+        lower.contains('cowork') ||
+        lower.contains('co-work')) {
+      return Icons.laptop_mac_rounded;
+    }
+    return Icons.meeting_room_rounded;
+  }
+
+  ({String label, bool isAvailable, Color color}) _roomAvailability(
+    AmenityModel amenity,
+  ) {
+    final now = DateTime.now();
+    final openTod = _parseTimeOfDay(
+      amenity.openingTime,
+      const TimeOfDay(hour: 9, minute: 0),
+    );
+    final closeTod = _parseTimeOfDay(
+      amenity.closingTime,
+      const TimeOfDay(hour: 19, minute: 0),
+    );
+    final openDt = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      openTod.hour,
+      openTod.minute,
+    );
+    final closeDt = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      closeTod.hour,
+      closeTod.minute,
+    );
+
+    if (now.isBefore(openDt)) {
+      return (
+        label: 'Opens at ${_formatTod(openTod)}',
+        isAvailable: false,
+        color: const Color(0xFF64748B),
+      );
+    }
+    if (!now.isBefore(closeDt)) {
+      return (
+        label: 'Closed • Opens ${_formatTod(openTod)}',
+        isAvailable: false,
+        color: const Color(0xFFEF4444),
+      );
+    }
+
+    for (final slot in amenity.bookedSlots) {
+      if (slot.startTime == null || slot.endTime == null) continue;
+      final bStart = slot.startTime!.toLocal();
+      final bEnd = slot.endTime!.toLocal();
+      if (!now.isBefore(bStart) && now.isBefore(bEnd)) {
+        return (
+          label: 'Occupied until ${_formatTime(bEnd)}',
+          isAvailable: false,
+          color: const Color(0xFFF59E0B),
+        );
+      }
+    }
+
+    return (
+      label: 'Available',
+      isAvailable: true,
+      color: const Color(0xFF10B981),
+    );
+  }
+
   Widget _buildFacilitySelection() {
     final amenitiesState = context.watch<AmenitiesBloc>().state;
     final availableAmenities = amenitiesState.amenities;
@@ -443,24 +586,22 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
         ),
         const SizedBox(height: 20),
         if (hasBackendAmenities)
-          GridView.builder(
+          ListView.separated(
             key: _roomListKey,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 1,
-              mainAxisSpacing: 12,
-              childAspectRatio: 3.4,
-            ),
             itemCount: availableAmenities.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final amenity = availableAmenities[index];
               final isSelected = _selectedFacility == amenity.name;
+              final availability = _roomAvailability(amenity);
               return InkWell(
                 onTap: () {
                   setState(() {
                     _selectedFacility = amenity.name;
                     _selectedAmenityId = amenity.amenityId;
+                    _applyDefaultSlotForAmenity(amenity);
                   });
                   _nextStep();
                 },
@@ -493,11 +634,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          amenity.name.toLowerCase().contains('boardroom')
-                              ? Icons.meeting_room_rounded
-                              : (amenity.name.toLowerCase().contains('conference')
-                                  ? Icons.groups_rounded
-                                  : Icons.desk_rounded),
+                          _facilityIconForName(amenity.name),
                           color: Theme.of(context).colorScheme.primary,
                           size: 22,
                         ),
@@ -520,15 +657,31 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              amenity.description ?? 'Available for reservations',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
-                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Row(
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: availability.color,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    availability.label,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: availability.color,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -861,6 +1014,10 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           if (widget.initialAmenity != null && widget.initialAmenity!.customFields.isNotEmpty) ...[
             _buildDynamicFieldsCard(),
             SizedBox(height: 16),
+          ],
+          if ((_resolveSelectedAmenity()?.rules ?? '').trim().isNotEmpty) ...[
+            _buildAmenityRulesCard(_resolveSelectedAmenity()!.rules!.trim()),
+            const SizedBox(height: 16),
           ],
           _buildTextField('Special Requirements / Notes', isRequired: false, initialValue: _specialNotes, onSaved: (v) => _specialNotes = v),
           SizedBox(height: 16),
@@ -1306,79 +1463,52 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
             textAlign: TextAlign.center, 
             style: TextStyle(fontFamily: 'Poppins', fontSize: 13, color: Theme.of(context).textTheme.bodyMedium?.color)
           ),
-          SizedBox(height: 24),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Theme.of(context).dividerColor, width: 1.5),
-            ),
-            padding: EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Text(
-                  'FACILITY BOOKING PASS',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    color: Theme.of(context).colorScheme.primary,
-                    letterSpacing: 2,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  _selectedFacility,
-                  style: TextStyle(fontFamily: 'Montserrat', fontSize: 20, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary),
-                ),
-                SizedBox(height: 24),
-                Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                  ),
-                  child: Center(
-                    child: Icon(Icons.qr_code_2_rounded, size: 140, color: Theme.of(context).colorScheme.primary),
-                  ),
-                ),
-                SizedBox(height: 24),
-                Divider(color: Theme.of(context).dividerColor, thickness: 1.5),
-                SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Date', style: TextStyle(fontFamily: 'Poppins', fontSize: 13, fontWeight: FontWeight.w500, color: Theme.of(context).textTheme.bodyMedium?.color)),
-                    Text(_bookingDate != null ? _formatDate(_bookingDate!) : 'N/A', style: TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.primary)),
-                  ],
-                ),
-                SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Time', style: TextStyle(fontFamily: 'Poppins', fontSize: 13, fontWeight: FontWeight.w500, color: Theme.of(context).textTheme.bodyMedium?.color)),
-                    Text(_selectedTimeSlot ?? 'N/A', style: TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.primary)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 24),
+          const SizedBox(height: 20),
+          _buildFacilityBoardingPassCard(context),
+          const SizedBox(height: 16),
+          _buildFacilityInfoCard(context),
+          const SizedBox(height: 20),
           ElevatedButton.icon(
-            onPressed: () {
-              final details = '''
-🎉 Facility Booking Details 🎉
-Facility: $_selectedFacility
-Date: ${_bookingDate != null ? _formatDate(_bookingDate!) : 'N/A'}
-Time: ${_selectedTimeSlot ?? 'N/A'}
+            onPressed: () async {
+              final dateText = _bookingDate != null ? _formatDate(_bookingDate!) : 'N/A';
+              final slotText = _selectedTimeSlot ?? 'N/A';
+              final purposeText = _bookingPurpose == 'Other'
+                  ? (_customBookingPurpose ?? 'Other')
+                  : (_bookingPurpose ?? '');
+              final details = StringBuffer()
+                ..writeln('Facility Booking Pass: $_selectedFacility')
+                ..writeln('Status: ${_needsApproval ? 'Pending Approval' : 'Confirmed'}')
+                ..writeln('Date: $dateText')
+                ..writeln('Time: $slotText');
+              if (purposeText.isNotEmpty) {
+                details.writeln('Purpose: $purposeText');
+              }
+              details.writeln('Show this pass at the gate/reception for entry.');
 
-Show this at the gate for entry.
-''';
+              try {
+                final boundary = _ticketCardKey.currentContext?.findRenderObject()
+                    as RenderRepaintBoundary?;
+                if (boundary != null) {
+                  final image = await boundary.toImage(pixelRatio: 3.0);
+                  final byteData =
+                      await image.toByteData(format: ui.ImageByteFormat.png);
+                  if (byteData != null) {
+                    final tempDir = await getTemporaryDirectory();
+                    final file = File(
+                      '${tempDir.path}/facility_pass_${DateTime.now().millisecondsSinceEpoch}.png',
+                    );
+                    await file.writeAsBytes(byteData.buffer.asUint8List());
+                    await Share.shareXFiles(
+                      [XFile(file.path)],
+                      text: details.toString().trim(),
+                    );
+                    return;
+                  }
+                }
+              } catch (_) {}
+
               // ignore: deprecated_member_use
-              Share.share(details);
+              Share.share(details.toString().trim());
             },
             icon: Icon(Icons.share_rounded, color: Theme.of(context).colorScheme.surface, size: 18),
             label: Text(
@@ -1387,12 +1517,12 @@ Show this at the gate for entry.
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
-              minimumSize: const Size(double.infinity, 54),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              minimumSize: const Size(double.infinity, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               elevation: 0,
             ),
           ),
-          SizedBox(height: 32),
+          const SizedBox(height: 12),
           _buildPrimaryButton(label: 'Done', onPressed: () {
             // This check prevents a race condition where the widget might be disposed
             // while the pop navigation is being processed.
@@ -1411,6 +1541,305 @@ Show this at the gate for entry.
     }
   }
 
+  Widget _buildFacilityBoardingPassCard(BuildContext context) {
+    final dateText = _bookingDate != null ? _formatDate(_bookingDate!) : 'N/A';
+    final slotText = _selectedTimeSlot ?? 'N/A';
+    final facilityIcon = _facilityIconForName(_selectedFacility);
+    final qrPayload = 'FACILITY:$_selectedFacility|$dateText|$slotText';
+    final statusDotColor =
+        _needsApproval ? const Color(0xFFF59E0B) : const Color(0xFF10B981);
+    final statusLabel = _needsApproval ? 'Pending' : 'Confirmed';
+
+    return RepaintBoundary(
+      key: _ticketCardKey,
+      child: ClipPath(
+        clipper: const _FacilityTicketCardClipper(
+          borderRadius: 18,
+          notchRadius: 9,
+          bottomSectionHeight: 82,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1A2559), Color(0xFF16204E)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF16204E).withValues(alpha: 0.25),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Top Row: Facility Icon + FACILITY PASS / Name + Status Pill
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(11),
+                        color: Colors.white.withValues(alpha: 0.12),
+                        border: Border.all(color: Colors.white, width: 1.0),
+                      ),
+                      child: Icon(
+                        facilityIcon,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'FACILITY BOOKING PASS',
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.8,
+                              color: Colors.white.withValues(alpha: 0.65),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _selectedFacility.isNotEmpty
+                                ? _selectedFacility
+                                : 'Meeting Room',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: statusDotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            statusLabel,
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1E293B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Center QR Code
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Container(
+                  width: 132,
+                  height: 132,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: QrImageView(
+                    data: qrPayload,
+                    version: QrVersions.auto,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: Color(0xFF1A2559),
+                    ),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Color(0xFF1A2559),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // Dashed Divider
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final dashCount = (constraints.maxWidth / 12).floor();
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(
+                        dashCount,
+                        (_) => Container(
+                          width: 6,
+                          height: 1.5,
+                          color: Colors.white.withValues(alpha: 0.28),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // Bottom Row: DATE | TIME SLOT
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+                child: IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'DATE',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: Colors.white.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              dateText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'TIME SLOT',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: Colors.white.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              slotText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFacilityInfoCard(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final authState = context.read<AuthBloc>().state;
+    final bookedBy = authState is AuthAuthenticated ? authState.user.fullName : '';
+    final purposeText = _bookingPurpose == 'Other'
+        ? (_customBookingPurpose ?? 'Other')
+        : (_bookingPurpose ?? '');
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AsmitaPalette.surfaceElevatedDark : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? AsmitaPalette.borderGreyDark
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PASS INFORMATION',
+            style: TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildReviewRow('Facility', _selectedFacility),
+          if (purposeText.isNotEmpty) _buildReviewRow('Purpose', purposeText),
+          if (bookedBy.isNotEmpty) _buildReviewRow('Booked By', bookedBy),
+          if (_bookingFor.isNotEmpty) _buildReviewRow('Booking For', _bookingFor),
+        ],
+      ),
+    );
+  }
+
   // =========================================================================
   // INTERACTIVE BOTTOM SHEETS
   // =========================================================================
@@ -1418,9 +1847,12 @@ Show this at the gate for entry.
     bool isSheetClosing = false;
     final authState = context.read<AuthBloc>().state;
     final userPower = (authState is AuthAuthenticated) ? (authState.user.rolePower ?? 80) : 80;
-    // Users with power <= 80 can only book max 3 days ahead in the future.
-    // Executives, Managers, and Directors with power > 80 (or active delegates) can book further.
-    final maxAdvanceDays = userPower > 80 ? 30 : 3;
+    final activeAmenity = _resolveSelectedAmenity();
+    final maxAdvanceDays =
+        (activeAmenity?.advanceBookingDays != null &&
+                activeAmenity!.advanceBookingDays! > 0)
+            ? activeAmenity.advanceBookingDays!
+            : (userPower > 80 ? 30 : 3);
 
     showAsmitaBottomSheet(
       context: context,
@@ -1988,116 +2420,364 @@ Show this at the gate for entry.
     );
   }
 
+  void _applyDefaultSlotForAmenity(AmenityModel? amenity) {
+    if (amenity == null) return;
+    final openTod = _parseTimeOfDay(
+      amenity.openingTime,
+      const TimeOfDay(hour: 9, minute: 0),
+    );
+    final closeTod = _parseTimeOfDay(
+      amenity.closingTime,
+      const TimeOfDay(hour: 19, minute: 0),
+    );
+    final openMins = openTod.hour * 60 + openTod.minute;
+    final closeMins = closeTod.hour * 60 + closeTod.minute;
+    final slotMins = amenity.slotDurationMinutes < 60
+        ? 60
+        : amenity.slotDurationMinutes;
+    final now = DateTime.now().add(const Duration(minutes: 30));
+    final roundedNowMins = ((now.hour * 60 + now.minute + 29) ~/ 30) * 30;
+    int startMins = roundedNowMins < openMins ? openMins : roundedNowMins;
+    if (startMins + slotMins > closeMins) {
+      startMins = openMins;
+    }
+    if (startMins + slotMins <= closeMins) {
+      final s = TimeOfDay(hour: (startMins ~/ 60) % 24, minute: startMins % 60);
+      final e = TimeOfDay(
+        hour: ((startMins + slotMins) ~/ 60) % 24,
+        minute: (startMins + slotMins) % 60,
+      );
+      _selectedTimeSlot = '${_formatTod(s)} - ${_formatTod(e)}';
+    }
+  }
+
+  Widget _buildAmenityRulesCard(String rulesText) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF1E293B).withValues(alpha: 0.7)
+            : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Room Rules & Guidelines',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rulesText,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11.5,
+                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AmenityModel? _resolveSelectedAmenity() {
+    try {
+      final amenities = context.read<AmenitiesBloc>().state.amenities;
+      if (_selectedAmenityId != null) {
+        final byId =
+            amenities.where((a) => a.amenityId == _selectedAmenityId).toList();
+        if (byId.isNotEmpty) return byId.first;
+      }
+      if (_selectedFacility.isNotEmpty) {
+        final byName = amenities
+            .where((a) => a.name.toLowerCase() == _selectedFacility.toLowerCase())
+            .toList();
+        if (byName.isNotEmpty) return byName.first;
+      }
+    } catch (_) {}
+    return widget.initialAmenity;
+  }
+
+  TimeOfDay _parseTimeOfDay(String? raw, TimeOfDay fallback) {
+    if (raw == null || raw.trim().isEmpty) return fallback;
+    final upper = raw.trim().toUpperCase();
+    final isAm = upper.contains('AM');
+    final isPm = upper.contains('PM');
+    final parts = upper.split(':');
+    if (parts.length < 2) return fallback;
+    var h = int.tryParse(parts[0].replaceAll(RegExp(r'\D'), ''));
+    final m = int.tryParse(parts[1].replaceAll(RegExp(r'\D'), ''));
+    if (h == null || m == null || m < 0 || m > 59) return fallback;
+    if (isPm && h < 12) h += 12;
+    if (isAm && h == 12) h = 0;
+    if (h < 0 || h > 23) return fallback;
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  String _formatTod(TimeOfDay t) {
+    final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final m = t.minute.toString().padLeft(2, '0');
+    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
+    return '$h:$m $period';
+  }
+
   void _showTimePickerSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeAmenity = _resolveSelectedAmenity();
+    final openTime = _parseTimeOfDay(
+      activeAmenity?.openingTime,
+      const TimeOfDay(hour: 9, minute: 0),
+    );
+    final closeTime = _parseTimeOfDay(
+      activeAmenity?.closingTime,
+      const TimeOfDay(hour: 19, minute: 0),
+    );
+    final openMins = openTime.hour * 60 + openTime.minute;
+    final closeMins = closeTime.hour * 60 + closeTime.minute;
 
-    // Standard business meeting slot batches from 09:00 AM to 07:00 PM (30 min batches)
-    const List<TimeOfDay> slotBatches = [
-      TimeOfDay(hour: 9, minute: 0),
-      TimeOfDay(hour: 9, minute: 30),
-      TimeOfDay(hour: 10, minute: 0),
-      TimeOfDay(hour: 10, minute: 30),
-      TimeOfDay(hour: 11, minute: 0),
-      TimeOfDay(hour: 11, minute: 30),
-      TimeOfDay(hour: 12, minute: 0),
-      TimeOfDay(hour: 12, minute: 30),
-      TimeOfDay(hour: 13, minute: 0),
-      TimeOfDay(hour: 13, minute: 30),
-      TimeOfDay(hour: 14, minute: 0),
-      TimeOfDay(hour: 14, minute: 30),
-      TimeOfDay(hour: 15, minute: 0),
-      TimeOfDay(hour: 15, minute: 30),
-      TimeOfDay(hour: 16, minute: 0),
-      TimeOfDay(hour: 16, minute: 30),
-      TimeOfDay(hour: 17, minute: 0),
-      TimeOfDay(hour: 17, minute: 30),
-      TimeOfDay(hour: 18, minute: 0),
-      TimeOfDay(hour: 18, minute: 30),
-      TimeOfDay(hour: 19, minute: 0),
-    ];
+    // Enforce minimum 60-minute booking for meeting rooms while honoring admin slot_duration_minutes & max_booking_hours
+    final adminSlotMins = activeAmenity?.slotDurationMinutes ?? 60;
+    final minSlotMins = adminSlotMins < 60 ? 60 : adminSlotMins;
+    final maxBookingMins =
+        ((activeAmenity?.maxBookingHours != null &&
+                    activeAmenity!.maxBookingHours! > 0)
+                ? activeAmenity.maxBookingHours! * 60
+                : 180)
+            .clamp(minSlotMins, 12 * 60);
 
-    String formatSlot(TimeOfDay start) {
-      final endMinutes = start.hour * 60 + start.minute + 30;
-      final end = TimeOfDay(hour: endMinutes ~/ 60, minute: endMinutes % 60);
-
-      String formatSingle(TimeOfDay t) {
-        final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
-        final m = t.minute.toString().padLeft(2, '0');
-        final period = t.period == DayPeriod.am ? 'AM' : 'PM';
-        return '$h:$m $period';
-      }
-
-      return '${formatSingle(start)} - ${formatSingle(end)}';
+    final List<Map<String, dynamic>> durationOptions = [];
+    for (int m = minSlotMins; m <= maxBookingMins; m += 30) {
+      final hrs = m / 60.0;
+      final label = hrs == hrs.roundToDouble()
+          ? '${hrs.toInt()} ${hrs.toInt() == 1 ? 'Hr' : 'Hrs'}'
+          : '${hrs.toStringAsFixed(1)} Hrs';
+      durationOptions.add({'label': label, 'minutes': m});
     }
+    if (durationOptions.isEmpty) {
+      durationOptions.add({'label': '1 Hr', 'minutes': 60});
+    }
+
+    int durationMinutes = durationOptions.first['minutes'] as int;
+
+    List<TimeOfDay> buildSlotBatches(int durMinutes) {
+      final List<TimeOfDay> list = [];
+      final stepMins = minSlotMins > 60 ? minSlotMins : 30;
+      for (int m = openMins; m + durMinutes <= closeMins; m += stepMins) {
+        list.add(TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60));
+      }
+      return list;
+    }
+
+    bool isSlotBooked(TimeOfDay start, int durMinutes) {
+      if (activeAmenity == null || activeAmenity.bookedSlots.isEmpty) {
+        return false;
+      }
+      final targetDate = _bookingDate ?? DateTime.now();
+      final candidateStart = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        start.hour,
+        start.minute,
+      );
+      final candidateEnd = candidateStart.add(Duration(minutes: durMinutes));
+      for (final booked in activeAmenity.bookedSlots) {
+        if (booked.startTime == null || booked.endTime == null) continue;
+        final bStart = booked.startTime!.toLocal();
+        final bEnd = booked.endTime!.toLocal();
+        if (bStart.year == targetDate.year &&
+            bStart.month == targetDate.month &&
+            bStart.day == targetDate.day) {
+          if (candidateStart.isBefore(bEnd) && candidateEnd.isAfter(bStart)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    String formatSlot(TimeOfDay start, int durMinutes) {
+      final endMinutes = start.hour * 60 + start.minute + durMinutes;
+      final end = TimeOfDay(
+        hour: (endMinutes ~/ 60) % 24,
+        minute: endMinutes % 60,
+      );
+      return '${_formatTod(start)} - ${_formatTod(end)}';
+    }
+
+    final maxHrsText = maxBookingMins ~/ 60;
+    final subtitleText =
+        '${_formatTod(openTime)} - ${_formatTod(closeTime)} • Min ${minSlotMins ~/ 60} hr, Max $maxHrsText ${maxHrsText == 1 ? 'hr' : 'hrs'}';
 
     showAsmitaBottomSheet(
       context: context,
       title: 'Select Meeting Time Slot',
-      subtitle: 'Choose a 30-minute meeting window',
+      subtitle: subtitleText,
       isScrollControlled: true,
-      maxHeightFactor: 0.75,
+      maxHeightFactor: 0.78,
       contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.60,
-        ),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 2.8,
-          ),
-          itemCount: slotBatches.length,
-          itemBuilder: (ctx, index) {
-            final slotTime = slotBatches[index];
-            final slotString = formatSlot(slotTime);
-            final singleStart = slotString.split(' - ').first;
+      child: StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final slotBatches = buildSlotBatches(durationMinutes);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (durationOptions.length > 1)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                  child: Row(
+                    children: durationOptions.map((opt) {
+                      final mins = opt['minutes'] as int;
+                      final label = opt['label'] as String;
+                      final selected = durationMinutes == mins;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            label,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : (isDark ? Colors.white70 : AsmitaPalette.deepNavy),
+                            ),
+                          ),
+                          selected: selected,
+                          selectedColor: Theme.of(context).colorScheme.primary,
+                          backgroundColor: isDark
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFF1F5F9),
+                          side: BorderSide(
+                            color: selected
+                                ? Theme.of(context).colorScheme.primary
+                                : (isDark
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFFCBD5E1)),
+                          ),
+                          onSelected: (_) {
+                            setSheetState(() => durationMinutes = mins);
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.52,
+                ),
+                child: slotBatches.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
+                        child: Text(
+                          'No available slots within room operating hours.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            color: Theme.of(context).textTheme.bodyMedium?.color,
+                          ),
+                        ),
+                      )
+                    : GridView.builder(
+                  shrinkWrap: true,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 2.8,
+                  ),
+                  itemCount: slotBatches.length,
+                  itemBuilder: (ctx, index) {
+                    final slotTime = slotBatches[index];
+                    final slotString = formatSlot(slotTime, durationMinutes);
+                    final singleStart = slotString.split(' - ').first;
+                    final booked = isSlotBooked(slotTime, durationMinutes);
 
-            final isSelected = _selectedTimeSlot == slotString || _selectedTimeSlot == singleStart;
+                    final isSelected = !booked &&
+                        (_selectedTimeSlot == slotString ||
+                            _selectedTimeSlot == singleStart);
 
             return InkWell(
-              onTap: () {
-                setState(() {
-                  _selectedTimeSlot = slotString;
-                });
-                Navigator.pop(ctx);
-              },
+              onTap: booked
+                  ? null
+                  : () {
+                      setState(() {
+                        _selectedTimeSlot = slotString;
+                      });
+                      Navigator.pop(ctx);
+                    },
               borderRadius: BorderRadius.circular(12),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
-                      : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                  color: booked
+                      ? (isDark
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFFF1F5F9))
+                      : isSelected
+                          ? Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
+                          : (isDark ? const Color(0xFF1E293B) : Colors.white),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primary
-                        : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+                    color: booked
+                        ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))
+                        : isSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
                     width: isSelected ? 1.8 : 1.0,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
-                      blurRadius: 3,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                  boxShadow: booked
+                      ? []
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.schedule_rounded,
+                      booked ? Icons.block_rounded : Icons.schedule_rounded,
                       size: 15,
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                      color: booked
+                          ? (isDark ? Colors.white24 : Colors.black26)
+                          : isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -2105,6 +2785,7 @@ Show this at the gate for entry.
                         slotString,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
+                          decoration: booked ? TextDecoration.lineThrough : null,
                           fontSize: 11,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                           color: isSelected
@@ -2128,6 +2809,61 @@ Show this at the gate for entry.
           },
         ),
       ),
+            ],
+          );
+        },
+      ),
     );
   }
+}
+
+class _FacilityTicketCardClipper extends CustomClipper<Path> {
+  final double borderRadius;
+  final double notchRadius;
+  final double bottomSectionHeight;
+
+  const _FacilityTicketCardClipper({
+    this.borderRadius = 18,
+    this.notchRadius = 9,
+    this.bottomSectionHeight = 82,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final r = borderRadius;
+    final nr = notchRadius;
+    final notchY = (h - bottomSectionHeight).clamp(r + nr + 8, h - r - nr - 8);
+
+    return Path()
+      ..moveTo(r, 0)
+      ..lineTo(w - r, 0)
+      ..quadraticBezierTo(w, 0, w, r)
+      ..lineTo(w, notchY - nr)
+      ..arcToPoint(
+        Offset(w, notchY + nr),
+        radius: Radius.circular(nr),
+        clockwise: false,
+      )
+      ..lineTo(w, h - r)
+      ..quadraticBezierTo(w, h, w - r, h)
+      ..lineTo(r, h)
+      ..quadraticBezierTo(0, h, 0, h - r)
+      ..lineTo(0, notchY + nr)
+      ..arcToPoint(
+        Offset(0, notchY - nr),
+        radius: Radius.circular(nr),
+        clockwise: false,
+      )
+      ..lineTo(0, r)
+      ..quadraticBezierTo(0, 0, r, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant _FacilityTicketCardClipper oldClipper) =>
+      oldClipper.borderRadius != borderRadius ||
+      oldClipper.notchRadius != notchRadius ||
+      oldClipper.bottomSectionHeight != bottomSectionHeight;
 }

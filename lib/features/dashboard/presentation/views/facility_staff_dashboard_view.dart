@@ -102,6 +102,16 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
   Future<void> _showFacilityCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (widget.visits == null) {
+      try {
+        final visitState = context.read<IndustrialVisitBloc>().state;
+        if ((visitState.status == IndustrialVisitBlocStatus.initial ||
+                visitState.status == IndustrialVisitBlocStatus.loading) &&
+            visitState.visits.isEmpty) {
+          return;
+        }
+      } catch (_) {}
+    }
     if (_shiftBannerKey.currentContext == null) return;
     _hasTriggeredTour = true;
     AsmitaCoachMark.showIfFirstTime(
@@ -191,9 +201,13 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         try {
-          context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
+          final bloc = context.read<IndustrialVisitBloc>();
+          bloc.add(const LoadIndustrialVisits());
+          if (bloc.state.status != IndustrialVisitBlocStatus.initial &&
+              bloc.state.status != IndustrialVisitBlocStatus.loading) {
+            _showFacilityCoachMark();
+          }
         } catch (_) {}
-        _showFacilityCoachMark();
       });
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -550,6 +564,13 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
 
     return BlocConsumer<IndustrialVisitBloc, IndustrialVisitState>(
       listener: (context, state) {
+        if (state.status != IndustrialVisitBlocStatus.loading &&
+            state.status != IndustrialVisitBlocStatus.initial &&
+            !_hasTriggeredTour) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _showFacilityCoachMark();
+          });
+        }
         if (state.status == IndustrialVisitBlocStatus.actionSuccess &&
             state.successMessage != null) {
           AsmitaToast.show(
@@ -642,18 +663,18 @@ class _FacilityStaffDashboardViewState extends State<FacilityStaffDashboardView>
                       const SizedBox(height: 12),
 
                       // Single Accordion Container for QR Area Cleaning Jobs & Self-Created Tasks
-                      Container(
+                      Material(
                         key: _jobsAccordionKey,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
+                        color: Theme.of(context).colorScheme.surface,
+                        shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
+                          side: BorderSide(
                             color: Theme.of(context)
                                 .dividerColor
                                 .withValues(alpha: 0.7),
                           ),
                         ),
+                        clipBehavior: Clip.antiAlias,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

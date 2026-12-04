@@ -95,10 +95,21 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
   final GlobalKey _qaScannerKey = GlobalKey();
   final GlobalKey _qaPayBillsKey = GlobalKey();
   final GlobalKey _kpiRowKey = GlobalKey();
+  final GlobalKey _firstVisitorCardKey = GlobalKey();
+  bool _hasTriggeredVisitorCardTour = false;
 
   Future<void> _showEmployeeCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (widget.visits == null) {
+      try {
+        final visitStatus = context.read<IndustrialVisitBloc>().state.status;
+        if (visitStatus == IndustrialVisitBlocStatus.initial ||
+            visitStatus == IndustrialVisitBlocStatus.loading) {
+          return;
+        }
+      } catch (_) {}
+    }
     final authState = context.read<AuthBloc>().state;
     if (authState is! AuthAuthenticated) return;
     if (_heroCardKey.currentContext == null) return;
@@ -144,11 +155,31 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
           title: 'Pay Bills',
           description: 'Access utility and society bill payments in one tap.',
         ),
+      ],
+    );
+    if (mounted && _firstVisitorCardKey.currentContext != null) {
+      await _showVisitorCardCoachMark();
+    }
+  }
+
+  Future<void> _showVisitorCardCoachMark() async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted ||
+        _hasTriggeredVisitorCardTour ||
+        AsmitaCoachMark.isShowing ||
+        _firstVisitorCardKey.currentContext == null) {
+      return;
+    }
+    _hasTriggeredVisitorCardTour = true;
+    await AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_visitor_card',
+      steps: [
         AsmitaCoachMarkStep(
-          targetKey: _kpiRowKey,
-          title: 'Visitor Overview',
+          targetKey: _firstVisitorCardKey,
+          title: 'Visitor Card',
           description:
-              'Tap All, Pending, Expected, or On-Site to filter your visitor queue.',
+              'Tap any visitor card to open the full pass, view details, or approve, deny, and manage entry.',
         ),
       ],
     );
@@ -163,9 +194,13 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         try {
-          context.read<IndustrialVisitBloc>().add(const LoadIndustrialVisits());
+          final bloc = context.read<IndustrialVisitBloc>();
+          bloc.add(const LoadIndustrialVisits());
+          if (bloc.state.status != IndustrialVisitBlocStatus.initial &&
+              bloc.state.status != IndustrialVisitBlocStatus.loading) {
+            _showEmployeeCoachMark();
+          }
         } catch (_) {}
-        _showEmployeeCoachMark();
       });
 
       // Periodic background sync so newly arrived walk-ins & decisions reflect silently without flashes
@@ -336,6 +371,7 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
     return BlocConsumer<IndustrialVisitBloc, IndustrialVisitState>(
       listener: (context, state) {
         if (state.status != IndustrialVisitBlocStatus.loading &&
+            state.status != IndustrialVisitBlocStatus.initial &&
             !_hasTriggeredTour) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _showEmployeeCoachMark();
@@ -793,8 +829,25 @@ class _EmployeeDashboardViewState extends State<EmployeeDashboardView> {
               _selectedTab,
               _searchQuery.trim().isNotEmpty,
             )
-          else
-            ...currentList.map((v) => _buildVisitCard(context, v)),
+          else ...[
+            if (!_hasTriggeredVisitorCardTour && !AsmitaCoachMark.isShowing)
+              Builder(
+                builder: (_) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _showVisitorCardCoachMark();
+                  });
+                  return const SizedBox.shrink();
+                },
+              ),
+            ...currentList.asMap().entries.map(
+              (entry) => entry.key == 0
+                  ? KeyedSubtree(
+                      key: _firstVisitorCardKey,
+                      child: _buildVisitCard(context, entry.value),
+                    )
+                  : _buildVisitCard(context, entry.value),
+            ),
+          ],
         ],
       ),
     );
