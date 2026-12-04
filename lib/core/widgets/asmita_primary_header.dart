@@ -782,6 +782,7 @@ class AsmitaPrimaryHeader extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: onProfilePressed ??
                       () {
                         Navigator.push(

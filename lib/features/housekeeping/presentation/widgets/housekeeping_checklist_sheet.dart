@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/design_system.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_camera_screen.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_toast.dart';
 import '../../data/housekeeping_repository.dart';
 
@@ -59,6 +60,42 @@ class _HousekeepingChecklistBodyState
   final _notesCtrl = TextEditingController();
   final Map<String, List<_CapturedProof>> _proofs = {};
   bool _submitting = false;
+  final GlobalKey _checklistKey = GlobalKey();
+  final GlobalKey _notesKey = GlobalKey();
+  final GlobalKey _submitKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_checklistKey.currentContext == null) return;
+      AsmitaCoachMark.showIfFirstTime(
+        context,
+        storageKey: 'has_seen_coach_mark_housekeeping_checklist',
+        steps: [
+          AsmitaCoachMarkStep(
+            targetKey: _checklistKey,
+            title: 'Checklist & Photo Proofs',
+            description:
+                'Capture the required live photo proofs for every cleaning step.',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _notesKey,
+            title: 'Optional Remarks',
+            description:
+                'Add any notes (e.g. restocked supplies or maintenance needed).',
+          ),
+          AsmitaCoachMarkStep(
+            targetKey: _submitKey,
+            title: 'Complete Cleaning Job',
+            description:
+                'Once all required photos are captured, tap here to submit and log the job.',
+          ),
+        ],
+      );
+    });
+  }
 
   int _requiredCountFor(Map<String, dynamic> item) {
     final raw = item['required_photos'] ?? item['count'];
@@ -191,7 +228,12 @@ class _HousekeepingChecklistBodyState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in _items) ...[
+        Column(
+          key: _checklistKey,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in _items) ...[
           Builder(
             builder: (_) {
               final id = item['id'].toString();
@@ -414,8 +456,11 @@ class _HousekeepingChecklistBodyState
             },
           ),
         ],
+          ],
+        ),
         const SizedBox(height: 6),
         TextField(
+          key: _notesKey,
           controller: _notesCtrl,
           maxLines: 2,
           decoration: InputDecoration(
@@ -435,6 +480,7 @@ class _HousekeepingChecklistBodyState
         ),
         const SizedBox(height: 16),
         ElevatedButton.icon(
+          key: _submitKey,
           onPressed: (_submitting || !_allCompleted) ? null : _submit,
           icon: _submitting
               ? const SizedBox(

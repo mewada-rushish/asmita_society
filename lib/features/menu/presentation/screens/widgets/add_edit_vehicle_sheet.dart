@@ -234,7 +234,7 @@ class _AddEditVehicleSheetState extends State<AddEditVehicleSheet> {
               const SizedBox(width: 8),
               _buildLicenseInput(lc2, fn2, fn3, 2, '04', FilteringTextInputFormatter.digitsOnly),
               const SizedBox(width: 8),
-              _buildLicenseInput(lc3, fn3, fn4, 3, 'AB', FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]'))),
+              _buildLicenseInput(lc3, fn3, fn4, 2, 'AB', FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]'))),
               const SizedBox(width: 8),
               _buildLicenseInput(lc4, fn4, null, 4, '1234', FilteringTextInputFormatter.digitsOnly, isLast: true),
             ],
@@ -545,38 +545,51 @@ class _AddEditVehicleSheetState extends State<AddEditVehicleSheet> {
     }
 
     setState(() => isSaving = true);
-    
-    final bloc = context.read<VehiclesBloc>();
-    
-    if (widget.vehicle == null) {
-      bloc.add(AddVehicle(
-        type: type,
-        makeModel: combinedMakeModel,
-        licensePlate: combinedLicense,
-        parkingSlot: selectedSlot,
-        flatId: selectedFlat?.flatId,
-      ));
-    } else {
-      bloc.add(UpdateVehicle(
-        id: widget.vehicle!.id,
-        type: type,
-        makeModel: combinedMakeModel,
-        licensePlate: combinedLicense,
-        parkingSlot: selectedSlot,
-        flatId: selectedFlat?.flatId ?? widget.vehicle?.flatId,
-      ));
-    }
-    
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    if (mounted) {
-      setState(() => isSaving = false);
-      AsmitaToast.show(
-        context,
-        message: widget.vehicle == null ? 'Vehicle saved successfully!' : 'Vehicle updated successfully!',
-        type: AsmitaToastType.success,
-      );
-      Navigator.pop(context);
+
+    try {
+      final bloc = context.read<VehiclesBloc>();
+
+      if (widget.vehicle == null) {
+        bloc.add(AddVehicle(
+          type: type,
+          makeModel: combinedMakeModel,
+          licensePlate: combinedLicense,
+          parkingSlot: selectedSlot,
+          flatId: selectedFlat?.flatId,
+        ));
+      } else {
+        bloc.add(UpdateVehicle(
+          id: widget.vehicle!.id,
+          type: type,
+          makeModel: combinedMakeModel,
+          licensePlate: combinedLicense,
+          parkingSlot: selectedSlot,
+          flatId: selectedFlat?.flatId ?? widget.vehicle?.flatId,
+        ));
+      }
+
+      await Future.delayed(const Duration(milliseconds: 400));
+
+      if (mounted) {
+        AsmitaToast.show(
+          context,
+          message: widget.vehicle == null ? 'Vehicle saved successfully!' : 'Vehicle updated successfully!',
+          type: AsmitaToastType.success,
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        AsmitaToast.show(
+          context,
+          message: 'Failed to save vehicle: $e',
+          type: AsmitaToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
     }
   }
 }

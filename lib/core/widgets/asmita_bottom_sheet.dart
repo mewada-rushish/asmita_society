@@ -228,25 +228,23 @@ class AsmitaBottomSheet extends StatelessWidget {
                 ),
                 if (customHeader != null) ...[
                   const SizedBox(height: 12),
-                  Stack(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      customHeader!,
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: IconButton(
-                          padding: const EdgeInsets.all(4),
-                          constraints: const BoxConstraints(),
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                            size: 22,
-                          ),
-                          onPressed: () => Navigator.maybePop(context),
-                          splashRadius: 20,
+                      Expanded(child: customHeader!),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        padding: const EdgeInsets.all(4),
+                        constraints: const BoxConstraints(),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                          size: 22,
                         ),
+                        onPressed: () => Navigator.maybePop(context),
+                        splashRadius: 20,
                       ),
                     ],
                   ),

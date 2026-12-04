@@ -225,7 +225,7 @@ class _HelpSupportContentState extends State<_HelpSupportContent> {
                 onTap: () => BbpsSupportModals.showTransactionHistoryModal(context),
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     borderRadius: BorderRadius.circular(14),
@@ -243,15 +243,21 @@ class _HelpSupportContentState extends State<_HelpSupportContent> {
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.history_rounded, size: 18, color: Color(0xFF4F46E5)),
-                      SizedBox(width: 8),
-                      Text(
-                        'History & Receipts',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF4F46E5),
+                      Icon(Icons.history_rounded, size: 17, color: Color(0xFF4F46E5)),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'History & Receipts',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF4F46E5),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -265,7 +271,7 @@ class _HelpSupportContentState extends State<_HelpSupportContent> {
                 onTap: () => BbpsSupportModals.showComplaintModal(context),
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     borderRadius: BorderRadius.circular(14),
@@ -283,15 +289,21 @@ class _HelpSupportContentState extends State<_HelpSupportContent> {
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.support_agent_rounded, size: 18, color: Color(0xFF0284C7)),
-                      SizedBox(width: 8),
-                      Text(
-                        'Raise Complaint',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0284C7),
+                      Icon(Icons.support_agent_rounded, size: 17, color: Color(0xFF0284C7)),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Raise Complaint',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0284C7),
+                            ),
+                          ),
                         ),
                       ),
                     ],

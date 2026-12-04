@@ -9,6 +9,7 @@ import '../../../../core/utils/asmita_time.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/asmita_bottom_sheet.dart';
 import '../../../../core/widgets/asmita_calendar_sheet.dart';
+import '../../../../core/widgets/asmita_coach_mark.dart';
 import '../../../../core/widgets/asmita_primary_header.dart';
 import '../../../../core/widgets/asmita_select_field.dart';
 import '../../../../core/widgets/asmita_toast.dart';
@@ -63,12 +64,44 @@ class _HrHubScreenState extends State<HrHubScreen> with SingleTickerProviderStat
   String _searchQuery = '';
   String _attendanceFilter = 'ALL'; // ALL, IN, OUT, NOT_MARKED
   String _peopleMode = 'PENDING'; // PENDING, ALL, SEATS
+  bool _hasTriggeredTour = false;
+  final GlobalKey _metricsGridKey = GlobalKey();
+  final GlobalKey _tabBarKey = GlobalKey();
+
+  void _showHrHubTour() {
+    if (!mounted || _hasTriggeredTour) return;
+    if (_metricsGridKey.currentContext == null || _tabBarKey.currentContext == null) {
+      return;
+    }
+    _hasTriggeredTour = true;
+    AsmitaCoachMark.showIfFirstTime(
+      context,
+      storageKey: 'has_seen_coach_mark_hr_hub',
+      steps: [
+        AsmitaCoachMarkStep(
+          targetKey: _metricsGridKey,
+          title: 'HR Overview',
+          description:
+              'Track live check-ins, pending invites, seats, and notices at a glance.',
+        ),
+        AsmitaCoachMarkStep(
+          targetKey: _tabBarKey,
+          title: 'HR Sections',
+          description:
+              'Switch between Attendance logs, People & seat assignments, and Visits & Notices.',
+        ),
+      ],
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadAll();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 450), _showHrHubTour);
+    });
   }
 
   @override
@@ -541,6 +574,7 @@ class _HrHubScreenState extends State<HrHubScreen> with SingleTickerProviderStat
                 headerSliverBuilder: (context, innerBoxIsScrolled) => [
                   SliverToBoxAdapter(
                   child: Padding(
+                    key: _metricsGridKey,
                     padding: const EdgeInsets.only(top: 12, bottom: 8),
                     child: _buildMetricsGrid(context),
                   ),
@@ -555,6 +589,7 @@ class _HrHubScreenState extends State<HrHubScreen> with SingleTickerProviderStat
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                         child: Container(
+                          key: _tabBarKey,
                           height: 44,
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(

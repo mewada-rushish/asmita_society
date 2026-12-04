@@ -459,12 +459,15 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
         );
         _persistDelegationState(isEnabled: false);
         if (mounted) {
+          FocusManager.instance.primaryFocus?.unfocus();
           AsmitaToast.show(
             context,
             message: 'Delegation deactivated.',
             type: AsmitaToastType.success,
           );
-          Navigator.pop(context, true);
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+          }
         }
         return;
       }
@@ -500,6 +503,7 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
       final msg = 'Delegated to ${delegate['name']}.';
 
       if (mounted) {
+        FocusManager.instance.primaryFocus?.unfocus();
         final serverMsg = response.data?['message']?.toString();
         final shortMsg = (serverMsg != null && serverMsg.length <= 30)
             ? serverMsg
@@ -509,7 +513,9 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
           message: shortMsg,
           type: AsmitaToastType.success,
         );
-        Navigator.pop(context, true);
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(true);
+        }
       }
     } catch (e) {
       debugPrint('[Delegation] Submit error: $e');

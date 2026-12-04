@@ -325,12 +325,16 @@ class VehiclesScreen extends StatelessWidget {
   }
 
   void _showAddEditSheet(BuildContext context, {VehicleModel? vehicle}) {
+    final bloc = context.read<VehiclesBloc>();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return AddEditVehicleSheet(vehicle: vehicle);
+      builder: (sheetCtx) {
+        return BlocProvider.value(
+          value: bloc,
+          child: AddEditVehicleSheet(vehicle: vehicle),
+        );
       },
     );
   }

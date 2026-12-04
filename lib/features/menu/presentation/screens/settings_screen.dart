@@ -653,30 +653,69 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final fieldFill = isDark ? AsmitaPalette.surfaceDark : Colors.white;
+          final fieldText = isDark ? Colors.white : AsmitaPalette.textDark;
+          final hintColor = isDark
+              ? AsmitaPalette.textDarkModeMuted
+              : AsmitaPalette.textLight;
+          InputDecoration passwordDecoration(String hint) => InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(color: hintColor, fontSize: 14),
+                filled: true,
+                fillColor: fieldFill,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      BorderSide(color: Theme.of(context).dividerColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      BorderSide(color: Theme.of(context).dividerColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 1.5,
+                  ),
+                ),
+              );
+
           return AsmitaDialog(
             title: 'Change Password',
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CupertinoTextField(
+                TextField(
                   controller: currentPasswordController,
-                  placeholder: 'Current Password',
+                  autofocus: true,
                   obscureText: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  keyboardType: TextInputType.visiblePassword,
+                  textInputAction: TextInputAction.next,
+                  style: TextStyle(color: fieldText, fontSize: 14),
+                  decoration: passwordDecoration('Current Password'),
                 ),
                 const SizedBox(height: 12),
-                CupertinoTextField(
+                TextField(
                   controller: newPasswordController,
-                  placeholder: 'New Password',
                   obscureText: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  keyboardType: TextInputType.visiblePassword,
+                  textInputAction: TextInputAction.next,
+                  style: TextStyle(color: fieldText, fontSize: 14),
+                  decoration: passwordDecoration('New Password'),
                 ),
                 const SizedBox(height: 12),
-                CupertinoTextField(
+                TextField(
                   controller: confirmPasswordController,
-                  placeholder: 'Confirm New Password',
                   obscureText: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  keyboardType: TextInputType.visiblePassword,
+                  textInputAction: TextInputAction.done,
+                  style: TextStyle(color: fieldText, fontSize: 14),
+                  decoration: passwordDecoration('Confirm New Password'),
                 ),
                 const SizedBox(height: 24),
                 Row(

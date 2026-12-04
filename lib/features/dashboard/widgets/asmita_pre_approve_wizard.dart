@@ -2984,34 +2984,49 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             ),
           )
         else
-          GestureDetector(
-            onTap: _showEmployeePicker,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: AsmitaPalette.borderGrey, width: 1.0),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.person_search_outlined, size: 20, color: Colors.grey.shade500),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Select host employee to notify...',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        color: Colors.grey.shade500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+          Builder(
+            builder: (ctx) {
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              return GestureDetector(
+                onTap: _showEmployeePicker,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: isDark ? AsmitaPalette.surfaceDark : Colors.white,
+                    border: Border.all(
+                      color: isDark ? AsmitaPalette.borderGreyDark : AsmitaPalette.borderGrey,
+                      width: 1.0,
                     ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const Icon(Icons.arrow_drop_down_rounded, color: AsmitaPalette.deepNavy),
-                ],
-              ),
-            ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.person_search_outlined,
+                        size: 20,
+                        color: isDark ? AsmitaPalette.textDarkModeMuted : Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Select host employee to notify...',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            color: isDark ? AsmitaPalette.textDarkModeMuted : Colors.grey.shade500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_drop_down_rounded,
+                        color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -3346,77 +3361,83 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             ),
           )
         else
-          GestureDetector(
-            onTap: _isCapturingPhoto ? null : _takeLiveVisitorPhoto,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AsmitaPalette.borderGrey,
-                  width: 1.2,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AsmitaPalette.deepNavy.withValues(alpha: 0.08),
-                      shape: BoxShape.circle,
+          Builder(
+            builder: (ctx) {
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              final navColor = isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy;
+              return GestureDetector(
+                onTap: _isCapturingPhoto ? null : _takeLiveVisitorPhoto,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: isDark ? AsmitaPalette.surfaceDark : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark ? AsmitaPalette.borderGreyDark : AsmitaPalette.borderGrey,
+                      width: 1.2,
                     ),
-                    child: _isCapturingPhoto
-                        ? const Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AsmitaPalette.deepNavy,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: navColor.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: _isCapturingPhoto
+                            ? Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: navColor,
+                                  ),
+                                ),
+                              )
+                            : Icon(
+                                Icons.camera_alt_outlined,
+                                color: navColor,
+                                size: 22,
+                              ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Take Live Security Photo *',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white : AsmitaPalette.textDark,
                               ),
                             ),
-                          )
-                        : const Icon(
-                            Icons.camera_alt_outlined,
-                            color: AsmitaPalette.deepNavy,
-                            size: 22,
-                          ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Take Live Security Photo *',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AsmitaPalette.textDark,
-                          ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Tap to open camera and take photo',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 11,
+                                color: isDark ? AsmitaPalette.textDarkModeMuted : Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tap to open camera and take photo',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
-                            color: Colors.grey.shade500,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: isDark ? AsmitaPalette.textDarkModeMuted : Colors.grey,
+                      ),
+                    ],
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Colors.grey,
-                  ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -3424,25 +3445,27 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
 
   Widget _buildGuestCountSelector() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy;
     return Row(
       key: _visitorCountKey,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
+        Text(
           'No. of Visitors*',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AsmitaPalette.textDark,
+            color: isDark ? Colors.white : AsmitaPalette.textDark,
           ),
         ),
         Row(
           children: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.remove_circle_outline_rounded,
-                color: AsmitaPalette.deepNavy,
+                color: accent,
               ),
               onPressed: () {
                 if (_guestCount > 1) setState(() => _guestCount--);
@@ -3454,12 +3477,13 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                 fontFamily: 'Montserrat',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : AsmitaPalette.textDark,
               ),
             ),
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.add_circle_outline_rounded,
-                color: AsmitaPalette.deepNavy,
+                color: accent,
               ),
               onPressed: () {
                 if (_guestCount < 99) setState(() => _guestCount++);
@@ -3660,61 +3684,68 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             textCapitalization: TextCapitalization.characters,
           ),
           const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () => setState(() => _surpriseDelivery = !_surpriseDelivery),
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F5FD),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.transparent),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    _surpriseDelivery
-                        ? Icons.check_box_rounded
-                        : Icons.check_box_outline_blank_rounded,
-                    color: const Color(0xFF4A3498),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Surprise Delivery',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF2C1F5C),
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Prevents active entry alerts to other flat members.',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
-                            color: Color(0xFF6B5DA8),
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+          Builder(
+            builder: (ctx) {
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              return GestureDetector(
+                onTap: () => setState(() => _surpriseDelivery = !_surpriseDelivery),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E1B3A) : const Color(0xFFF6F5FD),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF3B2F6B) : Colors.transparent,
                     ),
                   ),
-                  const Icon(
-                    Icons.card_giftcard_rounded,
-                    color: Color(0xFFB39DDB),
-                    size: 36,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        _surpriseDelivery
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF4A3498),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Surprise Delivery',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? Colors.white : const Color(0xFF2C1F5C),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Prevents active entry alerts to other flat members.',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 11,
+                                color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6B5DA8),
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.card_giftcard_rounded,
+                        color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF4A3498),
+                        size: 20,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 20),
         ],
@@ -4302,8 +4333,8 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isSelected
-                                ? AsmitaPalette.deepNavy
-                                : AsmitaPalette.systemBG,
+                                ? (isDark ? const Color(0xFF2563EB) : AsmitaPalette.deepNavy)
+                                : (isDark ? AsmitaPalette.surfaceDark : AsmitaPalette.systemBG),
                             border: Border.all(
                               color: isSelected
                                   ? Colors.transparent
@@ -4851,32 +4882,39 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                       ),
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: (isDark ? const Color(0xFF3B82F6) : AsmitaPalette.deepNavy).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.schedule_rounded,
-                          size: 16,
-                          color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: (isDark ? const Color(0xFF3B82F6) : AsmitaPalette.deepNavy).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.schedule_rounded,
+                                size: 16,
+                                color: isDark ? const Color(0xFF60A5FA) : AsmitaPalette.deepNavy,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isEndTime ? 'Select End Time' : 'Select Arrival Time',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(ctx).colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        isEndTime ? 'Select End Time' : 'Select Arrival Time',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Theme.of(ctx).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   InkWell(
                     onTap: () {
@@ -4957,9 +4995,11 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
 
   void _showCompanySelectionSheet() {
     String tempSelected = _selectedCompany;
-    TextEditingController tempController = TextEditingController(
+    final TextEditingController tempController = TextEditingController(
       text: _customCompanyName,
     );
+    final TextEditingController searchController = TextEditingController();
+    String searchQuery = '';
 
     showBlurredModalBottomSheet(
       context: context,
@@ -4978,32 +5018,37 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
             'Rapido',
             'Other',
           ];
-          final List<String> companies;
+          final List<String> baseCompanies;
 
           if (_selectedCategory == 'Cab') {
-            companies = cabCompanies;
+            baseCompanies = cabCompanies;
           } else {
-            companies = [
-              ...companyLogos.keys.where((c) => !cabCompanies.contains(c)),
+            baseCompanies = [
+              ...companyLogos.keys
+                  .where((c) => !cabCompanies.contains(c) && c != 'Other'),
               'Other',
             ];
           }
-          return ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.90,
-            ),
+          final companies = searchQuery.isEmpty
+              ? baseCompanies
+              : baseCompanies
+                  .where((c) =>
+                      c.toLowerCase().contains(searchQuery.toLowerCase()))
+                  .toList();
+
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.72,
             child: Padding(
               padding: EdgeInsets.only(
                 bottom:
                     MediaQuery.of(ctx).viewInsets.bottom +
                     MediaQuery.of(ctx).padding.bottom +
-                    24,
+                    20,
                 left: 20,
                 right: 20,
                 top: 10,
               ),
               child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
@@ -5062,22 +5107,83 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   thickness: 1,
                   color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
                 ),
-                const SizedBox(height: 14),
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: searchController,
+                  onChanged: (val) =>
+                      setModalState(() => searchQuery = val.trim()),
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    color: isDark ? Colors.white : AsmitaPalette.textDark,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Search company...',
+                    hintStyle: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13,
+                      color: isDark
+                          ? AsmitaPalette.textDarkModeMuted
+                          : AsmitaPalette.textLight,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: isDark
+                          ? AsmitaPalette.textDarkModeMuted
+                          : AsmitaPalette.textLight,
+                    ),
+                    suffixIcon: searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 16),
+                            onPressed: () {
+                              searchController.clear();
+                              setModalState(() => searchQuery = '');
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: isDark
+                        ? AsmitaPalette.surfaceDark
+                        : const Color(0xFFF8FAFC),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          BorderSide(color: Theme.of(ctx).dividerColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          BorderSide(color: Theme.of(ctx).dividerColor),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: companies.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No matching companies found',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 13,
+                              color: isDark
+                                  ? AsmitaPalette.textDarkModeMuted
+                                  : AsmitaPalette.textLight,
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 4,
                                 mainAxisSpacing: 10,
                                 crossAxisSpacing: 10,
-                                childAspectRatio: 0.80,
+                                childAspectRatio: 0.78,
                               ),
                           itemCount: companies.length,
                           itemBuilder: (context, i) {
@@ -5089,16 +5195,25 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                                   setModalState(() => tempSelected = c),
                               behavior: HitTestBehavior.opaque,
                               child: Container(
-                                padding: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isSel
-                                      ? Theme.of(context).colorScheme.onSurface.withValues(
-                                          alpha: 0.05,
-                                        )
-                                      : Colors.white,
+                                      ? (isDark
+                                          ? const Color(0xFF1E3A8A)
+                                              .withValues(alpha: 0.35)
+                                          : AsmitaPalette.deepNavy
+                                              .withValues(alpha: 0.08))
+                                      : (isDark
+                                          ? AsmitaPalette.surfaceDark
+                                          : Colors.white),
                                   border: Border.all(
                                     color: isSel
-                                        ? Theme.of(context).colorScheme.onSurface
+                                        ? (isDark
+                                            ? const Color(0xFF60A5FA)
+                                            : AsmitaPalette.deepNavy)
                                         : Theme.of(context).dividerColor,
                                     width: isSel ? 1.5 : 1.0,
                                   ),
@@ -5107,63 +5222,65 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Container(
-                                      width: 60,
-                                      height: 60,
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).colorScheme.surfaceContainer,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      clipBehavior: Clip.hardEdge,
-                                      child: companyLogos.containsKey(c)
-                                          ? Image.asset(
-                                              companyLogos[c]!,
-                                              fit: BoxFit.cover,
-                                              errorBuilder:
-                                                  (
-                                                    context,
-                                                    error,
-                                                    stackTrace,
-                                                  ) => Center(
-                                                    child: Text(
-                                                      c[0],
-                                                      style: TextStyle(
-                                                        fontFamily:
-                                                            'Montserrat',
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        fontSize: 18,
-                                                        color: Theme.of(context).colorScheme.onSurface,
+                                    Flexible(
+                                      child: Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context).colorScheme.surfaceContainer,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        clipBehavior: Clip.hardEdge,
+                                        child: companyLogos.containsKey(c)
+                                            ? Image.asset(
+                                                companyLogos[c]!,
+                                                fit: BoxFit.cover,
+                                                cacheWidth: 120,
+                                                errorBuilder:
+                                                    (
+                                                      context,
+                                                      error,
+                                                      stackTrace,
+                                                    ) => Center(
+                                                      child: Text(
+                                                        c[0],
+                                                        style: TextStyle(
+                                                          fontFamily:
+                                                              'Montserrat',
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          fontSize: 16,
+                                                          color: Theme.of(context).colorScheme.onSurface,
+                                                        ),
                                                       ),
                                                     ),
+                                              )
+                                            : Center(
+                                                child: Text(
+                                                  c[0],
+                                                  style: TextStyle(
+                                                    fontFamily: 'Montserrat',
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 16,
+                                                    color: Theme.of(context).colorScheme.onSurface,
                                                   ),
-                                            )
-                                          : Center(
-                                              child: Text(
-                                                c[0],
-                                                style: TextStyle(
-                                                  fontFamily: 'Montserrat',
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 18,
-                                                  color: Theme.of(context).colorScheme.onSurface,
                                                 ),
                                               ),
-                                            ),
+                                      ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 5),
                                     Text(
                                       c,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 10,
                                         fontWeight: isSel
                                             ? FontWeight.w700
                                             : FontWeight.w500,
-                                        color: isSel
-                                            ? Theme.of(context).colorScheme.onSurface
-                                            : Theme.of(context).colorScheme.onSurface,
+                                        color: Theme.of(context).colorScheme.onSurface,
                                       ),
                                     ),
                                   ],
@@ -5172,34 +5289,33 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                             );
                           },
                         ),
-                        if (tempSelected == 'Other')
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: TextField(
-                              controller: tempController,
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 13,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Enter company name',
-                                filled: true,
-                                fillColor: Theme.of(context).inputDecorationTheme.fillColor ??
-                                    Theme.of(context).colorScheme.surface,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(12),
-                                  ),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                            ),
+                ),
+                if (tempSelected == 'Other')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: TextField(
+                      controller: tempController,
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        color: isDark ? Colors.white : AsmitaPalette.textDark,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Enter company name',
+                        filled: true,
+                        fillColor: isDark
+                            ? AsmitaPalette.surfaceDark
+                            : Theme.of(context).colorScheme.surface,
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(12),
                           ),
-                      ],
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 _buildPrimaryButton(
                   label: 'Confirm Selection',
                   onPressed: () {

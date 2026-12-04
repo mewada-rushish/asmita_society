@@ -43,13 +43,15 @@ class BbpsSupportModals {
                       child: const Icon(Icons.receipt_long_rounded, color: AsmitaPalette.deepNavy, size: 20),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'BBPS Receipts & Clearance History',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    Expanded(
+                      child: Text(
+                        'BBPS Receipts & Clearance History',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
                       ),
                     ),
                   ],

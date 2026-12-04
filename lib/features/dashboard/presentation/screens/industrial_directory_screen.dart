@@ -1227,27 +1227,34 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Flexible(
-            child: _isLoading
-                ? _buildStaffListSkeleton(context, isDark)
-                : displayed.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 28),
-                        child: Center(
-                          child: Text(
-                            'No employees found in this department',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: displayed.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
+          if (_isLoading)
+            SizedBox(
+              height: 260,
+              child: _buildStaffListSkeleton(context, isDark),
+            )
+          else if (displayed.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                'No employees found in this department',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                ),
+              ),
+            )
+          else
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.of(context).size.height * 0.35,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: displayed.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
                           final emp = displayed[index];
                           final name = emp['name'] ?? emp['full_name'] ?? 'Staff Member';
                           final designation = emp['designation'] ?? emp['role'] ?? 'Team Member';
@@ -1379,7 +1386,8 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
                           );
                         },
                       ),
-          ),
+                ),
+              ),
         ],
       ),
     );

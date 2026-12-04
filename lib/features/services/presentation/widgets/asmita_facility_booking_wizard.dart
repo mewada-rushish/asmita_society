@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:dio/dio.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:asmita_society/core/widgets/asmita_bottom_sheet.dart';
+import 'package:asmita_society/core/widgets/asmita_coach_mark.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import '../../data/models/amenity_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -50,6 +51,61 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   final ScrollController _scrollController = ScrollController();
   
   final _formKey = GlobalKey<FormState>();
+  final GlobalKey _roomListKey = GlobalKey();
+  final GlobalKey _detailsFormKey = GlobalKey();
+  final GlobalKey _confirmBookingBtnKey = GlobalKey();
+  bool _hasTriggeredRoomTour = false;
+  bool _hasTriggeredDetailsTour = false;
+  bool _hasTriggeredReviewTour = false;
+
+  void _scheduleStepTour() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_currentStep == 0 && !_hasTriggeredRoomTour && _roomListKey.currentContext != null) {
+        _hasTriggeredRoomTour = true;
+        AsmitaCoachMark.showIfFirstTime(
+          context,
+          storageKey: 'has_seen_coach_mark_meeting_room_picker',
+          steps: [
+            AsmitaCoachMarkStep(
+              targetKey: _roomListKey,
+              title: 'Select Room or Facility',
+              description:
+                  'Choose the meeting room, boardroom, or facility you want to reserve.',
+            ),
+          ],
+        );
+      } else if (_currentStep == 1 && !_hasTriggeredDetailsTour && _detailsFormKey.currentContext != null) {
+        _hasTriggeredDetailsTour = true;
+        AsmitaCoachMark.showIfFirstTime(
+          context,
+          storageKey: 'has_seen_coach_mark_meeting_booking_form',
+          steps: [
+            AsmitaCoachMarkStep(
+              targetKey: _detailsFormKey,
+              title: 'Booking Details',
+              description:
+                  'Pick the date, time slot, purpose, attendees, and any special notes, then tap Review Booking.',
+            ),
+          ],
+        );
+      } else if (_currentStep == 2 && !_hasTriggeredReviewTour && _confirmBookingBtnKey.currentContext != null) {
+        _hasTriggeredReviewTour = true;
+        AsmitaCoachMark.showIfFirstTime(
+          context,
+          storageKey: 'has_seen_coach_mark_meeting_booking_review',
+          steps: [
+            AsmitaCoachMarkStep(
+              targetKey: _confirmBookingBtnKey,
+              title: 'Confirm Booking',
+              description:
+                  'Review your booking summary above and tap Confirm Booking to reserve the slot.',
+            ),
+          ],
+        );
+      }
+    });
+  }
 
   String _bookingFor = 'Myself Only'; // 'Myself Only', 'Family', 'Guests'
   final List<Map<String, dynamic>> _mockFamilyMembers = [
@@ -146,6 +202,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           amenitiesBloc.add(FetchAmenities(societyId: societyId));
         }
       } catch (_) {}
+      _scheduleStepTour();
     });
   }
 
@@ -156,7 +213,10 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   }
 
   void _nextStep() {
-    if (_currentStep < 3) setState(() => _currentStep++);
+    if (_currentStep < 3) {
+      setState(() => _currentStep++);
+      _scheduleStepTour();
+    }
   }
 
   void _prevStep() {
@@ -384,6 +444,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
         const SizedBox(height: 20),
         if (hasBackendAmenities)
           GridView.builder(
+            key: _roomListKey,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -783,7 +844,9 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
   Widget _buildBookingForm() {
     return Form(
       key: _formKey,
-      child: Column(
+      child: KeyedSubtree(
+        key: _detailsFormKey,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -815,6 +878,7 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           SizedBox(height: 24),
           _buildPrimaryButton(label: 'Review Booking', onPressed: _reviewBooking),
         ],
+      ),
       ),
     );
   }
@@ -1168,7 +1232,10 @@ class _AsmitaFacilityBookingWizardState extends State<AsmitaFacilityBookingWizar
           ]),
         ),
         SizedBox(height: 24),
-        _buildPrimaryButton(label: 'Confirm Booking', onPressed: _submitBooking),
+        KeyedSubtree(
+          key: _confirmBookingBtnKey,
+          child: _buildPrimaryButton(label: 'Confirm Booking', onPressed: _submitBooking),
+        ),
       ],
     );
   }
