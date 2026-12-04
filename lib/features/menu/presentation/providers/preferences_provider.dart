@@ -21,52 +21,33 @@ class PreferencesNotifier extends AsyncNotifier<UserPreferencesModel?> {
   final SecureStorageService _secureStorage = SecureStorageService();
 
   @override
-  FutureOr<UserPreferencesModel?> build() async {
-    // 1. Instantly load local cached settings so app startup is never blocked
-    final localBiometric = await _secureStorage.getBiometricLogin();
-    final localLanguage = await _secureStorage.getLanguage();
-    final localTheme = await _secureStorage.getAppTheme();
-    final localApprovalSound = await _secureStorage.getApprovalSound();
-    final localNotifSound = await _secureStorage.getNotificationSound();
+  FutureOr<UserPreferencesModel?> build() {
+    // 1. Synchronously load cached settings from Hive/memory so Settings opens instantly
+    final initial = _repository.getInitialPreferences();
 
     // 2. Asynchronously sync fresh preferences from remote in the background
     unawaited(_syncRemotePreferences());
 
-    return UserPreferencesModel(
-      id: 0,
-      pushNotifications: true,
-      emailAlerts: false,
-      language: localLanguage ?? 'English',
-      appTheme: localTheme ?? 'System Default',
-      biometricLogin: localBiometric,
-      approvalSound: localApprovalSound,
-      notificationSound: localNotifSound,
-    );
+    return initial;
   }
 
   Future<void> _syncRemotePreferences() async {
     try {
       final prefs = await _repository.getPreferences();
       if (prefs != null) {
-        await _secureStorage.saveLanguage(prefs.language);
-        await _secureStorage.saveAppTheme(prefs.appTheme);
-        await _secureStorage.saveBiometricLogin(prefs.biometricLogin);
-
-        final localApprovalSound = await _secureStorage.getApprovalSound();
-        final localNotifSound = await _secureStorage.getNotificationSound();
-
-        state = AsyncValue.data(
-          UserPreferencesModel(
-            id: prefs.id,
-            pushNotifications: prefs.pushNotifications,
-            emailAlerts: prefs.emailAlerts,
-            language: prefs.language,
-            appTheme: prefs.appTheme,
-            biometricLogin: prefs.biometricLogin,
-            approvalSound: localApprovalSound,
-            notificationSound: localNotifSound,
-          ),
+        final current = state.value ?? _repository.getInitialPreferences();
+        final merged = UserPreferencesModel(
+          id: prefs.id,
+          pushNotifications: prefs.pushNotifications,
+          emailAlerts: prefs.emailAlerts,
+          language: prefs.language,
+          appTheme: prefs.appTheme,
+          biometricLogin: prefs.biometricLogin,
+          approvalSound: current.approvalSound,
+          notificationSound: current.notificationSound,
         );
+        _repository.saveToLocalCache(merged);
+        state = AsyncValue.data(merged);
       }
     } catch (e) {
       debugPrint('Background preferences sync error: $e');
@@ -108,22 +89,6 @@ class PreferencesNotifier extends AsyncNotifier<UserPreferencesModel?> {
     final current = state.value;
     if (current == null) return false;
 
-    if (approvalSound != null) {
-      await _secureStorage.saveApprovalSound(approvalSound);
-    }
-    if (notificationSound != null) {
-      await _secureStorage.saveNotificationSound(notificationSound);
-    }
-    if (biometricLogin != null) {
-      await _secureStorage.saveBiometricLogin(biometricLogin);
-    }
-    if (language != null) {
-      await _secureStorage.saveLanguage(language);
-    }
-    if (appTheme != null) {
-      await _secureStorage.saveAppTheme(appTheme);
-    }
-
     final updated = UserPreferencesModel(
       id: current.id,
       pushNotifications: pushNotifications ?? current.pushNotifications,
@@ -135,8 +100,9 @@ class PreferencesNotifier extends AsyncNotifier<UserPreferencesModel?> {
       notificationSound: notificationSound ?? current.notificationSound,
     );
 
-    // Optimistic UI Update
+    // Instant Optimistic UI Update + synchronous local cache before disk/network I/O
     state = AsyncValue.data(updated);
+    _repository.saveToLocalCache(updated);
 
     final success = await _repository.updatePreferences({
       'push_notifications': updated.pushNotifications,
@@ -149,7 +115,7 @@ class PreferencesNotifier extends AsyncNotifier<UserPreferencesModel?> {
     });
 
     if (!success) {
-      // Keep optimistic sound preference stored locally
+      // Keep optimistic preference stored locally
     }
     return true;
   }
