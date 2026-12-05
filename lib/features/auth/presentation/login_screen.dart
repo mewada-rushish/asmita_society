@@ -213,6 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       decoration: const InputDecoration(
                                         border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
                                         contentPadding: EdgeInsets.symmetric(vertical: 16),
                                       ),
                                     ),

@@ -1292,6 +1292,7 @@ class _DepartmentEmployeesSheetState extends State<_DepartmentEmployeesSheet> {
                         color: AsmitaPalette.textLight,
                       ),
                       border: InputBorder.none,
+                      filled: false,
                       isDense: true,
                     ),
                   ),

@@ -138,14 +138,6 @@ class AsmitaTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AsmitaPalette.borderGrey),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AsmitaPalette.borderGrey),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AsmitaPalette.deepNavy, width: 1.5),
-        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -318,14 +310,6 @@ class AsmitaTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AsmitaPalette.borderGreyDark),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AsmitaPalette.borderGreyDark),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AsmitaPalette.deepNavyDark, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
