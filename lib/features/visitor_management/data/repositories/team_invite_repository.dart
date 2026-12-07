@@ -89,7 +89,7 @@ class TeamInviteRepository {
     try {
       final response = await _dio.get(
         EnvConfig.employeeDelegationStatus,
-        queryParameters: {'society_id': societyId},
+        queryParameters: {'property_id': societyId, 'society_id': societyId},
       );
 
       if (response.statusCode == 200 &&

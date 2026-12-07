@@ -319,13 +319,17 @@ class FirebaseMessagingService {
       debugPrint("Failed to get Firebase token: $e");
     }
     if (token != null) {
-      debugPrint("FCM Token: $token");
+      if (kDebugMode) {
+        debugPrint("FCM Token acquired.");
+      }
       await _secureStorage.write(key: 'fcm_token', value: token);
       await _syncTokenToBackend(token);
     }
     
     _firebaseMessaging.onTokenRefresh.listen((newToken) async {
-      debugPrint("FCM Token Refreshed: $newToken");
+      if (kDebugMode) {
+        debugPrint("FCM Token refreshed.");
+      }
       await _secureStorage.write(key: 'fcm_token', value: newToken);
       await _syncTokenToBackend(newToken);
     });
@@ -394,7 +398,9 @@ class FirebaseMessagingService {
     try {
       final token = await _firebaseMessaging.getToken();
       if (token != null) {
-        debugPrint("[FirebaseMessagingService] syncToken fetched fresh token: $token");
+        if (kDebugMode) {
+          debugPrint("[FirebaseMessagingService] syncToken fetched fresh token.");
+        }
         await _secureStorage.write(key: 'fcm_token', value: token);
         await _syncTokenToBackend(token);
       }

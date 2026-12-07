@@ -87,7 +87,7 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
           final m = Map<String, dynamic>.from(cached);
           final isEnabled = m['is_enabled'] == true;
           _isDelegationEnabled = isEnabled;
-          _selectedDelegateId = m['delegate_user_id'] as int?;
+          _selectedDelegateId = int.tryParse(m['delegate_user_id']?.toString() ?? '');
           _isTillTurnOff = m['is_till_turn_off'] ?? true;
           if (m['start_date'] != null) {
             _startDate = DateTime.tryParse(m['start_date'].toString()) ?? _startDate;
@@ -168,7 +168,16 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
           .replaceAll(RegExp(r'th|st|nd|rd'), '')
           .trim();
 
-      final propertyId = currentUser?.societyId ?? 115;
+      final propertyId = currentUser?.societyId ?? await SecureStorageService().getSocietyId();
+      if (propertyId == null) {
+        if (mounted) {
+          setState(() {
+            _isLoadingStaff = false;
+            _isLoadingStatus = false;
+          });
+        }
+        return;
+      }
 
       // Prepare colleague query parameters
       final queryParams = <String, dynamic>{};
@@ -185,7 +194,7 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
       final statusFuture = dio
           .get(
             EnvConfig.employeeDelegationStatus,
-            queryParameters: {'property_id': propertyId},
+            queryParameters: {'property_id': propertyId, 'society_id': propertyId},
           )
           .then<Response<dynamic>?>((res) => res)
           .catchError((err) {
@@ -222,7 +231,7 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
               .toList();
           if (_activeOutgoing != null) {
             _isDelegationEnabled = true;
-            _selectedDelegateId = _activeOutgoing!['delegate_user_id'] as int?;
+            _selectedDelegateId = int.tryParse(_activeOutgoing!['delegate_user_id']?.toString() ?? '');
             _isTillTurnOff = _activeOutgoing!['end_date'] == null;
             if (_activeOutgoing!['start_date'] != null) {
               _startDate = DateTime.tryParse(_activeOutgoing!['start_date'].toString()) ?? DateTime.now();
@@ -420,6 +429,15 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
       return;
     }
 
+    if (_isDelegationEnabled && !_isTillTurnOff && _endDate == null) {
+      AsmitaToast.show(
+        context,
+        message: 'Please select an end date or choose "Until I turn off".',
+        type: AsmitaToastType.error,
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
@@ -434,7 +452,17 @@ class _DepartmentDelegationScreenState extends State<DepartmentDelegationScreen>
       } catch (_) {
         currentUser = null;
       }
-      final propertyId = currentUser?.societyId ?? 115;
+      final propertyId = currentUser?.societyId ?? await SecureStorageService().getSocietyId();
+      if (propertyId == null) {
+        if (mounted) {
+          AsmitaToast.show(
+            context,
+            message: 'Unable to determine property ID. Please re-login.',
+            type: AsmitaToastType.error,
+          );
+        }
+        return;
+      }
 
       if (!PropertyRoleResolver.canDelegate(currentUser)) {
         if (mounted) {

@@ -937,7 +937,7 @@ class _SlideToDecideBar extends StatefulWidget {
 }
 
 class _SlideToDecideBarState extends State<_SlideToDecideBar> {
-  double _dragOffset = 0.0;
+  double _progress = 0.0; // -1.0 (Decline) to +1.0 (Approve)
   bool _triggered = false;
 
   @override
@@ -946,166 +946,164 @@ class _SlideToDecideBarState extends State<_SlideToDecideBar> {
     const double thumbSize = 56.0;
     const double horizontalPadding = 6.0;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxTravel = (constraints.maxWidth - thumbSize - horizontalPadding * 2) / 2;
-        final progress = maxTravel > 0 ? (_dragOffset / maxTravel).clamp(-1.0, 1.0) : 0.0;
+    final progress = _progress.clamp(-1.0, 1.0);
 
-        Color trackColor;
-        if (progress > 0.1) {
-          trackColor = Color.lerp(
-            widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-            AsmitaPalette.successGreen.withValues(alpha: 0.25),
-            progress,
-          )!;
-        } else if (progress < -0.1) {
-          trackColor = Color.lerp(
-            widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-            AsmitaPalette.actionRed.withValues(alpha: 0.25),
-            -progress,
-          )!;
-        } else {
-          trackColor = widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
-        }
+    Color trackColor;
+    if (progress > 0.1) {
+      trackColor = Color.lerp(
+        widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+        AsmitaPalette.successGreen.withValues(alpha: 0.25),
+        progress,
+      )!;
+    } else if (progress < -0.1) {
+      trackColor = Color.lerp(
+        widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+        AsmitaPalette.actionRed.withValues(alpha: 0.25),
+        -progress,
+      )!;
+    } else {
+      trackColor = widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    }
 
-        final thumbColor = progress > 0.25
-            ? AsmitaPalette.successGreen
-            : progress < -0.25
-                ? AsmitaPalette.actionRed
-                : (widget.isDark ? const Color(0xFF334155) : AsmitaPalette.deepNavy);
+    final thumbColor = progress > 0.25
+        ? AsmitaPalette.successGreen
+        : progress < -0.25
+            ? AsmitaPalette.actionRed
+            : (widget.isDark ? const Color(0xFF334155) : AsmitaPalette.deepNavy);
 
-        return Container(
-          height: barHeight,
-          decoration: BoxDecoration(
-            color: trackColor,
-            borderRadius: BorderRadius.circular(barHeight / 2),
-            border: Border.all(
-              color: widget.isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-              width: 1.5,
-            ),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Left & Right directional labels
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Container(
+      height: barHeight,
+      padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(barHeight / 2),
+        border: Border.all(
+          color: widget.isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+          width: 1.5,
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Left & Right directional labels
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.chevron_left_rounded,
-                          size: 20,
-                          color: AsmitaPalette.actionRed.withValues(alpha: (0.7 + (-progress * 0.3)).clamp(0.3, 1.0)),
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          'Decline',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AsmitaPalette.actionRed.withValues(alpha: (0.8 + (-progress * 0.2)).clamp(0.3, 1.0)),
-                          ),
-                        ),
-                      ],
+                    Icon(
+                      Icons.chevron_left_rounded,
+                      size: 20,
+                      color: AsmitaPalette.actionRed.withValues(alpha: (0.7 + (-progress * 0.3)).clamp(0.3, 1.0)),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Approve',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AsmitaPalette.successGreen.withValues(alpha: (0.8 + (progress * 0.2)).clamp(0.3, 1.0)),
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: AsmitaPalette.successGreen.withValues(alpha: (0.7 + (progress * 0.3)).clamp(0.3, 1.0)),
-                        ),
-                      ],
+                    const SizedBox(width: 2),
+                    Text(
+                      'Decline',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AsmitaPalette.actionRed.withValues(alpha: (0.8 + (-progress * 0.2)).clamp(0.3, 1.0)),
+                      ),
                     ),
                   ],
                 ),
-              ),
-
-              // Center draggable thumb
-              Transform.translate(
-                offset: Offset(_dragOffset, 0),
-                child: GestureDetector(
-                  onHorizontalDragUpdate: widget.isSubmitting
-                      ? null
-                      : (details) {
-                          setState(() {
-                            _dragOffset = (_dragOffset + details.delta.dx).clamp(-maxTravel, maxTravel);
-                          });
-                          if (!_triggered && _dragOffset.abs() >= maxTravel * 0.75) {
-                            _triggered = true;
-                            HapticFeedback.mediumImpact();
-                          } else if (_triggered && _dragOffset.abs() < maxTravel * 0.75) {
-                            _triggered = false;
-                          }
-                        },
-                  onHorizontalDragEnd: widget.isSubmitting
-                      ? null
-                      : (_) {
-                          if (_dragOffset >= maxTravel * 0.75) {
-                            widget.onApprove();
-                          } else if (_dragOffset <= -maxTravel * 0.75) {
-                            widget.onDecline();
-                          }
-                          setState(() {
-                            _dragOffset = 0.0;
-                            _triggered = false;
-                          });
-                        },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: thumbSize,
-                    height: thumbSize,
-                    decoration: BoxDecoration(
-                      color: thumbColor,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: thumbColor.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Approve',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AsmitaPalette.successGreen.withValues(alpha: (0.8 + (progress * 0.2)).clamp(0.3, 1.0)),
+                      ),
                     ),
-                    child: widget.isSubmitting
-                        ? const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Icon(
-                            progress > 0.25
-                                ? Icons.check_rounded
-                                : progress < -0.25
-                                    ? Icons.close_rounded
-                                    : Icons.swap_horiz_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                  ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AsmitaPalette.successGreen.withValues(alpha: (0.7 + (progress * 0.3)).clamp(0.3, 1.0)),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        );
-      },
+
+          // Center draggable thumb (uses Align so it works inside IntrinsicHeight)
+          Align(
+            alignment: Alignment(progress, 0),
+            child: GestureDetector(
+              onHorizontalDragUpdate: widget.isSubmitting
+                  ? null
+                  : (details) {
+                      final boxWidth = context.size?.width ?? 300.0;
+                      final maxTravel = ((boxWidth - thumbSize - horizontalPadding * 2) / 2).clamp(40.0, 500.0);
+                      setState(() {
+                        _progress = (_progress + details.delta.dx / maxTravel).clamp(-1.0, 1.0);
+                      });
+                      if (!_triggered && _progress.abs() >= 0.75) {
+                        _triggered = true;
+                        HapticFeedback.mediumImpact();
+                      } else if (_triggered && _progress.abs() < 0.75) {
+                        _triggered = false;
+                      }
+                    },
+              onHorizontalDragEnd: widget.isSubmitting
+                  ? null
+                  : (_) {
+                      if (_progress >= 0.75) {
+                        widget.onApprove();
+                      } else if (_progress <= -0.75) {
+                        widget.onDecline();
+                      }
+                      setState(() {
+                        _progress = 0.0;
+                        _triggered = false;
+                      });
+                    },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: thumbSize,
+                height: thumbSize,
+                decoration: BoxDecoration(
+                  color: thumbColor,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: thumbColor.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: widget.isSubmitting
+                    ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        progress > 0.25
+                            ? Icons.check_rounded
+                            : progress < -0.25
+                                ? Icons.close_rounded
+                                : Icons.swap_horiz_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

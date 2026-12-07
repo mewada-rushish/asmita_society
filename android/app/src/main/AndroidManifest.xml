@@ -27,7 +27,8 @@
         android:label="My AsmitA"
         android:name="${applicationName}"
         android:extractNativeLibs="true"
-        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
