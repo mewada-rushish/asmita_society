@@ -140,21 +140,35 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     required ValueChanged<T> onSelected,
     bool enableSearch = true,
     bool useGrid = false,
+    bool groupByDesk = false,
     int gridCrossAxisCount = 4,
     double gridChildAspectRatio = 2.0,
   }) {
+    String searchQuery = '';
     showAsmitaBottomSheet(
       context: context,
       title: 'Select $title',
       child: StatefulBuilder(
         builder: (context, setModalState) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          List<T> filteredItems = List.from(items);
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Container(
+          final List<T> filteredItems = (searchQuery.isEmpty
+                  ? List<T>.from(items)
+                  : items
+                      .where((item) => item
+                          .toString()
+                          .toLowerCase()
+                          .contains(searchQuery.toLowerCase()))
+                      .toList())
+            ..sort(
+              (a, b) => PropertySortHelper.compareNatural(
+                a.toString(),
+                b.toString(),
+              ),
+            );
+          final List<DeskGroup<T>> deskGroups = (useGrid && groupByDesk)
+              ? PropertySortHelper.groupAndSortByDesk(filteredItems)
+              : const [];
+          return Container(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.65,
               ),
@@ -185,9 +199,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                         ),
                         onChanged: (value) {
                           setModalState(() {
-                            filteredItems = items
-                                .where((item) => item.toString().toLowerCase().contains(value.toLowerCase()))
-                                .toList();
+                            searchQuery = value;
                           });
                         },
                       ),
@@ -202,7 +214,117 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                               ),
                             ),
                           )
-                        : useGrid
+                        : useGrid && groupByDesk
+                            ? ListView.separated(
+                                shrinkWrap: true,
+                                physics: const BouncingScrollPhysics(),
+                                itemCount: deskGroups.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                                itemBuilder: (context, groupIdx) {
+                                  final group = deskGroups[groupIdx];
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.desk_rounded,
+                                            size: 15,
+                                            color: AsmitaPalette.primary(context),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            group.groupName,
+                                            style: TextStyle(
+                                              fontFamily: 'Montserrat',
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: isDark
+                                                  ? AsmitaPalette.textDarkModeMain
+                                                  : AsmitaPalette.textDark,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AsmitaPalette.primary(context)
+                                                  .withValues(alpha: 0.1),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              '${group.items.length} ${group.items.length == 1 ? 'seat' : 'seats'}',
+                                              style: TextStyle(
+                                                fontFamily: 'Poppins',
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: AsmitaPalette.primary(context),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      GridView.builder(
+                                        shrinkWrap: true,
+                                        physics: const NeverScrollableScrollPhysics(),
+                                        itemCount: group.items.length,
+                                        gridDelegate:
+                                            const SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 3,
+                                          crossAxisSpacing: 10,
+                                          mainAxisSpacing: 10,
+                                          childAspectRatio: 2.3,
+                                        ),
+                                        itemBuilder: (context, index) {
+                                          final item = group.items[index];
+                                          final isSelected = item == currentValue;
+                                          return GestureDetector(
+                                            onTap: () {
+                                              onSelected(item);
+                                              Navigator.pop(context);
+                                            },
+                                            child: Container(
+                                              alignment: Alignment.center,
+                                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? const Color(0xFFE21F26).withValues(alpha: isDark ? 0.2 : 0.1)
+                                                    : (isDark ? AsmitaPalette.surfaceDark : Colors.white),
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? const Color(0xFFE21F26)
+                                                      : (isDark ? AsmitaPalette.borderGreyDark : Colors.grey.shade300),
+                                                  width: isSelected ? 2 : 1,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                item.toString(),
+                                                textAlign: TextAlign.center,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily: 'Poppins',
+                                                  fontSize: 12.5,
+                                                  color: isSelected
+                                                      ? const Color(0xFFE21F26)
+                                                      : (isDark ? AsmitaPalette.textDarkModeMain : AsmitaPalette.textDark),
+                                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                },
+                              )
+                            : useGrid
                             ? GridView.builder(
                                 shrinkWrap: true,
                                 physics: const BouncingScrollPhysics(),
@@ -287,8 +409,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                   ),
                 ],
               ),
-            ),
-          );
+            );
         },
       ),
     );
@@ -512,6 +633,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                                   items: _flats,
                                   currentValue: _selectedFlat,
                                   useGrid: true,
+                                  groupByDesk: _isIndustrialSociety,
                                   onSelected: (val) {
                                     setState(() => _selectedFlat = val);
                                   },
