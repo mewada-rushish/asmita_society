@@ -90,13 +90,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       (widget.verifiedMobile != null && widget.verifiedMobile!.isNotEmpty) ||
       (_isInviteLocked && _recipientPhoneProvided);
 
-  bool get _isIndustrialSociety {
-    final name = (_selectedSociety?.name ?? '').toLowerCase();
-    return name.contains('house') ||
-        name.contains('industrial') ||
-        name.contains('commercial') ||
-        name.contains('corporate');
-  }
+  bool get _isIndustrialSociety => _selectedSociety?.isIndustrial ?? false;
+
+  bool get _isIndustrialBlocked => _isIndustrialSociety && !_isInviteLocked;
 
   @override
   void initState() {
@@ -154,8 +150,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           }
         });
       } else {
+        String? statusMsg;
+        if (info != null && info.inviteStatus == 'EXPIRED') {
+          statusMsg =
+              'Your invite${info.societyName.isNotEmpty ? ' for ${info.societyName}' : ''} has expired. Please ask your HR or Admin to resend a fresh invite.';
+        } else if (info != null && info.inviteStatus == 'REVOKED') {
+          statusMsg =
+              'Your invite${info.societyName.isNotEmpty ? ' for ${info.societyName}' : ''} has been revoked. Please contact your HR or Admin.';
+        }
         setState(() {
           _isLoadingInvite = false;
+          _inviteError = statusMsg;
         });
         _fetchSocieties();
       }
@@ -303,6 +308,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   void _nextStep() {
     if (_currentStep == 0) {
+      if (_isIndustrialBlocked) {
+        AsmitaToast.show(
+          context,
+          message:
+              'Registration for ${_selectedSociety?.name ?? 'this workplace'} is invite-only. Please request a fresh invite from HR or Admin.',
+          type: AsmitaToastType.error,
+        );
+        return;
+      }
       if (_isCorporate) {
         if (_selectedSociety == null || _selectedRole == null) {
           AsmitaToast.show(
@@ -1187,7 +1201,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       isLocked: true,
                       onTap: () {},
                     )
-                  else ...[
+                  else if (!_isIndustrialBlocked) ...[
                     _buildIOSListTile(
                       label: 'Tower',
                       value: _selectedTower?.name,
@@ -1277,6 +1291,55 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               ),
             ),
           ),
+          if (_isIndustrialBlocked) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE21F26).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFE21F26).withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.lock_person_rounded,
+                    color: Color(0xFFE21F26),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Invite Required',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFE21F26),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Registration for ${_selectedSociety?.name ?? 'this workplace'} is invite-only. Please ask your HR or Admin to send or resend a fresh invite.',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12,
+                            color: AsmitaPalette.textPrimary(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           _buildBottomNavigation(bottomPadding),
         ],
@@ -1731,11 +1794,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 height: 56,
                 width: 56,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AsmitaPalette.surface(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: AsmitaPalette.border(context)),
                 ),
-                child: Icon(Icons.arrow_back_ios_new_rounded, color: Theme.of(context).iconTheme.color, size: 18),
+                child: Icon(Icons.arrow_back_ios_new_rounded, color: AsmitaPalette.textPrimary(context), size: 18),
               ),
             )
           else
@@ -1744,9 +1807,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           BlocBuilder<AuthBloc, AuthState>(
             builder: (context, state) {
               final isLoading = state is AuthLoading;
+              final isBlocked = _currentStep == 0 && _isIndustrialBlocked;
               return AppButton(
                 style: AppButtonStyle.custom,
-                backgroundColor: const Color(0xFFE21F26),
+                backgroundColor: isBlocked
+                    ? (Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white24
+                        : Colors.grey.shade400)
+                    : const Color(0xFFE21F26),
                 foregroundColor: Colors.white,
                 height: 56,
                 borderRadius: 16,

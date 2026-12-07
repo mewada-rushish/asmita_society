@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 class InviteTokenInfo extends Equatable {
   final bool success;
   final bool hasInvite;
+  final String? inviteStatus;
   final int societyId;
   final String societyName;
   final String targetRole;
@@ -17,6 +18,7 @@ class InviteTokenInfo extends Equatable {
   const InviteTokenInfo({
     required this.success,
     this.hasInvite = true,
+    this.inviteStatus,
     required this.societyId,
     required this.societyName,
     required this.targetRole,
@@ -52,10 +54,12 @@ class InviteTokenInfo extends Equatable {
     final bool hasInviteVal = json['has_invite'] != null
         ? json['has_invite'] == true
         : (json['success'] == true && parsedSocietyId > 0);
+    final statusStr = json['invite_status']?.toString().trim();
 
     return InviteTokenInfo(
       success: json['success'] == true,
       hasInvite: hasInviteVal,
+      inviteStatus: (statusStr != null && statusStr.isNotEmpty) ? statusStr : null,
       societyId: parsedSocietyId,
       societyName: json['society_name']?.toString().trim() ?? '',
       targetRole: json['target_role']?.toString().trim() ?? 'Corporate Employee',
@@ -72,6 +76,7 @@ class InviteTokenInfo extends Equatable {
     return {
       'success': success,
       'has_invite': hasInvite,
+      if (inviteStatus != null) 'invite_status': inviteStatus,
       'society_id': societyId,
       'society_name': societyName,
       'target_role': targetRole,
@@ -87,6 +92,7 @@ class InviteTokenInfo extends Equatable {
   InviteTokenInfo copyWith({
     bool? success,
     bool? hasInvite,
+    String? inviteStatus,
     int? societyId,
     String? societyName,
     String? targetRole,
@@ -100,6 +106,7 @@ class InviteTokenInfo extends Equatable {
     return InviteTokenInfo(
       success: success ?? this.success,
       hasInvite: hasInvite ?? this.hasInvite,
+      inviteStatus: inviteStatus ?? this.inviteStatus,
       societyId: societyId ?? this.societyId,
       societyName: societyName ?? this.societyName,
       targetRole: targetRole ?? this.targetRole,
@@ -116,6 +123,7 @@ class InviteTokenInfo extends Equatable {
   List<Object?> get props => [
         success,
         hasInvite,
+        inviteStatus,
         societyId,
         societyName,
         targetRole,
