@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asmita_society/main.dart' show rootNavigatorKey;
 import 'package:asmita_society/features/visitor_management/data/repositories/industrial_visit_repository.dart';
 import 'package:asmita_society/core/security/secure_storage_service.dart';
@@ -22,6 +23,7 @@ class IncomingVisitorData {
   final String? cabinCode;
   final String? deskCode;
   final String? visitorPhone;
+  final String? status;
   final String soundAsset;
 
   const IncomingVisitorData({
@@ -38,6 +40,7 @@ class IncomingVisitorData {
     this.cabinCode,
     this.deskCode,
     this.visitorPhone,
+    this.status,
     this.soundAsset = 'assets/audio/notifications/approvals/AsmitA Alert 1.wav',
   });
 
@@ -107,6 +110,7 @@ class IncomingVisitorData {
       cabinCode: cabinCode,
       deskCode: deskCode,
       visitorPhone: visitorPhone,
+      status: map['status']?.toString(),
       soundAsset: soundAsset ?? 'assets/audio/notifications/approvals/AsmitA Alert 1.wav',
     );
   }
@@ -117,8 +121,40 @@ class IncomingVisitorService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  /// Set of visit IDs that have been handled in this session
+  static const String _handledVisitsPrefKey = 'handled_incoming_visit_ids';
+
+  /// Set of visit IDs that have been handled/dismissed (persisted across restarts)
   static final Set<int> _handledVisitIds = <int>{};
+  static bool _handledLoaded = false;
+
+  static Future<void> _ensureHandledLoaded() async {
+    if (_handledLoaded) return;
+    _handledLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getStringList(_handledVisitsPrefKey) ?? const [];
+      for (final s in stored) {
+        final id = int.tryParse(s);
+        if (id != null && id > 0) _handledVisitIds.add(id);
+      }
+    } catch (_) {}
+  }
+
+  /// Marks a visit ID as handled/seen so it won't re-ring on app restart or polling
+  static Future<void> markVisitHandled(int visitId) async {
+    if (visitId <= 0) return;
+    await _ensureHandledLoaded();
+    _handledVisitIds.add(visitId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = _handledVisitIds.toList();
+      final trimmed = list.length > 50 ? list.sublist(list.length - 50) : list;
+      await prefs.setStringList(
+        _handledVisitsPrefKey,
+        trimmed.map((e) => e.toString()).toList(),
+      );
+    } catch (_) {}
+  }
 
   /// Map of visit ID to notification IDs for cancellation
   static final Map<int, List<int>> _visitNotificationIds = <int, List<int>>{};
@@ -143,7 +179,7 @@ class IncomingVisitorService {
   /// Cancels any active notification for this visit from Android status bar
   static Future<void> cancelNotificationForVisit(int visitId) async {
     if (visitId <= 0) return;
-    _handledVisitIds.add(visitId);
+    await markVisitHandled(visitId);
     final ids = _visitNotificationIds.remove(visitId);
     if (ids != null) {
       for (final id in ids) {
@@ -193,7 +229,9 @@ class IncomingVisitorService {
     final data = IncomingVisitorData.fromMap(rawData, soundAsset: soundAsset);
     debugPrint('[IncomingVisitorService] onIncomingCallReceived for visitId: ${data.visitId}, visitor: ${data.visitorName}');
 
-    // Guard: If this visit was already handled in this session, do not ring or show modal
+    await _ensureHandledLoaded();
+
+    // Guard: If this visit was already handled/dismissed, do not ring or show modal
     if (_handledVisitIds.contains(data.visitId)) {
       debugPrint('[IncomingVisitorService] Visit ${data.visitId} was already handled. Ignoring incoming call.');
       return;

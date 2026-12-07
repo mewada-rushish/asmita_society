@@ -85,7 +85,9 @@ class IndustrialVisitBloc extends Bloc<IndustrialVisitEvent, IndustrialVisitStat
 
         if (!isStaffDesk && currentUserId != null) {
           for (final v in visits) {
-            if (v.isPending && !v.isPreApproved && v.id > 0) {
+            final isRecent = v.createdAt == null ||
+                DateTime.now().difference(v.createdAt!).inMinutes.abs() <= 2;
+            if (v.isPending && !v.isPreApproved && v.id > 0 && isRecent) {
               final isTargetHost = v.hostUserId == currentUserId || v.assignedToUserId == currentUserId;
               if (isTargetHost) {
                 final payload = {

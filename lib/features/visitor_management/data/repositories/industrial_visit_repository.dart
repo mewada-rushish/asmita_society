@@ -244,14 +244,18 @@ class IndustrialVisitRepository {
     } on DioException catch (e) {
       if (e.response?.statusCode == 409) {
         final data = e.response?.data;
-        if (data is Map<String, dynamic>) {
-          return {
-            'success': true,
-            'already_handled': true,
-            ...data,
-          };
+        final msg = (data is Map<String, dynamic> ? data['message']?.toString() : null) ?? '';
+        // Only treat 409 as "already handled" when it's not an invalid-state action error
+        if (!msg.toLowerCase().startsWith('cannot ')) {
+          if (data is Map<String, dynamic>) {
+            return {
+              'success': true,
+              'already_handled': true,
+              ...data,
+            };
+          }
+          return {'success': true, 'already_handled': true};
         }
-        return {'success': true, 'already_handled': true};
       }
       debugPrint('[IndustrialVisitRepository] handleVisitAction Dio error: ${e.message}');
       rethrow;

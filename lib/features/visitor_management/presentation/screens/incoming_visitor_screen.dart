@@ -89,6 +89,7 @@ class _IncomingVisitorScreenState extends State<IncomingVisitorScreen>
 
   void _handleTimeout() async {
     await _stopAudio();
+    IncomingVisitorService.markVisitHandled(widget.data.visitId);
     if (mounted) {
       Navigator.of(context).pop();
     }
@@ -100,6 +101,7 @@ class _IncomingVisitorScreenState extends State<IncomingVisitorScreen>
     _radarController.dispose();
     _stopAudio();
     _audioPlayer.dispose();
+    IncomingVisitorService.markVisitHandled(widget.data.visitId);
     super.dispose();
   }
 
@@ -640,154 +642,53 @@ class _IncomingVisitorScreenState extends State<IncomingVisitorScreen>
 
                   const Spacer(flex: 2),
 
-                  // Bottom Action Buttons (Material 3 AsmitA Corporate Style - Icon layout)
+                  // Bottom Slide-to-Decide Control (MyGate / Incoming Call Style)
                   Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: context.isCompact ? 16 : 24,
                       vertical: context.isCompact ? 10 : 16,
                     ),
-                    child: Builder(
-                      builder: (context) {
-                        final buttonSize = context.isCompact ? 56.0 : 64.0;
-                        final iconSize = context.isCompact ? 28.0 : 32.0;
-                        final labelFontSize = context.isCompact ? 11.0 : 12.0;
-
-                        return Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // 1. Decline Action
-                            Semantics(
-                              button: true,
-                              label: 'Decline entry',
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AppButton(
-                                    onPressed: _isSubmitting ? null : () => _handleDecision('REJECT'),
-                                    isLoading: _isSubmitting && _decisionStatus == 'REJECT',
-                                    style: AppButtonStyle.custom,
-                                    width: buttonSize,
-                                    height: buttonSize,
-                                    borderRadius: buttonSize / 2,
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: isDark
-                                        ? const Color(0xFFDC2626)
-                                        : AsmitaPalette.actionRed,
-                                    foregroundColor: Colors.white,
-                                    icon: Icon(
-                                      Icons.close_rounded,
-                                      size: iconSize,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Decline',
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      fontSize: labelFontSize,
-                                      fontWeight: FontWeight.w700,
-                                      color: AsmitaPalette.actionRed,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _SlideToDecideBar(
+                          isDark: isDark,
+                          isSubmitting: _isSubmitting,
+                          onApprove: () => _handleDecision('APPROVE'),
+                          onDecline: () => _handleDecision('REJECT'),
+                        ),
+                        if ((widget.data.status?.toUpperCase() ?? 'PENDING') != 'PENDING') ...[
+                          const SizedBox(height: 12),
+                          AppButton(
+                            onPressed: _isSubmitting ? null : () => _handleDecision('ACKNOWLEDGE'),
+                            isLoading: _isSubmitting && _decisionStatus == 'ACKNOWLEDGE',
+                            style: AppButtonStyle.custom,
+                            height: 44,
+                            borderRadius: 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            backgroundColor: isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFF1F5F9),
+                            foregroundColor: isDark
+                                ? const Color(0xFF93C5FD)
+                                : AsmitaPalette.deepNavy,
+                            borderSide: BorderSide(
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFCBD5E1),
+                              width: 1.5,
                             ),
-
-                            // 2. Acknowledge Action
-                            Semantics(
-                              button: true,
-                              label: 'Acknowledge visitor',
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AppButton(
-                                    onPressed: _isSubmitting ? null : () => _handleDecision('ACKNOWLEDGE'),
-                                    isLoading: _isSubmitting && _decisionStatus == 'ACKNOWLEDGE',
-                                    style: AppButtonStyle.custom,
-                                    width: buttonSize,
-                                    height: buttonSize,
-                                    borderRadius: buttonSize / 2,
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: isDark
-                                        ? const Color(0xFF1E293B)
-                                        : const Color(0xFFF1F5F9),
-                                    foregroundColor: isDark
-                                        ? const Color(0xFF93C5FD)
-                                        : AsmitaPalette.deepNavy,
-                                    borderSide: BorderSide(
-                                      color: isDark
-                                          ? const Color(0xFF334155)
-                                          : const Color(0xFFCBD5E1),
-                                      width: 1.5,
-                                    ),
-                                    icon: Icon(
-                                      Icons.touch_app_outlined,
-                                      size: iconSize,
-                                      color: isDark
-                                          ? const Color(0xFF93C5FD)
-                                          : AsmitaPalette.deepNavy,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Acknowledge',
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      fontSize: labelFontSize,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? const Color(0xFF93C5FD)
-                                          : AsmitaPalette.deepNavy,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            icon: Icon(
+                              Icons.touch_app_outlined,
+                              size: 18,
+                              color: isDark
+                                  ? const Color(0xFF93C5FD)
+                                  : AsmitaPalette.deepNavy,
                             ),
-
-                            // 3. Approve Action
-                            Semantics(
-                              button: true,
-                              label: 'Approve entry',
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AppButton(
-                                    onPressed: _isSubmitting ? null : () => _handleDecision('APPROVE'),
-                                    isLoading: _isSubmitting && _decisionStatus == 'APPROVE',
-                                    style: AppButtonStyle.custom,
-                                    width: buttonSize,
-                                    height: buttonSize,
-                                    borderRadius: buttonSize / 2,
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: AsmitaPalette.successGreen,
-                                    foregroundColor: Colors.white,
-                                    icon: Icon(
-                                      Icons.check_rounded,
-                                      size: iconSize,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Approve',
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      fontSize: labelFontSize,
-                                      fontWeight: FontWeight.w700,
-                                      color: AsmitaPalette.successGreen,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                            label: 'Acknowledge',
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -953,7 +854,7 @@ class _IncomingVisitorScreenState extends State<IncomingVisitorScreen>
   }
 
   Widget _buildDecisionState(bool isDark, Color cardColor, Color borderColor, Color primaryTextColor, Color secondaryTextColor) {
-    final isApprove = _decisionStatus == 'APPROVE';
+    final isApprove = _decisionStatus == 'APPROVE' || _decisionStatus == 'APPROVED';
     final accentColor = isApprove ? AsmitaPalette.successGreen : AsmitaPalette.actionRed;
 
     return Container(
@@ -1013,6 +914,198 @@ class _IncomingVisitorScreenState extends State<IncomingVisitorScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Center-thumb bidirectional slide bar: slide left to Decline, slide right to Approve.
+class _SlideToDecideBar extends StatefulWidget {
+  final bool isDark;
+  final bool isSubmitting;
+  final VoidCallback onApprove;
+  final VoidCallback onDecline;
+
+  const _SlideToDecideBar({
+    required this.isDark,
+    required this.isSubmitting,
+    required this.onApprove,
+    required this.onDecline,
+  });
+
+  @override
+  State<_SlideToDecideBar> createState() => _SlideToDecideBarState();
+}
+
+class _SlideToDecideBarState extends State<_SlideToDecideBar> {
+  double _dragOffset = 0.0;
+  bool _triggered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    const double barHeight = 68.0;
+    const double thumbSize = 56.0;
+    const double horizontalPadding = 6.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxTravel = (constraints.maxWidth - thumbSize - horizontalPadding * 2) / 2;
+        final progress = maxTravel > 0 ? (_dragOffset / maxTravel).clamp(-1.0, 1.0) : 0.0;
+
+        Color trackColor;
+        if (progress > 0.1) {
+          trackColor = Color.lerp(
+            widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            AsmitaPalette.successGreen.withValues(alpha: 0.25),
+            progress,
+          )!;
+        } else if (progress < -0.1) {
+          trackColor = Color.lerp(
+            widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            AsmitaPalette.actionRed.withValues(alpha: 0.25),
+            -progress,
+          )!;
+        } else {
+          trackColor = widget.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+        }
+
+        final thumbColor = progress > 0.25
+            ? AsmitaPalette.successGreen
+            : progress < -0.25
+                ? AsmitaPalette.actionRed
+                : (widget.isDark ? const Color(0xFF334155) : AsmitaPalette.deepNavy);
+
+        return Container(
+          height: barHeight,
+          decoration: BoxDecoration(
+            color: trackColor,
+            borderRadius: BorderRadius.circular(barHeight / 2),
+            border: Border.all(
+              color: widget.isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+              width: 1.5,
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Left & Right directional labels
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.chevron_left_rounded,
+                          size: 20,
+                          color: AsmitaPalette.actionRed.withValues(alpha: (0.7 + (-progress * 0.3)).clamp(0.3, 1.0)),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          'Decline',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AsmitaPalette.actionRed.withValues(alpha: (0.8 + (-progress * 0.2)).clamp(0.3, 1.0)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Approve',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AsmitaPalette.successGreen.withValues(alpha: (0.8 + (progress * 0.2)).clamp(0.3, 1.0)),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: AsmitaPalette.successGreen.withValues(alpha: (0.7 + (progress * 0.3)).clamp(0.3, 1.0)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Center draggable thumb
+              Transform.translate(
+                offset: Offset(_dragOffset, 0),
+                child: GestureDetector(
+                  onHorizontalDragUpdate: widget.isSubmitting
+                      ? null
+                      : (details) {
+                          setState(() {
+                            _dragOffset = (_dragOffset + details.delta.dx).clamp(-maxTravel, maxTravel);
+                          });
+                          if (!_triggered && _dragOffset.abs() >= maxTravel * 0.75) {
+                            _triggered = true;
+                            HapticFeedback.mediumImpact();
+                          } else if (_triggered && _dragOffset.abs() < maxTravel * 0.75) {
+                            _triggered = false;
+                          }
+                        },
+                  onHorizontalDragEnd: widget.isSubmitting
+                      ? null
+                      : (_) {
+                          if (_dragOffset >= maxTravel * 0.75) {
+                            widget.onApprove();
+                          } else if (_dragOffset <= -maxTravel * 0.75) {
+                            widget.onDecline();
+                          }
+                          setState(() {
+                            _dragOffset = 0.0;
+                            _triggered = false;
+                          });
+                        },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: thumbSize,
+                    height: thumbSize,
+                    decoration: BoxDecoration(
+                      color: thumbColor,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: thumbColor.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: widget.isSubmitting
+                        ? const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            progress > 0.25
+                                ? Icons.check_rounded
+                                : progress < -0.25
+                                    ? Icons.close_rounded
+                                    : Icons.swap_horiz_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
