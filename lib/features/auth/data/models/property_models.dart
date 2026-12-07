@@ -19,12 +19,17 @@ class PropertyItem {
         n.contains('corporate');
   }
 
-  factory PropertyItem.fromJson(Map<String, dynamic> json, String idKey, String nameKey) {
-    final rawType = (json['property_type'] ??
-            json['society_type'] ??
-            json['property_profile'])
-        ?.toString()
-        .trim();
+  factory PropertyItem.fromJson(
+    Map<String, dynamic> json,
+    String idKey,
+    String nameKey,
+  ) {
+    final rawType =
+        (json['property_type'] ??
+                json['society_type'] ??
+                json['property_profile'])
+            ?.toString()
+            .trim();
     return PropertyItem(
       id: json[idKey] as int,
       name: json[nameKey].toString(),
@@ -35,7 +40,9 @@ class PropertyItem {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PropertyItem && runtimeType == other.runtimeType && id == other.id;
+      other is PropertyItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id;
 
   @override
   int get hashCode => id.hashCode;
