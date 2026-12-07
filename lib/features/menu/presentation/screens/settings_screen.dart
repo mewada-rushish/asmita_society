@@ -143,18 +143,56 @@ class SettingsScreen extends ConsumerWidget {
                             prefs.biometricLogin, 
                             false,
                             (val) async {
-                              if (val) {
-                                final auth = LocalAuthentication();
-                                final canCheck = await auth.canCheckBiometrics;
-                                final isSupported = await auth.isDeviceSupported();
-                                if (!canCheck && !isSupported) {
+                              final auth = LocalAuthentication();
+                              final canCheck = await auth.canCheckBiometrics;
+                              final isSupported = await auth.isDeviceSupported();
+                              if (val && !canCheck && !isSupported) {
+                                if (context.mounted) {
+                                  AsmitaToast.show(
+                                    context,
+                                    message: 'Your device does not support screen lock or biometrics.',
+                                    type: AsmitaToastType.error,
+                                  );
+                                }
+                                return;
+                              }
+
+                              if (canCheck || isSupported) {
+                                try {
+                                  final didAuth = await auth.authenticate(
+                                    localizedReason: val
+                                        ? 'Authenticate to enable biometric lock'
+                                        : 'Authenticate to disable biometric lock',
+                                    options: const AuthenticationOptions(
+                                      stickyAuth: true,
+                                      biometricOnly: false,
+                                    ),
+                                  );
+                                  if (!didAuth) {
+                                    if (context.mounted) {
+                                      AsmitaToast.show(
+                                        context,
+                                        message: 'Authentication cancelled.',
+                                        type: AsmitaToastType.info,
+                                      );
+                                    }
+                                    return;
+                                  }
+                                } catch (_) {
                                   if (context.mounted) {
-                                    AsmitaToast.show(context, message: 'Your device does not support screen lock or biometrics.', type: AsmitaToastType.error);
+                                    AsmitaToast.show(
+                                      context,
+                                      message: 'Biometric verification failed. Please try again.',
+                                      type: AsmitaToastType.error,
+                                    );
                                   }
                                   return;
                                 }
                               }
+
+                              if (!context.mounted) return;
                               ref.read(preferencesProvider.notifier).updatePreference(biometricLogin: val);
+                              context.read<PreferencesBloc>().add(UpdatePreferences(biometricLogin: val));
                             }
                           ),
                         ],

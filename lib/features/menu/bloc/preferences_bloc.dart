@@ -25,14 +25,37 @@ class PreferencesBloc extends Bloc<PreferencesEvent, PreferencesState> {
     // Hydrate from secure storage first in case local storage was unseeded
     try {
       final localHydrated = await repository.hydrateFromSecureStorage();
-      if (state is! PreferencesLoaded || (state as PreferencesLoaded).items?.appTheme != localHydrated.appTheme) {
+      final prev = state is PreferencesLoaded ? (state as PreferencesLoaded).items : null;
+      if (prev == null ||
+          prev.appTheme != localHydrated.appTheme ||
+          prev.biometricLogin != localHydrated.biometricLogin) {
         emit(PreferencesLoaded(localHydrated));
       }
     } catch (_) {}
 
     try {
+      final localBio = (state is PreferencesLoaded)
+          ? ((state as PreferencesLoaded).items?.biometricLogin ?? false)
+          : false;
       final item = await repository.getPreferences();
-      emit(PreferencesLoaded(item ?? repository.getInitialPreferences()));
+      final resolved = item ?? repository.getInitialPreferences();
+      // Never let a stale remote payload silently disable a locally-enabled biometric lock
+      final safeModel = (localBio && !resolved.biometricLogin)
+          ? UserPreferencesModel(
+              id: resolved.id,
+              pushNotifications: resolved.pushNotifications,
+              emailAlerts: resolved.emailAlerts,
+              language: resolved.language,
+              appTheme: resolved.appTheme,
+              biometricLogin: true,
+              approvalSound: resolved.approvalSound,
+              notificationSound: resolved.notificationSound,
+            )
+          : resolved;
+      if (safeModel.biometricLogin != resolved.biometricLogin) {
+        repository.saveToLocalCache(safeModel);
+      }
+      emit(PreferencesLoaded(safeModel));
     } catch (e) {
       if (state is! PreferencesLoaded) {
         emit(PreferencesError(e.toString()));

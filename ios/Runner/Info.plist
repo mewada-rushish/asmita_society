@@ -91,5 +91,7 @@
 	<array>
 		<string>tel</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>AsmitA uses Face ID to protect and unlock your account.</string>
 	</dict>
 </plist>

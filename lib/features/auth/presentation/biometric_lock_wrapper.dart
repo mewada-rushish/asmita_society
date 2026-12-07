@@ -4,7 +4,6 @@ import 'package:asmita_society/features/menu/bloc/preferences_bloc.dart';
 import 'package:asmita_society/features/menu/bloc/preferences_state.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:flutter/services.dart';
-import 'package:asmita_society/core/widgets/app_skeleton.dart';
 
 class BiometricLockWrapper extends StatefulWidget {
   final Widget child;
@@ -22,7 +21,7 @@ class _BiometricLockWrapperState extends State<BiometricLockWrapper> {
   bool _hasPrompted = false;
 
   Future<void> _authenticate() async {
-    if (!mounted) return;
+    if (!mounted || _isAuthenticating) return;
     setState(() {
       _isAuthenticating = true;
     });
@@ -75,8 +74,11 @@ class _BiometricLockWrapperState extends State<BiometricLockWrapper> {
   Widget build(BuildContext context) {
     return BlocBuilder<PreferencesBloc, PreferencesState>(
       builder: (context, prefsState) {
-        if (prefsState is PreferencesLoading) {
-          return widget.child;
+        if (prefsState is PreferencesLoading || prefsState is PreferencesInitial) {
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: const Center(child: CircularProgressIndicator()),
+          );
         }
 
         final isBiometricEnabled = prefsState is PreferencesLoaded ? prefsState.items?.biometricLogin ?? false : false;
@@ -122,17 +124,18 @@ class _BiometricLockWrapperState extends State<BiometricLockWrapper> {
                   ),
                   const SizedBox(height: 48),
                   if (_isAuthenticating)
-                    AsmitaSkeleton.circle(size: 36)
+                    const CircularProgressIndicator()
                   else
                     ElevatedButton.icon(
                       onPressed: _authenticate,
-                      icon: Icon(Icons.fingerprint, color: Theme.of(context).colorScheme.surface),
-                      label: Text(
+                      icon: const Icon(Icons.fingerprint, color: Colors.white),
+                      label: const Text(
                         'Unlock',
-                        style: TextStyle(color: Theme.of(context).colorScheme.surface),
+                        style: TextStyle(color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
