@@ -79,6 +79,9 @@ class _TenantDashboardViewState extends State<TenantDashboardView> {
   Future<void> _showTenantCoachMark() async {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted || _hasTriggeredTour) return;
+    if (!TickerMode.of(context) || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (_quickActionsKey.currentContext == null) return;
     _hasTriggeredTour = true;
     AsmitaCoachMark.showIfFirstTime(

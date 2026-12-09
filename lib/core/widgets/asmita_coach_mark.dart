@@ -24,8 +24,32 @@ class AsmitaCoachMark {
   /// When false, each tour is shown once per user via SharedPreferences.
   static const bool forceShowAllForTesting = false;
   static bool _isShowing = false;
+  static bool _isPreparing = false;
 
   static bool get isShowing => _isShowing;
+
+  static bool _isContextActiveForTour(
+    BuildContext context,
+    List<AsmitaCoachMarkStep> steps,
+  ) {
+    if (!context.mounted) return false;
+    if (!TickerMode.of(context)) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+
+    for (final step in steps) {
+      final targetCtx = step.targetKey.currentContext;
+      if (targetCtx == null || !targetCtx.mounted) continue;
+      final renderObj = targetCtx.findRenderObject();
+      if (renderObj is RenderBox &&
+          renderObj.hasSize &&
+          renderObj.size.width > 0 &&
+          renderObj.size.height > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   static Future<void> showIfFirstTime(
     BuildContext context, {
@@ -33,7 +57,9 @@ class AsmitaCoachMark {
     Object? userId,
     required List<AsmitaCoachMarkStep> steps,
   }) async {
-    if (steps.isEmpty) return;
+    if (steps.isEmpty || _isShowing || _isPreparing) return;
+    if (!_isContextActiveForTour(context, steps)) return;
+
     Object? resolvedUserId = userId;
     if (resolvedUserId == null) {
       try {
@@ -45,15 +71,20 @@ class AsmitaCoachMark {
     }
     final effectiveKey =
         resolvedUserId != null ? '${storageKey}_u$resolvedUserId' : storageKey;
-    if (!context.mounted) return;
-    if (!TickerMode.of(context)) return;
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return;
-    if (!forceShowAllForTesting) {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(effectiveKey) == true) return;
-      await prefs.setBool(effectiveKey, true);
+
+    _isPreparing = true;
+    try {
+      if (!forceShowAllForTesting) {
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getBool(effectiveKey) == true) return;
+        if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
+        await prefs.setBool(effectiveKey, true);
+      }
+      if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
+    } finally {
+      _isPreparing = false;
     }
+
     if (!context.mounted) return;
     await show(context, steps: steps);
   }
@@ -63,6 +94,7 @@ class AsmitaCoachMark {
     required List<AsmitaCoachMarkStep> steps,
   }) async {
     if (steps.isEmpty || _isShowing) return;
+    if (!_isContextActiveForTour(context, steps)) return;
     _isShowing = true;
     try {
       await showGeneralDialog<void>(
@@ -71,7 +103,10 @@ class AsmitaCoachMark {
         barrierLabel: 'CoachMark',
         barrierColor: Colors.transparent,
         transitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (ctx, _, _) => _CoachMarkOverlay(steps: steps),
+        pageBuilder: (ctx, _, _) => _CoachMarkOverlay(
+          steps: steps,
+          ownerContext: context,
+        ),
       );
     } finally {
       _isShowing = false;
@@ -81,8 +116,12 @@ class AsmitaCoachMark {
 
 class _CoachMarkOverlay extends StatefulWidget {
   final List<AsmitaCoachMarkStep> steps;
+  final BuildContext ownerContext;
 
-  const _CoachMarkOverlay({required this.steps});
+  const _CoachMarkOverlay({
+    required this.steps,
+    required this.ownerContext,
+  });
 
   @override
   State<_CoachMarkOverlay> createState() => _CoachMarkOverlayState();
@@ -100,41 +139,83 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
     });
   }
 
-  void _ensureValidStep() {
+  bool _isOwnerStillActive() {
+    if (!widget.ownerContext.mounted) return false;
+    if (!TickerMode.of(widget.ownerContext)) return false;
+    return true;
+  }
+
+  Future<void> _ensureStepVisible(int idx) async {
+    if (idx < 0 || idx >= widget.steps.length) return;
+    final ctx = widget.steps[idx].targetKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 220),
+        alignment: 0.5,
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  Future<void> _ensureValidStep() async {
+    if (!_isOwnerStillActive()) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     while (_index < widget.steps.length && _targetRect(widget.steps[_index]) == null) {
       _index++;
     }
     if (_index >= widget.steps.length) {
-      Navigator.of(context).pop();
-    } else if (mounted) {
-      setState(() {});
+      if (mounted) Navigator.of(context).pop();
+      return;
     }
+    await _ensureStepVisible(_index);
+    if (!mounted) return;
+    if (!_isOwnerStillActive()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {});
   }
 
-  Rect? _targetRect(AsmitaCoachMarkStep step) {
+  Rect? _targetRect(AsmitaCoachMarkStep step, [Size? screenSize]) {
     final ctx = step.targetKey.currentContext;
     if (ctx == null || !ctx.mounted) return null;
     final renderObj = ctx.findRenderObject();
-    if (renderObj is! RenderBox || !renderObj.hasSize) return null;
+    if (renderObj is! RenderBox ||
+        !renderObj.hasSize ||
+        renderObj.size.width <= 0 ||
+        renderObj.size.height <= 0) {
+      return null;
+    }
     final offset = renderObj.localToGlobal(Offset.zero);
-    return (offset & renderObj.size).inflate(8);
+    final inflated = (offset & renderObj.size).inflate(6);
+    if (screenSize == null) return inflated;
+    final left = inflated.left.clamp(4.0, screenSize.width - 4.0);
+    final top = inflated.top.clamp(4.0, screenSize.height - 4.0);
+    final right = inflated.right.clamp(left + 1.0, screenSize.width - 4.0);
+    final bottom = inflated.bottom.clamp(top + 1.0, screenSize.height - 4.0);
+    return Rect.fromLTRB(left, top, right, bottom);
   }
 
   void _next() async {
+    if (!_isOwnerStillActive()) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     int nextIdx = _index + 1;
     while (nextIdx < widget.steps.length && _targetRect(widget.steps[nextIdx]) == null) {
       nextIdx++;
     }
     if (nextIdx < widget.steps.length) {
-      final ctx = widget.steps[nextIdx].targetKey.currentContext;
-      if (ctx != null) {
-        await Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 220),
-          alignment: 0.3,
-        );
+      await _ensureStepVisible(nextIdx);
+      if (!mounted) return;
+      if (!_isOwnerStillActive()) {
+        Navigator.of(context).pop();
+        return;
       }
-      if (mounted) setState(() => _index = nextIdx);
+      setState(() => _index = nextIdx);
     } else {
       if (mounted) Navigator.of(context).pop();
     }
@@ -142,12 +223,20 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_isOwnerStillActive()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+      return const SizedBox.shrink();
+    }
     final mq = MediaQuery.of(context);
     final screen = mq.size;
     final safeTop = mq.padding.top + 12;
     final safeBottom = mq.padding.bottom + 12;
     final step = widget.steps[_index];
-    final targetRect = _targetRect(step);
+    final targetRect = _targetRect(step, screen);
     final isLast = _index == widget.steps.length - 1;
 
     // Place the tooltip on whichever side of the target has more vertical room
@@ -155,6 +244,8 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
         targetRect != null ? (screen.height - safeBottom - targetRect.bottom) : 0.0;
     final spaceAbove =
         targetRect != null ? (targetRect.top - safeTop) : 0.0;
+    final isTallFallback =
+        targetRect != null && spaceBelow < 160 && spaceAbove < 160;
     final placeBelow =
         targetRect == null || spaceBelow >= 230 || spaceBelow >= spaceAbove;
 
@@ -250,7 +341,7 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
           ),
 
           // Curved arrow pointing from text block to target
-          if (targetRect != null)
+          if (targetRect != null && !isTallFallback)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -277,6 +368,23 @@ class _CoachMarkOverlayState extends State<_CoachMarkOverlay> {
                   fit: BoxFit.scaleDown,
                   child: tooltipContent,
                 ),
+              ),
+            )
+          else if (isTallFallback)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: safeBottom,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.84),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: tooltipContent,
               ),
             )
           else if (placeBelow)
@@ -335,6 +443,22 @@ class _SpotlightPainter extends CustomPainter {
       finalPath,
       Paint()..color = Colors.black.withValues(alpha: 0.78),
     );
+
+    if (targetRect != null) {
+      final borderPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0;
+      if (isCircle) {
+        final radius = math.max(targetRect!.width, targetRect!.height) / 2;
+        canvas.drawCircle(targetRect!.center, radius, borderPaint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(targetRect!, const Radius.circular(16)),
+          borderPaint,
+        );
+      }
+    }
   }
 
   @override
