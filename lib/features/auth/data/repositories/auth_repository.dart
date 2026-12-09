@@ -74,6 +74,16 @@ class AuthRepository {
       );
 
       final data = _ensureMap(response.data);
+      if (data['status'] == 'account_disabled') {
+        throw AccountDisabledException(
+          societyId: data['society_id'] is int
+              ? data['society_id'] as int
+              : int.tryParse(data['society_id']?.toString() ?? ''),
+          societyName: data['society_name']?.toString(),
+          fullName: data['full_name']?.toString(),
+          message: data['message']?.toString(),
+        );
+      }
       if (data['status'] == 'registration_required' || data['is_new_user'] == true) {
         throw Exception('REGISTRATION_REQUIRED');
       }
@@ -87,6 +97,19 @@ class AuthRepository {
       final message = data['message'] ?? 'Invalid verification response';
       throw Exception(message);
     } on DioException catch (e) {
+      if (e.response?.statusCode == 403) {
+        final data = _ensureMap(e.response?.data);
+        if (data.isNotEmpty && data['status'] == 'account_disabled') {
+          throw AccountDisabledException(
+            societyId: data['society_id'] is int
+                ? data['society_id'] as int
+                : int.tryParse(data['society_id']?.toString() ?? ''),
+            societyName: data['society_name']?.toString(),
+            fullName: data['full_name']?.toString(),
+            message: data['message']?.toString(),
+          );
+        }
+      }
       // Logic to handle 401 as a registration signal rather than a network failure
       if (e.response?.statusCode == 401) {
         final data = _ensureMap(e.response?.data);
@@ -96,6 +119,31 @@ class AuthRepository {
       }
       
       throw _parseError(e, 'Invalid OTP or session expired.');
+    }
+  }
+
+  /// Submits a request for a fresh invite link or account reactivation.
+  Future<Map<String, dynamic>> requestNewInvite({
+    required String mobile,
+    int? societyId,
+    required String requestType,
+    String? fullName,
+    String? reasonNote,
+  }) async {
+    try {
+      final response = await dio.post(
+        EnvConfig.requestNewInvite,
+        data: {
+          'mobile': mobile,
+          'society_id': ?societyId,
+          'request_type': requestType,
+          if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
+          if (reasonNote != null && reasonNote.trim().isNotEmpty) 'reason_note': reasonNote.trim(),
+        },
+      );
+      return _ensureMap(response.data);
+    } on DioException catch (e) {
+      throw _parseError(e, 'Failed to submit invite request.');
     }
   }
 
@@ -377,4 +425,22 @@ class AuthRepository {
     final message = data['message'] ?? e.message;
     return Exception(message ?? defaultMessage);
   }
+}
+
+class AccountDisabledException implements Exception {
+  final int? societyId;
+  final String? societyName;
+  final String? fullName;
+  final String? message;
+
+  const AccountDisabledException({
+    this.societyId,
+    this.societyName,
+    this.fullName,
+    this.message,
+  });
+
+  @override
+  String toString() =>
+      message ?? 'Your account is currently disabled.';
 }

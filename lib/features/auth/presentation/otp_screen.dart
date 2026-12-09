@@ -13,6 +13,7 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import 'registration_screen.dart';
 import 'approval_pending_screen.dart';
+import 'invite_request_required_screen.dart';
 
 class OtpScreen extends StatefulWidget {
   final String phoneNumber;
@@ -139,6 +140,19 @@ class _OtpScreenState extends State<OtpScreen> {
               context,
               AsmitaPageTransitions.adaptiveRoute(
                 builder: (_) => ApprovalPendingScreen(mobile: widget.phoneNumber),
+              ),
+            );
+          } else if (state is AuthAccountDisabled) {
+            Navigator.pushReplacement(
+              context,
+              AsmitaPageTransitions.adaptiveRoute(
+                builder: (_) => InviteRequestRequiredScreen(
+                  mobile: state.mobile,
+                  societyId: state.societyId,
+                  societyName: state.societyName,
+                  fullName: state.fullName,
+                  message: state.message,
+                ),
               ),
             );
           } else if (state is AuthError) {

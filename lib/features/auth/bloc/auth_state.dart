@@ -54,6 +54,25 @@ class AuthPendingApproval extends AuthState {
   const AuthPendingApproval();
 }
 
+class AuthAccountDisabled extends AuthState {
+  final String mobile;
+  final int? societyId;
+  final String? societyName;
+  final String? fullName;
+  final String? message;
+
+  const AuthAccountDisabled({
+    required this.mobile,
+    this.societyId,
+    this.societyName,
+    this.fullName,
+    this.message,
+  });
+
+  @override
+  List<Object?> get props => [mobile, societyId, societyName, fullName, message];
+}
+
 class AuthApprovedNeedsLogin extends AuthState {
   const AuthApprovedNeedsLogin();
 }

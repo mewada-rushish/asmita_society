@@ -175,4 +175,5 @@ class EnvConfig {
   static String inviteLookupByPhone(String mobile) =>
       '$baseUrl/api/invites/lookup-by-phone/$mobile';
   static String get generateInvite => '$baseUrl/api/invites/generate';
+  static String get requestNewInvite => '$baseUrl/api/invites/request-new';
 }

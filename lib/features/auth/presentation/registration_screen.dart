@@ -70,6 +70,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   bool _isLoadingProperties = false;
   bool _isLoadingInvite = false;
   String? _inviteError;
+  int? _inviteSocietyId;
+  bool _isRequestingNewInvite = false;
+  bool _inviteRequestSent = false;
+  String? _inviteRequestMessage;
   bool _isInviteLocked = false;
   bool _recipientPhoneProvided = false;
   int? _departmentId;
@@ -161,6 +165,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         setState(() {
           _isLoadingInvite = false;
           _inviteError = statusMsg;
+          _inviteSocietyId = info?.societyId;
         });
         _fetchSocieties();
       }
@@ -210,9 +215,53 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         _inviteError = e.toString().replaceFirst('Exception: ', '');
       });
       _fetchSocieties();
+    }
+  }
+
+  Future<void> _submitNewInviteRequest(
+    String requestType, {
+    int? societyId,
+  }) async {
+    final mobile = (_mobileController.text.trim().isNotEmpty
+            ? _mobileController.text.trim()
+            : widget.verifiedMobile) ??
+        '';
+    if (mobile.length < 10) {
       AsmitaToast.show(
         context,
-        message: _inviteError ?? 'Failed to resolve invite token',
+        message: 'Please enter a valid 10-digit mobile number first.',
+        type: AsmitaToastType.error,
+      );
+      return;
+    }
+
+    setState(() {
+      _isRequestingNewInvite = true;
+    });
+    try {
+      final res = await _authRepo.requestNewInvite(
+        mobile: mobile,
+        societyId: societyId ?? _inviteSocietyId ?? _selectedSociety?.id,
+        requestType: requestType,
+        fullName: _nameController.text.trim().isNotEmpty
+            ? _nameController.text.trim()
+            : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isRequestingNewInvite = false;
+        _inviteRequestSent = true;
+        _inviteRequestMessage = res['message']?.toString() ??
+            'Your request has been sent to the administrator.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isRequestingNewInvite = false;
+      });
+      AsmitaToast.show(
+        context,
+        message: e.toString().replaceFirst('Exception: ', ''),
         type: AsmitaToastType.error,
       );
     }
@@ -1238,31 +1287,110 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           if (_inviteError != null)
             Container(
               margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFE21F26).withValues(alpha: 0.08),
+                color: (_inviteRequestSent
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFE21F26))
+                    .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE21F26).withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: (_inviteRequestSent
+                          ? const Color(0xFF2E7D32)
+                          : const Color(0xFFE21F26))
+                      .withValues(alpha: 0.25),
+                ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.error_outline_rounded, color: Color(0xFFE21F26), size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _inviteError!,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        color: Color(0xFFE21F26),
+                  Row(
+                    children: [
+                      Icon(
+                        _inviteRequestSent
+                            ? Icons.mark_email_read_rounded
+                            : Icons.error_outline_rounded,
+                        color: _inviteRequestSent
+                            ? const Color(0xFF2E7D32)
+                            : const Color(0xFFE21F26),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _inviteRequestSent
+                              ? (_inviteRequestMessage ??
+                                  'Your request has been sent to the administrator.')
+                              : _inviteError!,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12,
+                            color: _inviteRequestSent
+                                ? const Color(0xFF2E7D32)
+                                : const Color(0xFFE21F26),
+                          ),
+                        ),
+                      ),
+                      if (widget.inviteToken != null && !_inviteRequestSent)
+                        TextButton(
+                          onPressed: () => _resolveInviteToken(widget.inviteToken!),
+                          child: const Text(
+                            'Retry',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE21F26),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (!_inviteRequestSent) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _isRequestingNewInvite
+                            ? null
+                            : () => _submitNewInviteRequest(
+                                  'EXPIRED_INVITE',
+                                  societyId: _inviteSocietyId,
+                                ),
+                        icon: _isRequestingNewInvite
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFFE21F26),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.send_rounded,
+                                size: 15,
+                                color: Color(0xFFE21F26),
+                              ),
+                        label: Text(
+                          _isRequestingNewInvite
+                              ? 'Sending Request...'
+                              : 'Request New Invite Link',
+                          style: const TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFE21F26),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          side: const BorderSide(color: Color(0xFFE21F26)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  if (widget.inviteToken != null)
-                    TextButton(
-                      onPressed: () => _resolveInviteToken(widget.inviteToken!),
-                      child: const Text('Retry', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFE21F26))),
-                    ),
+                  ],
                 ],
               ),
             ),
@@ -1418,46 +1546,114 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFE21F26).withValues(alpha: 0.08),
+                color: (_inviteRequestSent
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFE21F26))
+                    .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: const Color(0xFFE21F26).withValues(alpha: 0.3),
+                  color: (_inviteRequestSent
+                          ? const Color(0xFF2E7D32)
+                          : const Color(0xFFE21F26))
+                      .withValues(alpha: 0.3),
                 ),
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.lock_person_rounded,
-                    color: Color(0xFFE21F26),
-                    size: 20,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        _inviteRequestSent
+                            ? Icons.mark_email_read_rounded
+                            : Icons.lock_person_rounded,
+                        color: _inviteRequestSent
+                            ? const Color(0xFF2E7D32)
+                            : const Color(0xFFE21F26),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _inviteRequestSent
+                                  ? 'Request Sent'
+                                  : 'Invite Required',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _inviteRequestSent
+                                    ? const Color(0xFF2E7D32)
+                                    : const Color(0xFFE21F26),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _inviteRequestSent
+                                  ? (_inviteRequestMessage ??
+                                      'Your request has been sent to the administrator.')
+                                  : 'Registration for ${_selectedSociety?.name ?? 'this workplace'} is invite-only. Request a fresh invite link from your HR or Admin below.',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 12,
+                                color: AsmitaPalette.textPrimary(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Invite Required',
-                          style: TextStyle(
+                  if (!_inviteRequestSent) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _isRequestingNewInvite
+                            ? null
+                            : () => _submitNewInviteRequest(
+                                  'INVITE_REQUIRED',
+                                  societyId: _selectedSociety?.id,
+                                ),
+                        icon: _isRequestingNewInvite
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFFE21F26),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.send_rounded,
+                                size: 15,
+                                color: Color(0xFFE21F26),
+                              ),
+                        label: Text(
+                          _isRequestingNewInvite
+                              ? 'Sending Request...'
+                              : 'Request New Invite Link',
+                          style: const TextStyle(
                             fontFamily: 'Montserrat',
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFFE21F26),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Registration for ${_selectedSociety?.name ?? 'this workplace'} is invite-only. Please ask your HR or Admin to send or resend a fresh invite.',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            color: AsmitaPalette.textPrimary(context),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          side: const BorderSide(color: Color(0xFFE21F26)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

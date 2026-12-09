@@ -116,6 +116,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final response = await authRepository.verifyOtp(event.mobile, event.otp);
       await _emitAuthenticated(response, emit);
+    } on AccountDisabledException catch (e) {
+      emit(
+        AuthAccountDisabled(
+          mobile: event.mobile,
+          societyId: e.societyId,
+          societyName: e.societyName,
+          fullName: e.fullName,
+          message: e.message,
+        ),
+      );
     } catch (e) {
       final errorMsg = e.toString();
       if (errorMsg.contains('REGISTRATION_REQUIRED')) {
