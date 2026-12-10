@@ -25,6 +25,7 @@ class AsmitaCoachMark {
   static const bool forceShowAllForTesting = false;
   static bool _isShowing = false;
   static bool _isPreparing = false;
+  static Future<void> _tourQueue = Future<void>.value();
 
   static bool get isShowing => _isShowing;
 
@@ -56,37 +57,45 @@ class AsmitaCoachMark {
     required String storageKey,
     Object? userId,
     required List<AsmitaCoachMarkStep> steps,
-  }) async {
-    if (steps.isEmpty || _isShowing || _isPreparing) return;
-    if (!_isContextActiveForTour(context, steps)) return;
+  }) {
+    if (steps.isEmpty) return Future<void>.value();
 
-    Object? resolvedUserId = userId;
-    if (resolvedUserId == null) {
-      try {
-        final authState = context.read<AuthBloc>().state;
-        if (authState is AuthAuthenticated) {
-          resolvedUserId = authState.user.userId;
-        }
-      } catch (_) {}
-    }
-    final effectiveKey =
-        resolvedUserId != null ? '${storageKey}_u$resolvedUserId' : storageKey;
-
-    _isPreparing = true;
-    try {
-      if (!forceShowAllForTesting) {
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.getBool(effectiveKey) == true) return;
-        if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
-        await prefs.setBool(effectiveKey, true);
-      }
+    // Serialize tours sequentially so one active tour never drops the next.
+    final next = _tourQueue.catchError((_) {}).then((_) async {
       if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
-    } finally {
-      _isPreparing = false;
-    }
+      if (_isShowing || _isPreparing) return;
 
-    if (!context.mounted) return;
-    await show(context, steps: steps);
+      Object? resolvedUserId = userId;
+      if (resolvedUserId == null) {
+        try {
+          final authState = context.read<AuthBloc>().state;
+          if (authState is AuthAuthenticated) {
+            resolvedUserId = authState.user.userId;
+          }
+        } catch (_) {}
+      }
+      final effectiveKey =
+          resolvedUserId != null ? '${storageKey}_u$resolvedUserId' : storageKey;
+
+      _isPreparing = true;
+      try {
+        if (!forceShowAllForTesting) {
+          final prefs = await SharedPreferences.getInstance();
+          if (prefs.getBool(effectiveKey) == true) return;
+          if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
+          await prefs.setBool(effectiveKey, true);
+        }
+        if (!context.mounted || !_isContextActiveForTour(context, steps)) return;
+      } finally {
+        _isPreparing = false;
+      }
+
+      if (!context.mounted) return;
+      await show(context, steps: steps);
+    });
+
+    _tourQueue = next;
+    return next;
   }
 
   static Future<void> show(

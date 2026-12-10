@@ -3776,8 +3776,15 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
     _shownCategoryTours.add(category);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(milliseconds: 280));
+      for (var i = 0; i < 6 && AsmitaCoachMark.isShowing; i++) {
+        if (!mounted || _selectedCategory != category) return;
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
       if (!mounted || _selectedCategory != category) return;
-      if (AsmitaCoachMark.isShowing) return;
+      if (AsmitaCoachMark.isShowing) {
+        _shownCategoryTours.remove(category);
+        return;
+      }
 
       late final String storageKey;
       late final List<AsmitaCoachMarkStep> steps;
@@ -4172,7 +4179,15 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
                   _formCoachShown = true;
                   WidgetsBinding.instance.addPostFrameCallback((_) async {
                     await Future.delayed(const Duration(milliseconds: 250));
+                    for (var i = 0; i < 6 && AsmitaCoachMark.isShowing; i++) {
+                      if (!mounted) return;
+                      await Future.delayed(const Duration(milliseconds: 250));
+                    }
                     if (!mounted) return;
+                    if (AsmitaCoachMark.isShowing) {
+                      _formCoachShown = false;
+                      return;
+                    }
                     AsmitaCoachMark.showIfFirstTime(
                       context,
                       storageKey: 'has_seen_coach_mark_preapprove_guest_form',
