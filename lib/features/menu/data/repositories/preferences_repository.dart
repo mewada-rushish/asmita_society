@@ -109,6 +109,10 @@ class PreferencesRepository {
 
   Future<UserPreferencesModel?> getPreferences() async {
     try {
+      final token = await _secureStorage.getToken();
+      if (token == null || token.isEmpty) {
+        return getInitialPreferences();
+      }
       final response = await dio.get(EnvConfig.userPreferences);
       if (response.statusCode == 200 && response.data != null) {
         dynamic data = response.data;

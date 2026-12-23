@@ -226,6 +226,7 @@ class _HousekeepingQrScannerScreenState
                                 fontSize: 12.5,
                               ),
                               border: InputBorder.none,
+                              filled: false,
                               isDense: true,
                             ),
                           ),

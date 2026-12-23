@@ -496,6 +496,7 @@ class _IndustrialVisitsScreenState extends State<IndustrialVisitsScreen> {
                                     )
                                   : null,
                               border: InputBorder.none,
+                              filled: false,
                               contentPadding: const EdgeInsets.symmetric(
                                 vertical: 14,
                               ),

@@ -641,6 +641,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           color: Colors.black26,
                         ),
                         border: InputBorder.none,
+                        filled: false,
                         contentPadding: EdgeInsets.symmetric(vertical: 16),
                       ),
                       onChanged: (val) {

@@ -1334,6 +1334,7 @@ class EmployeeRegistryScreenState extends State<EmployeeRegistryScreen> {
                                 )
                               : null,
                           border: InputBorder.none,
+                          filled: false,
                           focusedBorder: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),

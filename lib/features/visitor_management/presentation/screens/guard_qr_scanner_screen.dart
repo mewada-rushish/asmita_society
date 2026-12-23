@@ -299,6 +299,7 @@ class _GuardQrScannerScreenState extends State<GuardQrScannerScreen> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                     border: InputBorder.none,
+                                    filled: false,
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(
                                       vertical: 10,

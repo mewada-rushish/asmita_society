@@ -674,6 +674,7 @@ class _BbpsHomeScreenState extends State<BbpsHomeScreen> {
                                   color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                 ),
                                 border: InputBorder.none,
+                                filled: false,
                                 contentPadding: EdgeInsets.zero,
                               ),
                             ),

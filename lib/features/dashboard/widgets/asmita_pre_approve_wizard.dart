@@ -3608,6 +3608,7 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
+          key: _generatePassBtnKey,
           width: double.infinity,
           child: ElevatedButton(
             onPressed: _submitInvite,
@@ -3620,7 +3621,6 @@ class _AsmitaPreApproveWizardState extends State<AsmitaPreApproveWizard>
               elevation: 0,
             ),
             child: Row(
-              key: _generatePassBtnKey,
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
                 Flexible(

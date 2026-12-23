@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Please enter your phone number or email address\nand continue my asmita app.',
+                            'Please enter your phone number or email address and continue My AsmitA app.',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               height: 1.5,
                             ),
@@ -213,6 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       decoration: const InputDecoration(
                                         border: InputBorder.none,
+                                        filled: false,
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         contentPadding: EdgeInsets.symmetric(vertical: 16),
