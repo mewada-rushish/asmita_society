@@ -256,6 +256,7 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
     final notesCtrl = TextEditingController();
     String selectedMaterial = 'Cement';
     String? vehiclePhoto;
+    String? driverPhoto;
     String? beforePhoto;
     String? challanPhoto;
     bool saving = false;
@@ -441,6 +442,22 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  _buildPhotoTile(
+                    ctx,
+                    title: 'Driver Photo *',
+                    subtitle: driverPhoto != null
+                        ? 'Captured — tap to retake'
+                        : 'Capture live driver photo',
+                    icon: Icons.person_rounded,
+                    captured: driverPhoto != null,
+                    onTap: () async {
+                      final dataUrl = await _captureImageAsDataUrl();
+                      if (dataUrl != null) {
+                        setModalState(() => driverPhoto = dataUrl);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   _buildPickerField(
                     ctx,
                     label: 'Material Type *',
@@ -539,12 +556,13 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                               return;
                             }
                             if (vehiclePhoto == null ||
+                                driverPhoto == null ||
                                 materialCtrl.text.trim().isEmpty ||
                                 beforePhoto == null) {
                               AsmitaToast.show(
                                 ctx,
                                 message:
-                                    'Vehicle photo, material, and before-unloading photo are required.',
+                                    'Vehicle photo, driver photo, material, and before-unloading photo are required.',
                                 type: AsmitaToastType.error,
                               );
                               return;
@@ -557,6 +575,8 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                                 driverName: driverCtrl.text,
                                 driverPhone: phoneCtrl.text,
                                 vehicleNumber: 'Captured via Photo',
+                                vehiclePhotoUrl: vehiclePhoto,
+                                driverPhotoUrl: driverPhoto,
                                 materialType: materialCtrl.text,
                                 quantityValue: 0,
                                 quantityUnit: 'Pending',
@@ -582,6 +602,310 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  String _formatTime(dynamic raw) {
+    if (raw == null) return '—';
+    final dt = DateTime.tryParse(raw.toString())?.toLocal();
+    if (dt == null) return '—';
+    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$min $period';
+  }
+
+  String _formatDateTime(dynamic raw) {
+    if (raw == null) return '—';
+    final dt = DateTime.tryParse(raw.toString())?.toLocal();
+    if (dt == null) return '—';
+    final day = dt.day.toString().padLeft(2, '0');
+    final mon = dt.month.toString().padLeft(2, '0');
+    return '$day/$mon/${dt.year} • ${_formatTime(raw)}';
+  }
+
+  Widget _detailRow(
+    BuildContext ctx,
+    String label,
+    String value, {
+    IconData? icon,
+    bool showDivider = true,
+  }) {
+    final isDark = Theme.of(ctx).brightness == Brightness.dark;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: AsmitaPalette.textSecondary(ctx),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12.5,
+                  color: AsmitaPalette.textSecondary(ctx),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value.isEmpty ? '—' : value,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AsmitaPalette.textPrimary(ctx),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            color: isDark
+                ? AsmitaPalette.borderGreyDark
+                : const Color(0xFFE2E8F0),
+          ),
+      ],
+    );
+  }
+
+  Widget _detailSectionCard(BuildContext ctx, List<Widget> children) {
+    final isDark = Theme.of(ctx).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      decoration: BoxDecoration(
+        color: isDark ? AsmitaPalette.surfaceDark : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark
+              ? AsmitaPalette.borderGreyDark
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: children,
+      ),
+    );
+  }
+
+  Future<void> _openDetailsSheet(Map<String, dynamic> item) async {
+    final vendor = (item['vendor_name'] ?? '').toString().trim();
+    final material = (item['material_type'] ?? '—').toString().trim();
+    final driver = (item['driver_name'] ?? '—').toString().trim();
+    final phone = (item['driver_phone'] ?? '').toString().trim();
+    final notes = (item['notes'] ?? '').toString().trim();
+    final status = (item['status'] ?? 'CHECKED_IN').toString();
+    final statusColor = status == 'EXITED'
+        ? const Color(0xFF22C55E)
+        : status == 'MEASURED'
+            ? const Color(0xFF0EA5E9)
+            : const Color(0xFFEF4444);
+    final statusLabel = status == 'EXITED'
+        ? 'Exited'
+        : status == 'MEASURED'
+            ? 'Measured'
+            : 'Checked In';
+    final qtyVal = double.tryParse('${item['quantity_value'] ?? 0}') ?? 0;
+    final qtyUnit = (item['quantity_unit'] ?? '').toString().trim();
+    final orderedStr = (qtyVal <= 0 || qtyUnit == 'Pending')
+        ? 'Pending measurement'
+        : '$qtyVal $qtyUnit';
+    final measuredStr = item['measured_quantity_value'] != null
+        ? '${item['measured_quantity_value']} ${item['measured_quantity_unit'] ?? qtyUnit}'
+        : '—';
+
+    await showAsmitaBottomSheet<void>(
+      context: context,
+      title: 'Shipment Details',
+      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 10, bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: statusColor.withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.local_shipping_rounded,
+                      size: 22,
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          vendor.isNotEmpty ? vendor : material,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AsmitaPalette.textPrimary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          material,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12.5,
+                            color: AsmitaPalette.textSecondary(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _detailSectionCard(context, [
+              _detailRow(
+                context,
+                'Driver',
+                driver.isNotEmpty ? driver : '—',
+                icon: Icons.person_rounded,
+              ),
+              _detailRow(
+                context,
+                'Phone',
+                phone.isNotEmpty ? '+91 $phone' : '—',
+                icon: Icons.phone_rounded,
+              ),
+              _detailRow(
+                context,
+                'Quantity',
+                orderedStr,
+                icon: Icons.inventory_2_rounded,
+              ),
+              _detailRow(
+                context,
+                'Measured',
+                measuredStr,
+                icon: Icons.verified_rounded,
+                showDivider: notes.isNotEmpty,
+              ),
+              if (notes.isNotEmpty)
+                _detailRow(
+                  context,
+                  'Notes',
+                  notes,
+                  icon: Icons.notes_rounded,
+                  showDivider: false,
+                ),
+            ]),
+            const SizedBox(height: 12),
+            _detailSectionCard(context, [
+              _detailRow(
+                context,
+                'In Time',
+                _formatDateTime(item['checked_in_at']),
+                icon: Icons.login_rounded,
+              ),
+              _detailRow(
+                context,
+                'Measured At',
+                _formatDateTime(item['measured_at']),
+                icon: Icons.schedule_rounded,
+              ),
+              _detailRow(
+                context,
+                'Out Time',
+                _formatDateTime(item['exited_at']),
+                icon: Icons.logout_rounded,
+                showDivider: false,
+              ),
+            ]),
+            if (status == 'CHECKED_IN' || status == 'MEASURED') ...[
+              const SizedBox(height: 16),
+              if (status == 'CHECKED_IN')
+                AppButton(
+                  label: 'Measure & Attach Proof',
+                  icon: Icons.camera_alt_rounded,
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _openMeasureSheet(item);
+                  },
+                ),
+              if (status == 'MEASURED')
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _markExit(item['id'] as int);
+                  },
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.logout_rounded, size: 17),
+                  label: const Text(
+                    'Mark Truck Exit',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1015,64 +1339,324 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                           itemBuilder: (ctx, i) {
                             final item = visibleShipments[i];
                             final status = item['status']?.toString() ?? 'CHECKED_IN';
-                            return Card(
+                            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                            final statusColor = status == 'EXITED'
+                                ? const Color(0xFF22C55E)
+                                : status == 'MEASURED'
+                                    ? const Color(0xFF0EA5E9)
+                                    : const Color(0xFFEF4444);
+                            final statusLabel = status == 'EXITED'
+                                ? 'Exited'
+                                : status == 'MEASURED'
+                                    ? 'Measured'
+                                    : 'Checked In';
+                            final vendorName =
+                                (item['vendor_name'] ?? '').toString().trim();
+                            final material =
+                                (item['material_type'] ?? 'Material').toString().trim();
+                            final titleText =
+                                vendorName.isNotEmpty ? vendorName : material;
+                            final qtyVal =
+                                double.tryParse('${item['quantity_value'] ?? 0}') ?? 0;
+                            final qtyUnit =
+                                (item['quantity_unit'] ?? '').toString().trim();
+                            final qtyText = (qtyVal <= 0 || qtyUnit == 'Pending')
+                                ? 'Awaiting measurement'
+                                : '$qtyVal $qtyUnit';
+
+                            final isPendingQty = qtyVal <= 0 || qtyUnit == 'Pending';
+                            final inTimeStr = _formatTime(item['checked_in_at']);
+                            final outTimeStr = _formatTime(item['exited_at']);
+
+                            return Container(
                               margin: const EdgeInsets.only(bottom: 12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          item['vehicle_number']?.toString() ?? '',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 15,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AsmitaPalette.elevatedSurface(ctx)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AsmitaPalette.borderGreyDark
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.03),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => _openDetailsSheet(item),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: statusColor.withValues(alpha: 0.1),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: Icon(
+                                              Icons.local_shipping_rounded,
+                                              size: 20,
+                                              color: statusColor,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  titleText,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontFamily: 'Montserrat',
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AsmitaPalette.textPrimary(ctx),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                        isPendingQty
+                                                            ? material
+                                                            : (vendorName.isNotEmpty
+                                                                ? '$material • $qtyText'
+                                                                : qtyText),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontFamily: 'Poppins',
+                                                          fontSize: 12.5,
+                                                          color: AsmitaPalette.textSecondary(ctx),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (isPendingQty) ...[
+                                                      const SizedBox(width: 6),
+                                                      const Icon(
+                                                        Icons.schedule_rounded,
+                                                        size: 13,
+                                                        color: Color(0xFFD97706),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: statusColor.withValues(alpha: 0.1),
+                                              borderRadius: BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: statusColor.withValues(alpha: 0.35),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              statusLabel,
+                                              style: TextStyle(
+                                                fontFamily: 'Poppins',
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: statusColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 9,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AsmitaPalette.surfaceDark
+                                              : const Color(0xFFF8FAFC),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: isDark
+                                                ? AsmitaPalette.borderGreyDark
+                                                : const Color(0xFFE2E8F0),
                                           ),
                                         ),
-                                        Chip(
-                                          label: Text(
-                                            status.replaceAll('_', ' '),
-                                            style: const TextStyle(fontSize: 11),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      '${item['material_type']} • Ordered: ${item['quantity_value']} ${item['quantity_unit']}',
-                                    ),
-                                    if (item['measured_quantity_value'] != null)
-                                      Text(
-                                        'Measured: ${item['measured_quantity_value']} ${item['measured_quantity_unit'] ?? item['quantity_unit']}',
-                                        style: const TextStyle(
-                                          color: Colors.green,
-                                          fontWeight: FontWeight.w600,
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.login_rounded,
+                                                    size: 14,
+                                                    color: Color(0xFF16A34A),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        'IN TIME',
+                                                        style: TextStyle(
+                                                          fontFamily: 'Poppins',
+                                                          fontSize: 9.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AsmitaPalette
+                                                              .textSecondary(ctx),
+                                                          letterSpacing: 0.4,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        inTimeStr,
+                                                        style: TextStyle(
+                                                          fontFamily: 'Poppins',
+                                                          fontSize: 12.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AsmitaPalette
+                                                              .textPrimary(ctx),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              width: 1,
+                                              height: 26,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                              ),
+                                              color: isDark
+                                                  ? AsmitaPalette.borderGreyDark
+                                                  : const Color(0xFFE2E8F0),
+                                            ),
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.logout_rounded,
+                                                    size: 14,
+                                                    color: Color(0xFFEF4444),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        'OUT TIME',
+                                                        style: TextStyle(
+                                                          fontFamily: 'Poppins',
+                                                          fontSize: 9.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AsmitaPalette
+                                                              .textSecondary(ctx),
+                                                          letterSpacing: 0.4,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        outTimeStr,
+                                                        style: TextStyle(
+                                                          fontFamily: 'Poppins',
+                                                          fontSize: 12.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AsmitaPalette
+                                                              .textPrimary(ctx),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
+                                      if (item['measured_quantity_value'] != null) ...[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF22C55E)
+                                                .withValues(alpha: 0.08),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.verified_rounded,
+                                                size: 14,
+                                                color: Color(0xFF16A34A),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'Measured: ${item['measured_quantity_value']} ${item['measured_quantity_unit'] ?? item['quantity_unit']}',
+                                                style: const TextStyle(
+                                                  fontFamily: 'Poppins',
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF16A34A),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      if (status == 'CHECKED_IN' || status == 'MEASURED') ...[
+                                        const SizedBox(height: 12),
                                         if (status == 'CHECKED_IN')
-                                          Expanded(
-                                            child: ElevatedButton.icon(
-                                              onPressed: () => _openMeasureSheet(item),
-                                              icon: const Icon(Icons.camera_alt_rounded, size: 16),
-                                              label: const Text('Measure & Proof'),
-                                            ),
+                                          AppButton(
+                                            label: 'Measure & Attach Proof',
+                                            icon: Icons.camera_alt_rounded,
+                                            onPressed: () => _openMeasureSheet(item),
                                           ),
                                         if (status == 'MEASURED')
-                                          Expanded(
-                                            child: OutlinedButton.icon(
-                                              onPressed: () => _markExit(item['id'] as int),
-                                              icon: const Icon(Icons.logout_rounded, size: 16),
-                                              label: const Text('Mark Truck Exit'),
+                                          OutlinedButton.icon(
+                                            onPressed: () => _markExit(item['id'] as int),
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size.fromHeight(44),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            icon: const Icon(Icons.logout_rounded, size: 17),
+                                            label: const Text(
+                                              'Mark Truck Exit',
+                                              style: TextStyle(
+                                                fontFamily: 'Poppins',
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                           ),
                                       ],
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             );

@@ -38,6 +38,8 @@ class VendorShipmentRepository {
     String? driverName,
     String? driverPhone,
     required String vehicleNumber,
+    String? vehiclePhotoUrl,
+    String? driverPhotoUrl,
     required String materialType,
     required double quantityValue,
     required String quantityUnit,
@@ -57,6 +59,10 @@ class VendorShipmentRepository {
         if (driverPhone != null && driverPhone.trim().isNotEmpty)
           'driver_phone': driverPhone.trim(),
         'vehicle_number': vehicleNumber.trim().toUpperCase(),
+        if (vehiclePhotoUrl != null && vehiclePhotoUrl.trim().isNotEmpty)
+          'vehicle_photo_url': vehiclePhotoUrl.trim(),
+        if (driverPhotoUrl != null && driverPhotoUrl.trim().isNotEmpty)
+          'driver_photo_url': driverPhotoUrl.trim(),
         'material_type': materialType.trim(),
         'quantity_value': quantityValue,
         'quantity_unit': quantityUnit.trim(),
