@@ -301,7 +301,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   }
 
   Widget _buildGuardQuickActionsRow(BuildContext context) {
-    final authState = context.read<AuthBloc>().state;
+    final authState = context.watch<AuthBloc>().state;
     final isUnderConstruction =
         authState is AuthAuthenticated && authState.user.isUnderConstruction;
     final societyId =
