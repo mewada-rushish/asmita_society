@@ -336,6 +336,7 @@ class UserModel {
       'role_scope': roleScope,
       'role_power': rolePower,
       'property_type': propertyType,
+      'property_status': propertyStatus,
       'role_details': roleDetails,
     };
   }
