@@ -73,6 +73,7 @@ class UserModel {
   final String? roleScope;
   final int? rolePower;
   final String? propertyType;
+  final String? propertyStatus;
   final Map<String, dynamic>? roleDetails;
 
   UserModel({
@@ -94,8 +95,12 @@ class UserModel {
     this.roleScope,
     this.rolePower,
     this.propertyType,
+    this.propertyStatus,
     this.roleDetails,
   });
+
+  bool get isUnderConstruction =>
+      (propertyStatus ?? '').toLowerCase() == 'under_construction';
 
   /// Dynamic capability check based on backend platform settings
   bool hasPermission(String key) => permissions[key] ?? false;
@@ -295,6 +300,8 @@ class UserModel {
           ? json['role_power'] as int
           : int.tryParse(json['role_power']?.toString() ?? json['power']?.toString() ?? ''),
       propertyType: json['property_type']?.toString() ?? json['property_profile']?.toString(),
+      propertyStatus: json['property_status']?.toString() ??
+          (json['society'] is Map ? json['society']['property_status']?.toString() : null),
       roleDetails: json['role_details'] is Map
           ? Map<String, dynamic>.from(json['role_details'] as Map)
           : (json['role_details'] is String && (json['role_details'] as String).isNotEmpty

@@ -176,4 +176,13 @@ class EnvConfig {
       '$baseUrl/api/invites/lookup-by-phone/$mobile';
   static String get generateInvite => '$baseUrl/api/invites/generate';
   static String get requestNewInvite => '$baseUrl/api/invites/request-new';
+
+  /// Under-Construction Vendor Shipments Endpoints
+  static String get vendorShipments => '$baseUrl/app-api/vendor-shipments';
+  static String get vendorShipmentCheckIn =>
+      '$baseUrl/app-api/vendor-shipments/check-in';
+  static String vendorShipmentMeasure(int id) =>
+      '$baseUrl/app-api/vendor-shipments/$id/measure';
+  static String vendorShipmentExit(int id) =>
+      '$baseUrl/app-api/vendor-shipments/$id/exit';
 }

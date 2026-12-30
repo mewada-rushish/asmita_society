@@ -3,6 +3,7 @@ import '../../../visitor_management/presentation/screens/employee_gate_attendanc
 import '../screens/industrial_visits_screen.dart';
 import '../../../visitor_management/presentation/screens/receptionist_lobby_updates_screen.dart';
 import '../../widgets/bbps_bill_payments_sheet.dart';
+import '../../../vendor_shipments/presentation/vendor_shipments_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -300,6 +301,11 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
   }
 
   Widget _buildGuardQuickActionsRow(BuildContext context) {
+    final authState = context.read<AuthBloc>().state;
+    final isUnderConstruction =
+        authState is AuthAuthenticated && authState.user.isUnderConstruction;
+    final societyId =
+        authState is AuthAuthenticated ? authState.user.societyId : null;
     return Row(
       children: [
         Expanded(
@@ -313,6 +319,20 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
             ),
           ),
         ),
+        if (isUnderConstruction && societyId != null) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            child: _buildGuardQuickActionTile(
+              context,
+              icon: Icons.local_shipping_rounded,
+              label: 'Shipments',
+              onTap: () => VendorShipmentsScreen.open(
+                context,
+                societyId: societyId,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(width: 10),
         Expanded(
           child: KeyedSubtree(
