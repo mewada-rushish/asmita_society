@@ -19,6 +19,8 @@ import 'package:intl/intl.dart';
 import '../../../dashboard/widgets/asmita_pre_approve_wizard.dart';
 import 'package:asmita_society/core/widgets/asmita_toast.dart';
 import '../../../../core/utils/property_role_resolver.dart';
+import '../../../vendor_shipments/data/vendor_shipment_repository.dart';
+import '../../../vendor_shipments/presentation/vendor_shipment_check_in_sheet.dart';
 
 class VisitorHistoryScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -39,6 +41,16 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
   String _selectedFrequency = 'ALL';
   bool _onlyWithVehicle = false;
   String _sortOrder = 'NEWEST';
+  List<Map<String, dynamic>> _shipments = [];
+  bool _showShipmentsTab = false;
+  int _shipmentsVisibleCount = 15;
+  bool _shipmentsLoadingMore = false;
+  String _shipmentStatusFilter = 'ALL';
+  String _shipmentDatePreset = 'ALL';
+  String _shipmentMaterialFilter = 'ALL';
+  String _shipmentSortOrder = 'NEWEST';
+  bool _shipmentOnlyWithReceipt = false;
+  final _shipmentRepo = VendorShipmentRepository();
 
   @override
   void initState() {
@@ -49,8 +61,22 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
   void _loadHistory({bool isRefresh = false}) {
     final authState = context.read<AuthBloc>().state;
     int residentId = 1;
+    int? societyId;
     if (authState is AuthAuthenticated) {
       residentId = authState.user.userId;
+      societyId = authState.user.societyId;
+    }
+    if (societyId != null) {
+      _shipmentRepo.fetchShipments(societyId: societyId).then((list) {
+        if (!mounted) return;
+        setState(() {
+          _shipments = list;
+          if (isRefresh) {
+            _shipmentsVisibleCount = 15;
+            _shipmentsLoadingMore = false;
+          }
+        });
+      }).catchError((_) {});
     }
     context.read<VisitorBloc>().add(
       LoadMyHistory(
@@ -1435,14 +1461,943 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
         children: [
           // Aligned Unified Header Structure matches Dashboard Layouts seamlessly
           AsmitaPrimaryHeader(
-            subtitleOverride: 'Visitor History',
+            subtitleOverride: _showShipmentsTab ? 'Shipments' : 'Visitor History',
             allowPropertySwitching: false,
             showBackButton: widget.onBack != null || Navigator.canPop(context),
             onBackPressed: widget.onBack,
           ),
 
+          if (_shipments.isNotEmpty || _showShipmentsTab)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AsmitaPalette.surfaceDark
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AsmitaPalette.borderGreyDark
+                        : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                child: SizedBox(
+                  height: 38,
+                  child: Stack(
+                    children: [
+                      AnimatedAlign(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        alignment: _showShipmentsTab
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.5,
+                          heightFactor: 1,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AsmitaPalette.elevatedSurface(context)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? AsmitaPalette.borderGreyDark
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () =>
+                                  setState(() => _showShipmentsTab = false),
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 200),
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 12.5,
+                                    fontWeight: !_showShipmentsTab
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: !_showShipmentsTab
+                                        ? Theme.of(context).colorScheme.primary
+                                        : AsmitaPalette.textSecondary(context),
+                                  ),
+                                  child: const Text('Visitors'),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () =>
+                                  setState(() => _showShipmentsTab = true),
+                              child: Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedDefaultTextStyle(
+                                      duration: const Duration(milliseconds: 200),
+                                      style: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        fontSize: 12.5,
+                                        fontWeight: _showShipmentsTab
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: _showShipmentsTab
+                                            ? Theme.of(context).colorScheme.primary
+                                            : AsmitaPalette.textSecondary(context),
+                                      ),
+                                      child: const Text('Shipments'),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _showShipmentsTab
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.12)
+                                            : AsmitaPalette.textSecondary(context)
+                                                .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        '${_shipments.length}',
+                                        style: TextStyle(
+                                          fontFamily: 'Poppins',
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: _showShipmentsTab
+                                              ? Theme.of(context).colorScheme.primary
+                                              : AsmitaPalette.textSecondary(context),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
           Expanded(
-            child: BlocBuilder<VisitorBloc, VisitorState>(
+            child: _showShipmentsTab
+                ? Builder(
+                    builder: (sCtx) {
+                      final now = DateTime.now();
+                      final materials = <String>{
+                        'ALL',
+                        'Cement',
+                        'Steel',
+                        'Sand',
+                        'Bricks',
+                        'Aggregates',
+                        ..._shipments
+                            .map((s) => (s['material_type'] ?? '').toString().trim())
+                            .where((m) => m.isNotEmpty),
+                      }.toList();
+
+                      final filteredShipments = _shipments.where((s) {
+                        if (_shipmentStatusFilter != 'ALL' &&
+                            (s['status'] ?? 'CHECKED_IN').toString() !=
+                                _shipmentStatusFilter) {
+                          return false;
+                        }
+                        if (_shipmentMaterialFilter != 'ALL' &&
+                            (s['material_type'] ?? '').toString().trim().toLowerCase() !=
+                                _shipmentMaterialFilter.toLowerCase()) {
+                          return false;
+                        }
+                        if (_shipmentOnlyWithReceipt &&
+                            (s['challan_photo_url'] ?? '').toString().trim().isEmpty) {
+                          return false;
+                        }
+                        if (_shipmentDatePreset != 'ALL') {
+                          final dt = DateTime.tryParse('${s['checked_in_at'] ?? ''}')?.toLocal();
+                          if (dt == null) return false;
+                          final todayStart = DateTime(now.year, now.month, now.day);
+                          if (_shipmentDatePreset == 'TODAY' && dt.isBefore(todayStart)) {
+                            return false;
+                          } else if (_shipmentDatePreset == 'YESTERDAY') {
+                            final yStart = todayStart.subtract(const Duration(days: 1));
+                            if (dt.isBefore(yStart) || !dt.isBefore(todayStart)) {
+                              return false;
+                            }
+                          } else if (_shipmentDatePreset == 'THIS_WEEK') {
+                            final wStart = todayStart.subtract(Duration(days: now.weekday - 1));
+                            if (dt.isBefore(wStart)) return false;
+                          } else if (_shipmentDatePreset == 'THIS_MONTH') {
+                            final mStart = DateTime(now.year, now.month, 1);
+                            if (dt.isBefore(mStart)) return false;
+                          }
+                        }
+                        return true;
+                      }).toList()
+                        ..sort((a, b) {
+                          final da = DateTime.tryParse('${a['checked_in_at'] ?? ''}') ??
+                              DateTime.fromMillisecondsSinceEpoch(0);
+                          final db = DateTime.tryParse('${b['checked_in_at'] ?? ''}') ??
+                              DateTime.fromMillisecondsSinceEpoch(0);
+                          return _shipmentSortOrder == 'OLDEST'
+                              ? da.compareTo(db)
+                              : db.compareTo(da);
+                        });
+
+                      int activeShipmentFilters = 0;
+                      if (_shipmentStatusFilter != 'ALL') activeShipmentFilters++;
+                      if (_shipmentDatePreset != 'ALL') activeShipmentFilters++;
+                      if (_shipmentMaterialFilter != 'ALL') activeShipmentFilters++;
+                      if (_shipmentSortOrder != 'NEWEST') activeShipmentFilters++;
+                      if (_shipmentOnlyWithReceipt) activeShipmentFilters++;
+                      final isFiltered = activeShipmentFilters > 0;
+                      final primary = Theme.of(sCtx).colorScheme.primary;
+
+                      Future<void> openShipmentFilter() async {
+                        String tempStatus = _shipmentStatusFilter;
+                        String tempDate = _shipmentDatePreset;
+                        String tempMaterial = _shipmentMaterialFilter;
+                        String tempSort = _shipmentSortOrder;
+                        bool tempReceipt = _shipmentOnlyWithReceipt;
+
+                        Widget sectionTitle(BuildContext c, String label) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8, top: 14),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AsmitaPalette.textPrimary(c),
+                                ),
+                              ),
+                            );
+
+                        Widget chipRow(
+                          BuildContext c,
+                          List<MapEntry<String, String>> items,
+                          String selected,
+                          ValueChanged<String> onPick,
+                        ) {
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: items.map((opt) {
+                              final active = opt.key == selected;
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => onPick(opt.key),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: active
+                                        ? primary.withValues(alpha: 0.12)
+                                        : (Theme.of(c).brightness == Brightness.dark
+                                            ? AsmitaPalette.surfaceDark
+                                            : const Color(0xFFF8FAFC)),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: active ? primary : const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    opt.value,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 12,
+                                      fontWeight:
+                                          active ? FontWeight.w600 : FontWeight.w500,
+                                      color: active
+                                          ? primary
+                                          : AsmitaPalette.textPrimary(c),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          );
+                        }
+
+                        await showAsmitaBottomSheet<void>(
+                          context: sCtx,
+                          title: 'Filter Shipments',
+                          child: StatefulBuilder(
+                            builder: (mCtx, setModalState) {
+                              return ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight: MediaQuery.sizeOf(mCtx).height * 0.72,
+                                ),
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      sectionTitle(mCtx, 'Status'),
+                                      chipRow(
+                                        mCtx,
+                                        const [
+                                          MapEntry('ALL', 'All'),
+                                          MapEntry('CHECKED_IN', 'Checked In'),
+                                          MapEntry('MEASURED', 'Measured'),
+                                          MapEntry('EXITED', 'Exited'),
+                                        ],
+                                        tempStatus,
+                                        (v) => setModalState(() => tempStatus = v),
+                                      ),
+                                      sectionTitle(mCtx, 'Date Range'),
+                                      chipRow(
+                                        mCtx,
+                                        const [
+                                          MapEntry('ALL', 'All Time'),
+                                          MapEntry('TODAY', 'Today'),
+                                          MapEntry('YESTERDAY', 'Yesterday'),
+                                          MapEntry('THIS_WEEK', 'This Week'),
+                                          MapEntry('THIS_MONTH', 'This Month'),
+                                        ],
+                                        tempDate,
+                                        (v) => setModalState(() => tempDate = v),
+                                      ),
+                                      sectionTitle(mCtx, 'Material'),
+                                      chipRow(
+                                        mCtx,
+                                        materials
+                                            .map((m) =>
+                                                MapEntry(m, m == 'ALL' ? 'All' : m))
+                                            .toList(),
+                                        tempMaterial,
+                                        (v) => setModalState(() => tempMaterial = v),
+                                      ),
+                                      sectionTitle(mCtx, 'Sort Order'),
+                                      chipRow(
+                                        mCtx,
+                                        const [
+                                          MapEntry('NEWEST', 'Newest First'),
+                                          MapEntry('OLDEST', 'Oldest First'),
+                                        ],
+                                        tempSort,
+                                        (v) => setModalState(() => tempSort = v),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      SwitchListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text(
+                                          'With Delivery Receipt Photo only',
+                                          style: TextStyle(
+                                            fontFamily: 'Poppins',
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: AsmitaPalette.textPrimary(mCtx),
+                                          ),
+                                        ),
+                                        value: tempReceipt,
+                                        onChanged: (v) =>
+                                            setModalState(() => tempReceipt = v),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: () {
+                                                setModalState(() {
+                                                  tempStatus = 'ALL';
+                                                  tempDate = 'ALL';
+                                                  tempMaterial = 'ALL';
+                                                  tempSort = 'NEWEST';
+                                                  tempReceipt = false;
+                                                });
+                                              },
+                                              style: OutlinedButton.styleFrom(
+                                                minimumSize: const Size.fromHeight(46),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: const Text('Reset'),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            flex: 2,
+                                            child: AppButton(
+                                              label: 'Apply Filters',
+                                              icon: Icons.check_rounded,
+                                              onPressed: () {
+                                                setState(() {
+                                                  _shipmentStatusFilter = tempStatus;
+                                                  _shipmentDatePreset = tempDate;
+                                                  _shipmentMaterialFilter =
+                                                      tempMaterial;
+                                                  _shipmentSortOrder = tempSort;
+                                                  _shipmentOnlyWithReceipt =
+                                                      tempReceipt;
+                                                  _shipmentsVisibleCount = 15;
+                                                });
+                                                Navigator.pop(mCtx);
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'All Shipments',
+                                      style: TextStyle(
+                                        fontFamily: 'Montserrat',
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: primary.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '${filteredShipments.length}',
+                                        style: TextStyle(
+                                          fontFamily: 'Poppins',
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                InkWell(
+                                  onTap: openShipmentFilter,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: primary,
+                                      borderRadius: BorderRadius.circular(20),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color:
+                                              primary.withValues(alpha: 0.25),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.tune_rounded,
+                                          size: 15,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          isFiltered
+                                              ? 'Filter ($activeShipmentFilters)'
+                                              : 'Filter',
+                                          style: const TextStyle(
+                                            fontFamily: 'Montserrat',
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: () async =>
+                                  _loadHistory(isRefresh: true),
+                              child: filteredShipments.isEmpty
+                                  ? ListView(
+                                      children: [
+                                        const SizedBox(height: 90),
+                                        Center(
+                                          child: Container(
+                                            width: 64,
+                                            height: 64,
+                                            decoration: BoxDecoration(
+                                              color: primary
+                                                  .withValues(alpha: 0.08),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              Icons.filter_alt_off_rounded,
+                                              size: 30,
+                                              color: primary,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Center(
+                                          child: Text(
+                                            'No shipment history found',
+                                            style: TextStyle(
+                                              fontFamily: 'Montserrat',
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : NotificationListener<ScrollNotification>(
+                                      onNotification: (n) {
+                                        if (n.metrics.pixels >=
+                                                n.metrics.maxScrollExtent -
+                                                    180 &&
+                                            !_shipmentsLoadingMore &&
+                                            _shipmentsVisibleCount <
+                                                filteredShipments.length) {
+                                          setState(() =>
+                                              _shipmentsLoadingMore = true);
+                                          Future.delayed(
+                                            const Duration(milliseconds: 350),
+                                            () {
+                                              if (!mounted) return;
+                                              setState(() {
+                                                _shipmentsVisibleCount =
+                                                    (_shipmentsVisibleCount +
+                                                            15)
+                                                        .clamp(
+                                                            0,
+                                                            filteredShipments
+                                                                .length);
+                                                _shipmentsLoadingMore = false;
+                                              });
+                                            },
+                                          );
+                                        }
+                                        return false;
+                                      },
+                                      child: ListView.builder(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            16, 6, 16, 120),
+                                        itemCount: (_shipmentsVisibleCount <
+                                                    filteredShipments.length
+                                                ? _shipmentsVisibleCount
+                                                : filteredShipments.length) +
+                                            (_shipmentsLoadingMore ? 2 : 0),
+                                        itemBuilder: (ctx, i) {
+                                          final visibleLimit =
+                                              _shipmentsVisibleCount <
+                                                      filteredShipments.length
+                                                  ? _shipmentsVisibleCount
+                                                  : filteredShipments.length;
+                                          if (i >= visibleLimit) {
+                                            return AsmitaSkeleton(
+                                              isLoading: true,
+                                              child: AsmitaSkeleton.visitorCard(
+                                                showActions: false,
+                                                margin: const EdgeInsets.only(
+                                                    bottom: 12),
+                                              ),
+                                            );
+                                          }
+                                          final s = filteredShipments[i];
+                              final status =
+                                  (s['status'] ?? 'CHECKED_IN').toString();
+                              final vendor =
+                                  (s['vendor_name'] ?? '').toString().trim();
+                              final material =
+                                  (s['material_type'] ?? 'Material')
+                                      .toString()
+                                      .trim();
+                              final statusColor = status == 'EXITED'
+                                  ? const Color(0xFF22C55E)
+                                  : status == 'MEASURED'
+                                      ? const Color(0xFF0EA5E9)
+                                      : const Color(0xFFEF4444);
+                              final statusLabel = status == 'EXITED'
+                                  ? 'Exited'
+                                  : status == 'MEASURED'
+                                      ? 'Measured'
+                                      : 'Checked In';
+                              final inDt = DateTime.tryParse(
+                                      '${s['checked_in_at'] ?? ''}')
+                                  ?.toLocal();
+                              final outDt = DateTime.tryParse(
+                                      '${s['exited_at'] ?? ''}')
+                                  ?.toLocal();
+                              String fmt(DateTime? d) =>
+                                  d == null ? '—' : DateFormat('h:mm a').format(d);
+
+                              final driverPhotoUrl =
+                                  (s['driver_photo_url'] ?? '').toString().trim();
+                              final fallbackIcon = Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.local_shipping_rounded,
+                                  size: 19,
+                                  color: statusColor,
+                                ),
+                              );
+                              Widget leadingAvatar = fallbackIcon;
+                              if (driverPhotoUrl.startsWith('http')) {
+                                leadingAvatar = InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => openVendorShipmentImageLightbox(
+                                    ctx,
+                                    title: 'Driver Photo',
+                                    raw: driverPhotoUrl,
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.network(
+                                      driverPhotoUrl,
+                                      width: 40,
+                                      height: 40,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => fallbackIcon,
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(ctx).brightness ==
+                                          Brightness.dark
+                                      ? AsmitaPalette.elevatedSurface(ctx)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Theme.of(ctx).brightness ==
+                                            Brightness.dark
+                                        ? AsmitaPalette.borderGreyDark
+                                        : const Color(0xFFE2E8F0),
+                                  ),
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () => showVendorShipmentDetailsSheet(
+                                    ctx,
+                                    item: s,
+                                    onUpdated: () => _loadHistory(isRefresh: true),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            leadingAvatar,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                vendor.isNotEmpty
+                                                    ? vendor
+                                                    : material,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily: 'Montserrat',
+                                                  fontSize: 14.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AsmitaPalette
+                                                      .textPrimary(ctx),
+                                                ),
+                                              ),
+                                              Text(
+                                                material,
+                                                style: TextStyle(
+                                                  fontFamily: 'Poppins',
+                                                  fontSize: 12,
+                                                  color: AsmitaPalette
+                                                      .textSecondary(ctx),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 9, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: statusColor
+                                                .withValues(alpha: 0.1),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: statusColor
+                                                  .withValues(alpha: 0.35),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                status == 'EXITED'
+                                                    ? Icons.logout_rounded
+                                                    : status == 'MEASURED'
+                                                        ? Icons.verified_rounded
+                                                        : Icons.schedule_rounded,
+                                                size: 12,
+                                                color: statusColor,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                statusLabel,
+                                                style: TextStyle(
+                                                  fontFamily: 'Poppins',
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: statusColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 9),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(ctx).brightness ==
+                                                Brightness.dark
+                                            ? AsmitaPalette.surfaceDark
+                                            : const Color(0xFFF8FAFC),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: Theme.of(ctx).brightness ==
+                                                  Brightness.dark
+                                              ? AsmitaPalette.borderGreyDark
+                                              : const Color(0xFFE2E8F0),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.login_rounded,
+                                                  size: 14,
+                                                  color: Color(0xFF16A34A),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      'IN TIME',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Poppins',
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AsmitaPalette
+                                                            .textSecondary(ctx),
+                                                        letterSpacing: 0.4,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      fmt(inDt),
+                                                      style: TextStyle(
+                                                        fontFamily: 'Poppins',
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AsmitaPalette
+                                                            .textPrimary(ctx),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Container(
+                                            width: 1,
+                                            height: 26,
+                                            margin: const EdgeInsets.symmetric(
+                                                horizontal: 10),
+                                            color: Theme.of(ctx).brightness ==
+                                                    Brightness.dark
+                                                ? AsmitaPalette.borderGreyDark
+                                                : const Color(0xFFE2E8F0),
+                                          ),
+                                          Expanded(
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.logout_rounded,
+                                                  size: 14,
+                                                  color: Color(0xFFEF4444),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      'OUT TIME',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Poppins',
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AsmitaPalette
+                                                            .textSecondary(ctx),
+                                                        letterSpacing: 0.4,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      fmt(outDt),
+                                                      style: TextStyle(
+                                                        fontFamily: 'Poppins',
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AsmitaPalette
+                                                            .textPrimary(ctx),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (status == 'CHECKED_IN' ||
+                                        status == 'MEASURED') ...[
+                                      const SizedBox(height: 12),
+                                      if (status == 'CHECKED_IN')
+                                        AppButton(
+                                          label: 'Measure & Attach Proof',
+                                          icon: Icons.camera_alt_rounded,
+                                          onPressed: () async {
+                                            final saved =
+                                                await showVendorShipmentMeasureSheet(
+                                              ctx,
+                                              item: s,
+                                            );
+                                            if (saved && mounted) {
+                                              _loadHistory(isRefresh: true);
+                                            }
+                                          },
+                                        ),
+                                      if (status == 'MEASURED')
+                                        OutlinedButton.icon(
+                                          onPressed: () async {
+                                            await _shipmentRepo.markExit(
+                                                s['id'] as int);
+                                            if (mounted) {
+                                              _loadHistory(isRefresh: true);
+                                            }
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            minimumSize:
+                                                const Size.fromHeight(44),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.logout_rounded,
+                                            size: 17,
+                                          ),
+                                          label: const Text(
+                                            'Mark Truck Exit',
+                                            style: TextStyle(
+                                              fontFamily: 'Poppins',
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                            },
+                          ),
+                          ),
+                          ),
+                    ),
+                  ],
+                );
+              },
+            )
+                : BlocBuilder<VisitorBloc, VisitorState>(
               builder: (context, state) {
                 if (state is VisitorLoading) {
                   return AsmitaSkeleton(
@@ -1702,8 +2657,25 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
         ),
         child: FloatingActionButton(
           heroTag: null, // Fixes Hero overlay bug in IndexedStack
-          tooltip: isStaff ? 'New Walk-in' : 'Add Visitor',
+          tooltip: _showShipmentsTab
+              ? 'New Shipment'
+              : (isStaff ? 'New Walk-in' : 'Add Visitor'),
           onPressed: () async {
+            if (_showShipmentsTab) {
+              final sId = authState is AuthAuthenticated
+                  ? authState.user.societyId
+                  : null;
+              if (sId != null) {
+                final saved = await showVendorShipmentCheckInSheet(
+                  context,
+                  societyId: sId,
+                );
+                if (saved && mounted) {
+                  _loadHistory(isRefresh: true);
+                }
+              }
+              return;
+            }
             await AsmitaPreApproveWizard.showAsModalSheet(
               context,
               isGuardMode: isStaff,
@@ -1715,9 +2687,15 @@ class _VisitorHistoryScreenState extends State<VisitorHistoryScreen> {
           },
           backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Theme.of(context).colorScheme.surface,
-          child: Icon(
-            isStaff ? Icons.person_add_rounded : Icons.add,
-            size: 22,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Icon(
+              _showShipmentsTab
+                  ? Icons.local_shipping_rounded
+                  : (isStaff ? Icons.person_add_rounded : Icons.add),
+              key: ValueKey(_showShipmentsTab),
+              size: 22,
+            ),
           ),
         ),
       ),

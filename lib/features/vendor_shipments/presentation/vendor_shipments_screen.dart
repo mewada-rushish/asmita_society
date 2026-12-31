@@ -13,14 +13,26 @@ import '../data/vendor_shipment_repository.dart';
 
 class VendorShipmentsScreen extends StatefulWidget {
   final int societyId;
+  final bool startWithCheckIn;
 
-  const VendorShipmentsScreen({super.key, required this.societyId});
+  const VendorShipmentsScreen({
+    super.key,
+    required this.societyId,
+    this.startWithCheckIn = false,
+  });
 
-  static Future<void> open(BuildContext context, {required int societyId}) {
+  static Future<void> open(
+    BuildContext context, {
+    required int societyId,
+    bool startWithCheckIn = false,
+  }) {
     return Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => VendorShipmentsScreen(societyId: societyId),
+        builder: (_) => VendorShipmentsScreen(
+          societyId: societyId,
+          startWithCheckIn: startWithCheckIn,
+        ),
       ),
     );
   }
@@ -48,6 +60,11 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
   void initState() {
     super.initState();
     _loadShipments();
+    if (widget.startWithCheckIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCheckInSheet();
+      });
+    }
   }
 
   Future<void> _loadShipments() async {
@@ -587,6 +604,11 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                               if (!ctx.mounted) return;
                               Navigator.pop(ctx);
                               _loadShipments();
+    if (widget.startWithCheckIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCheckInSheet();
+      });
+    }
                             } catch (e) {
                               setModalState(() => saving = false);
                               AsmitaToast.show(
@@ -623,6 +645,260 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
     final day = dt.day.toString().padLeft(2, '0');
     final mon = dt.month.toString().padLeft(2, '0');
     return '$day/$mon/${dt.year} • ${_formatTime(raw)}';
+  }
+
+  void _openImageLightbox(BuildContext ctx, String title, String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return;
+    Widget imageWidget;
+    if (trimmed.startsWith('http')) {
+      imageWidget = Image.network(
+        trimmed,
+        fit: BoxFit.contain,
+        loadingBuilder: (_, child, progress) {
+          if (progress == null) return child;
+          return const SizedBox(
+            height: 220,
+            child: Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Colors.white,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (_, _, _) => const SizedBox(
+          height: 180,
+          child: Center(
+            child: Icon(
+              Icons.broken_image_rounded,
+              color: Colors.white54,
+              size: 48,
+            ),
+          ),
+        ),
+      );
+    } else if (trimmed.startsWith('data:image')) {
+      try {
+        final base64Part = trimmed.split(',').last;
+        imageWidget = Image.memory(
+          base64Decode(base64Part),
+          fit: BoxFit.contain,
+        );
+      } catch (_) {
+        imageWidget = const Icon(
+          Icons.broken_image_rounded,
+          color: Colors.white54,
+          size: 48,
+        );
+      }
+    } else {
+      imageWidget = const Icon(
+        Icons.image_not_supported_rounded,
+        color: Colors.white54,
+        size: 48,
+      );
+    }
+
+    showDialog<void>(
+      context: ctx,
+      barrierColor: Colors.black.withValues(alpha: 0.88),
+      builder: (dCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: Theme.of(ctx)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.photo_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.pop(dCtx),
+                      child: const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InteractiveViewer(
+                  maxScale: 4,
+                  child: imageWidget,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.pinch_rounded, size: 14, color: Colors.white70),
+                  SizedBox(width: 6),
+                  Text(
+                    'Pinch to zoom',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11.5,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailLinkRow(
+    BuildContext ctx,
+    String label,
+    String imageUrl, {
+    required IconData icon,
+    bool showDivider = true,
+  }) {
+    final isDark = Theme.of(ctx).brightness == Brightness.dark;
+    final hasPhoto = imageUrl.trim().isNotEmpty;
+    final primary = Theme.of(ctx).colorScheme.primary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: AsmitaPalette.textSecondary(ctx)),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12.5,
+                  color: AsmitaPalette.textSecondary(ctx),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: hasPhoto
+                      ? InkWell(
+                          onTap: () => _openImageLightbox(ctx, label, imageUrl),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.photo_rounded, size: 15, color: primary),
+                              const SizedBox(width: 4),
+                              Text(
+                                'View Photo',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: primary,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Text(
+                          '—',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AsmitaPalette.textPrimary(ctx),
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            color: isDark
+                ? AsmitaPalette.borderGreyDark
+                : const Color(0xFFE2E8F0),
+          ),
+      ],
+    );
   }
 
   Widget _detailRow(
@@ -729,6 +1005,60 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
         ? '${item['measured_quantity_value']} ${item['measured_quantity_unit'] ?? qtyUnit}'
         : '—';
 
+    final vehiclePhotoUrl = (item['vehicle_photo_url'] ?? '').toString().trim();
+    final driverPhotoUrl = (item['driver_photo_url'] ?? '').toString().trim();
+    final beforePhotoUrl = (item['photo_before_unloading_url'] ?? '').toString().trim();
+    final afterPhotoUrl = (item['photo_after_measuring_url'] ?? '').toString().trim();
+    final receiptPhotoUrl = (item['challan_photo_url'] ?? '').toString().trim();
+
+    Widget buildDriverAvatar() {
+      Widget fallback = Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: statusColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          Icons.local_shipping_rounded,
+          size: 22,
+          color: statusColor,
+        ),
+      );
+      if (driverPhotoUrl.isEmpty) return fallback;
+      Widget img;
+      if (driverPhotoUrl.startsWith('http')) {
+        img = Image.network(
+          driverPhotoUrl,
+          width: 44,
+          height: 44,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      } else if (driverPhotoUrl.startsWith('data:image')) {
+        try {
+          img = Image.memory(
+            base64Decode(driverPhotoUrl.split(',').last),
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+          );
+        } catch (_) {
+          return fallback;
+        }
+      } else {
+        return fallback;
+      }
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openImageLightbox(context, 'Driver Photo', driverPhotoUrl),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: img,
+        ),
+      );
+    }
+
     await showAsmitaBottomSheet<void>(
       context: context,
       title: 'Shipment Details',
@@ -748,18 +1078,7 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
               ),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.local_shipping_rounded,
-                      size: 22,
-                      color: statusColor,
-                    ),
-                  ),
+                  buildDriverAvatar(),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -827,6 +1146,31 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                 phone.isNotEmpty ? '+91 $phone' : '—',
                 icon: Icons.phone_rounded,
               ),
+              _detailLinkRow(
+                context,
+                'Vehicle',
+                vehiclePhotoUrl,
+                icon: Icons.directions_car_rounded,
+              ),
+              _detailLinkRow(
+                context,
+                'Before Unloading',
+                beforePhotoUrl,
+                icon: Icons.camera_alt_rounded,
+              ),
+              _detailLinkRow(
+                context,
+                'After Unloading',
+                afterPhotoUrl,
+                icon: Icons.verified_outlined,
+              ),
+              if (receiptPhotoUrl.isNotEmpty)
+                _detailLinkRow(
+                  context,
+                  'Receipt',
+                  receiptPhotoUrl,
+                  icon: Icons.receipt_long_rounded,
+                ),
               _detailRow(
                 context,
                 'Quantity',
@@ -988,11 +1332,18 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
   }
 
   Future<void> _openMeasureSheet(Map<String, dynamic> item) async {
+    final existingQty = double.tryParse('${item['quantity_value'] ?? 0}') ?? 0;
     final qtyCtrl = TextEditingController(
-      text: item['quantity_value']?.toString() ?? '',
+      text: existingQty > 0 ? existingQty.toString() : '',
     );
     final notesCtrl = TextEditingController();
-    final unit = item['quantity_unit']?.toString() ?? 'Units';
+    const units = ['Bags', 'Tons', 'Kg', 'Trips', 'Cubic m', 'Units'];
+    final rawUnit = (item['quantity_unit'] ?? '').toString().trim();
+    String selectedUnit =
+        units.contains(rawUnit) ? rawUnit : 'Bags';
+    final vendor = (item['vendor_name'] ?? '').toString().trim();
+    final material = (item['material_type'] ?? 'Material').toString().trim();
+    final headerText = vendor.isNotEmpty ? '$vendor • $material' : material;
     String? afterPhoto;
     bool saving = false;
 
@@ -1006,7 +1357,7 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '${item['vehicle_number']} • ${item['material_type']}',
+                headerText,
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
@@ -1015,15 +1366,45 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: qtyCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                decoration: _fieldDecoration(
-                  ctx,
-                  label: 'Measured Quantity ($unit) *',
-                  icon: Icons.numbers_rounded,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: qtyCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                      decoration: _fieldDecoration(
+                        ctx,
+                        label: 'Measured Qty *',
+                        icon: Icons.numbers_rounded,
+                        hint: 'Enter quantity',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: _buildPickerField(
+                      ctx,
+                      label: 'Unit *',
+                      value: selectedUnit,
+                      icon: Icons.straighten_rounded,
+                      onTap: () async {
+                        final picked = await _showOptionPickerSheet(
+                          ctx,
+                          title: 'Select Unit',
+                          options: units,
+                          selected: selectedUnit,
+                        );
+                        if (picked != null) {
+                          setModalState(() => selectedUnit = picked);
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               _buildPhotoTile(
@@ -1075,13 +1456,18 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
                           await _repo.submitMeasurement(
                             shipmentId: item['id'] as int,
                             measuredQuantityValue: qty,
-                            measuredQuantityUnit: unit,
+                            measuredQuantityUnit: selectedUnit,
                             photoAfterMeasuringUrl: afterPhoto!,
                             notes: notesCtrl.text,
                           );
                           if (!ctx.mounted) return;
                           Navigator.pop(ctx);
                           _loadShipments();
+    if (widget.startWithCheckIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCheckInSheet();
+      });
+    }
                         } catch (e) {
                           setModalState(() => saving = false);
                           AsmitaToast.show(
@@ -1103,6 +1489,11 @@ class _VendorShipmentsScreenState extends State<VendorShipmentsScreen> {
     try {
       await _repo.markExit(id);
       _loadShipments();
+    if (widget.startWithCheckIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCheckInSheet();
+      });
+    }
     } catch (e) {
       if (!mounted) return;
       AsmitaToast.show(

@@ -3,7 +3,7 @@ import '../../../visitor_management/presentation/screens/employee_gate_attendanc
 import '../screens/industrial_visits_screen.dart';
 import '../../../visitor_management/presentation/screens/receptionist_lobby_updates_screen.dart';
 import '../../widgets/bbps_bill_payments_sheet.dart';
-import '../../../vendor_shipments/presentation/vendor_shipments_screen.dart';
+import '../../../vendor_shipments/presentation/vendor_shipment_check_in_sheet.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -326,7 +326,7 @@ class _GuardDashboardViewState extends State<GuardDashboardView> {
               context,
               icon: Icons.local_shipping_rounded,
               label: 'Shipments',
-              onTap: () => VendorShipmentsScreen.open(
+              onTap: () => showVendorShipmentCheckInSheet(
                 context,
                 societyId: societyId,
               ),
